@@ -12,4 +12,8 @@ class SettingsController extends Controller {
         $this->view->render();
     }
 
+    public function usersAction(){
+        $this->view->render();
+    }
+
 }
