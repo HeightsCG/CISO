@@ -11,10 +11,21 @@
                 <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More Actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
                     <li><a class="dropdown-item" href="/training/templates"><i class="fa-regular fa-copy"></i> Templates</a></li>
+                    <li><a class="dropdown-item" href="/training/library"><i class="fa-regular fa-books"></i> Library</a></li>
+                    <li><a class="dropdown-item" href="/training/learners"><i class="fa-regular fa-users"></i> Learners</a></li>
+                    <li><a class="dropdown-item" href="/training/results"><i class="fa-regular fa-chart-simple"></i> Results</a></li>
+                    <li><a class="dropdown-item" href="/training/directory"><i class="fa-regular fa-arrows-rotate"></i> Directory Sync</a></li>
+                    <li><a class="dropdown-item" href="/training/emails"><i class="fa-regular fa-envelope"></i> Email Log</a></li>
                 </ul>
             </div>
         </div>
     </header>
+
+    <div class="alert alert--warn tsched-attention" id="tsched_attention" role="status" hidden>
+        <span class="alert__count" id="tsched_attention_count"></span>
+        <p class="alert__title">Needs Attention</p>
+        <ul class="alert__tasks" id="tsched_attention_list"></ul>
+    </div>
 
     <div class="panel listpage">
         <div class="panel__head roster__toolbar">
@@ -135,5 +146,56 @@ $(document).ready(function () {
         $('#tp_client_filter').html(html);
         render();
     });
+});
+</script>
+
+<script>
+$(document).ready(function () {
+
+    function attention_load() {
+        ApiDataSvc.apiCall('post', 'training_schedule_attention', {}, function (data) {
+            var obj = JSON.parse(data);
+            if (!obj.success) {
+                return;
+            }
+            var html = '';
+            obj.items.forEach(function (item) {
+                html += '<li>'
+                    + '<a class="tsched-attention__program" href="/training/program/id/' + Number(item.program_id) + '">' + esc(item.program_title) + '</a>'
+                    + '<span class="tsched-attention__why">' + esc(item.client_name) + '. ' + esc(item.message) + '</span>';
+                if (item.renewal_program_id) {
+                    html += '<a class="tsched-attention__program" href="/training/program/id/' + Number(item.renewal_program_id) + '">Review Renewal</a>';
+                }
+                if (item.can_start) {
+                    html += '<button type="button" class="btn btn--secondary btn--sm tsched-attention__start" data-id="' + Number(item.program_id) + '">Start Renewal</button>';
+                }
+                html += '</li>';
+            });
+            $('#tsched_attention_list').html(html);
+            $('#tsched_attention_count').text(obj.items.length);
+            $('#tsched_attention').prop('hidden', obj.items.length === 0);
+        });
+    }
+
+    $('#tsched_attention_list').on('click', '.tsched-attention__start', function () {
+        var button = $(this);
+
+        set_loading(button, true);
+
+        ApiDataSvc.apiCall('post', 'training_schedule_renewal_start', {
+            program_id: button.data('id')
+        }, function (data) {
+            set_loading(button, false);
+            var obj = JSON.parse(data);
+            if (!obj.success) {
+                toastr.error(obj.message);
+                return;
+            }
+            toastr.success(obj.message);
+            attention_load();
+        });
+    });
+
+    attention_load();
 });
 </script>
