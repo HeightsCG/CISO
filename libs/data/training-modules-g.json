@@ -112,9 +112,9 @@
                 "outcome": "poor"
               },
               "n7": {
-                "text": "The response team contains the problem and contacts the affected clients. Some time was lost, but your honest report helped them understand the full story.",
+                "text": "The response team contains the problem and contacts the affected clients, but the deleted message and the lost day let the attacker reach more clients first. Your honest report helped. Reporting at the first sign would have limited the harm.",
                 "end": true,
-                "outcome": "good"
+                "outcome": "poor"
               }
             }
           }
@@ -128,19 +128,19 @@
               "prompt": "In a typical attack, when does the attacker usually take money, steal records, or lock files?",
               "choices": [
                 {
-                  "text": "Immediately after the first click",
+                  "text": "Within minutes of the first click",
                   "correct": false
                 },
                 {
-                  "text": "Only on weekends",
+                  "text": "As soon as they get any password",
                   "correct": false
                 },
                 {
-                  "text": "Usually at the end, after quietly settling in and spreading",
+                  "text": "Near the end, after quietly settling in",
                   "correct": true
                 },
                 {
-                  "text": "Before they ever get access to an account",
+                  "text": "On the first day, before anyone notices",
                   "correct": false
                 }
               ],
@@ -151,19 +151,19 @@
               "prompt": "A colleague asks why you emailed them a file link at midnight, but you did not. What does this most likely mean?",
               "choices": [
                 {
-                  "text": "Someone may be using your account, so it should be reported",
+                  "text": "Someone may be using your account, so report it",
                   "correct": true
                 },
                 {
-                  "text": "Email sometimes sends messages on its own schedule",
+                  "text": "Your email may have sent an old draft by itself",
                   "correct": false
                 },
                 {
-                  "text": "Your colleague is mistaken and you can ignore it",
+                  "text": "Your colleague probably misread the time it arrived",
                   "correct": false
                 },
                 {
-                  "text": "Your computer needs a restart",
+                  "text": "A sync glitch resent an old message from your account",
                   "correct": false
                 }
               ],
@@ -174,19 +174,19 @@
               "prompt": "Why might important messages suddenly stop arriving in your inbox during an attack?",
               "choices": [
                 {
-                  "text": "Attackers can only read old messages",
+                  "text": "Your mailbox may be full and rejecting new mail",
                   "correct": false
                 },
                 {
-                  "text": "Your mailbox is full",
+                  "text": "The spam filter is being stricter than usual",
                   "correct": false
                 },
                 {
-                  "text": "The sender changed jobs",
+                  "text": "Senders may be using an old address for you",
                   "correct": false
                 },
                 {
-                  "text": "An attacker may have set a hidden rule that moves them out of sight",
+                  "text": "A hidden mailbox rule may be moving them away",
                   "correct": true
                 }
               ],
@@ -197,7 +197,7 @@
               "prompt": "You suspect your mailbox has been misused. What should you avoid doing before help arrives?",
               "choices": [
                 {
-                  "text": "Writing down what you noticed and when",
+                  "text": "Writing down what you noticed and when it happened",
                   "correct": false
                 },
                 {
@@ -205,7 +205,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Telling {{REPORTING_CONTACT}} what happened",
+                  "text": "Telling {{REPORTING_CONTACT}} what you saw",
                   "correct": false
                 },
                 {
@@ -220,19 +220,19 @@
               "prompt": "Why is it worth reporting a clue even when you are not sure it is an attack?",
               "choices": [
                 {
-                  "text": "Reports are only counted if they are proven",
+                  "text": "It moves responsibility for the problem over to IT",
                   "correct": false
                 },
                 {
-                  "text": "It guarantees you will not be asked questions",
+                  "text": "Only unconfirmed reports are counted in security audits",
                   "correct": false
                 },
                 {
-                  "text": "Early reports stop attacks at a stage where they are easier to clean up",
+                  "text": "Early reports catch attacks while cleanup is small",
                   "correct": true
                 },
                 {
-                  "text": "It lets you skip future training",
+                  "text": "Reporting means you will not be asked any questions",
                   "correct": false
                 }
               ],
@@ -350,20 +350,20 @@
               "prompt": "What most clearly separates targeted phishing from mass phishing?",
               "choices": [
                 {
-                  "text": "It always contains spelling mistakes",
+                  "text": "It usually has more spelling and grammar mistakes",
                   "correct": false
                 },
                 {
-                  "text": "It is researched and written for a specific person or role",
+                  "text": "It almost always arrives by text message, not email",
+                  "correct": false
+                },
+                {
+                  "text": "It never includes links or attachments of any kind",
+                  "correct": false
+                },
+                {
+                  "text": "It is researched and written for a specific person",
                   "correct": true
-                },
-                {
-                  "text": "It only arrives by text message",
-                  "correct": false
-                },
-                {
-                  "text": "It never includes attachments",
-                  "correct": false
                 }
               ],
               "explanation": "Targeted phishing uses research about you, your role, and your organization to make a message feel genuine.",
@@ -373,20 +373,20 @@
               "prompt": "A targeted message looks perfect, with no errors and correct names. What should you focus on?",
               "choices": [
                 {
-                  "text": "Whether the logo looks sharp",
+                  "text": "Whether the logo and signature look exactly right",
                   "correct": false
                 },
                 {
-                  "text": "How long the message is",
-                  "correct": false
-                },
-                {
-                  "text": "Whether it uses your first name",
-                  "correct": false
-                },
-                {
-                  "text": "What it is asking you to do, especially with money, data, or access",
+                  "text": "What it asks you to do with money, data, or access",
                   "correct": true
+                },
+                {
+                  "text": "Whether it uses your first name and correct job title",
+                  "correct": false
+                },
+                {
+                  "text": "Whether the sender's display name matches the person",
+                  "correct": false
                 }
               ],
               "explanation": "Polished messages can still be fake. The request itself is the best signal of risk.",
@@ -400,15 +400,15 @@
                   "correct": true
                 },
                 {
-                  "text": "A normal end-of-year update",
+                  "text": "A routine change that is safe because the thread history is real",
                   "correct": false
                 },
                 {
-                  "text": "A problem with your email software",
+                  "text": "A normal year-end change in the supplier's banking",
                   "correct": false
                 },
                 {
-                  "text": "A message that is safe because the history is real",
+                  "text": "An email software glitch that merged two threads",
                   "correct": false
                 }
               ],
@@ -419,42 +419,42 @@
               "prompt": "How should you verify an unusual request that arrived by email?",
               "choices": [
                 {
-                  "text": "Reply to the email and ask if it is real",
+                  "text": "Reply to the email and ask them to confirm it is real",
                   "correct": false
                 },
                 {
-                  "text": "Call the number in the email signature",
+                  "text": "Call the phone number shown in the email's signature",
                   "correct": false
                 },
                 {
-                  "text": "Contact the person using details you already have, such as the company directory",
+                  "text": "Contact the person using details you already have",
                   "correct": true
                 },
                 {
-                  "text": "Forward it to a coworker and ask their opinion",
+                  "text": "Forward it to a coworker and ask what they think",
                   "correct": false
                 }
               ],
-              "explanation": "A separate, trusted channel cannot be controlled by the attacker. Replies and numbers in the message may go straight to them.",
+              "explanation": "A separate, trusted channel, such as the company directory, cannot be controlled by the attacker. Replies and numbers in the message may go straight to them.",
               "lesson": 3
             },
             {
               "prompt": "You confirm that a targeted message was fake. What should you do next?",
               "choices": [
                 {
-                  "text": "Delete it and move on",
+                  "text": "Delete it so nobody else is tempted to click it",
                   "correct": false
                 },
                 {
-                  "text": "Reply to tell the sender you caught them",
+                  "text": "Reply to let the sender know they have been caught",
                   "correct": false
                 },
                 {
-                  "text": "Forward it to all staff as a warning",
+                  "text": "Forward it to all staff yourself as a warning",
                   "correct": false
                 },
                 {
-                  "text": "Report it to {{REPORTING_CONTACT}} so others can be protected",
+                  "text": "Report it to {{REPORTING_CONTACT}}",
                   "correct": true
                 }
               ],
@@ -551,19 +551,19 @@
               "prompt": "How can an attacker get into an account that has a one-time code step turned on?",
               "choices": [
                 {
-                  "text": "A fake sign-in page can pass your code to the real site as you type it",
+                  "text": "Codes stay valid for days, so old ones still work",
+                  "correct": false
+                },
+                {
+                  "text": "A fake page can relay your code to the real site",
                   "correct": true
                 },
                 {
-                  "text": "One-time codes never expire",
+                  "text": "Codes are shared across all of a person's accounts",
                   "correct": false
                 },
                 {
-                  "text": "Codes are printed on every email",
-                  "correct": false
-                },
-                {
-                  "text": "It is not possible under any circumstances",
+                  "text": "It cannot happen once a code step is turned on",
                   "correct": false
                 }
               ],
@@ -574,19 +574,19 @@
               "prompt": "Why do attackers sometimes send many sign-in approval prompts in a row?",
               "choices": [
                 {
-                  "text": "To test whether your phone is working",
-                  "correct": false
-                },
-                {
-                  "text": "Because the system requires several approvals",
-                  "correct": false
-                },
-                {
-                  "text": "To wear you down until you approve one to make them stop",
+                  "text": "To wear you down until you approve one by mistake",
                   "correct": true
                 },
                 {
-                  "text": "To update your security settings",
+                  "text": "To check that your phone can receive prompts",
+                  "correct": false
+                },
+                {
+                  "text": "Because the system needs several approvals in a row",
+                  "correct": false
+                },
+                {
+                  "text": "To refresh your security settings in the background",
                   "correct": false
                 }
               ],
@@ -597,19 +597,19 @@
               "prompt": "Which of these is a sign your account may be taken over?",
               "choices": [
                 {
-                  "text": "You received a newsletter you subscribed to",
+                  "text": "A newsletter you signed up for arrived as usual",
                   "correct": false
                 },
                 {
-                  "text": "Your recovery phone number was changed and you did not change it",
+                  "text": "You were asked to sign in again after an update",
+                  "correct": false
+                },
+                {
+                  "text": "Your recovery phone number changed without you",
                   "correct": true
                 },
                 {
-                  "text": "A colleague replied to your message",
-                  "correct": false
-                },
-                {
-                  "text": "You signed in from your usual desk",
+                  "text": "A colleague replied quickly to your last message",
                   "correct": false
                 }
               ],
@@ -620,15 +620,15 @@
               "prompt": "You suspect your work account is compromised. What should you do first?",
               "choices": [
                 {
-                  "text": "Delete any strange mailbox rules you find",
+                  "text": "Delete any strange mailbox rules you can find first",
                   "correct": false
                 },
                 {
-                  "text": "Wait a day to see if it happens again",
+                  "text": "Wait a day to see whether it happens again",
                   "correct": false
                 },
                 {
-                  "text": "Post a warning on your social media",
+                  "text": "Change your password on the same computer, then wait",
                   "correct": false
                 },
                 {
@@ -643,20 +643,20 @@
               "prompt": "Why should you reset your sign-in details from a device you trust?",
               "choices": [
                 {
-                  "text": "Trusted devices make passwords longer",
+                  "text": "Trusted devices create stronger passwords for you",
                   "correct": false
                 },
                 {
-                  "text": "Other devices cannot reach the reset page",
-                  "correct": false
-                },
-                {
-                  "text": "It is faster on a newer device",
-                  "correct": false
-                },
-                {
-                  "text": "An infected device could hand the new details straight to the attacker",
+                  "text": "An infected device could capture the new details",
                   "correct": true
+                },
+                {
+                  "text": "Other devices cannot open the password reset page",
+                  "correct": false
+                },
+                {
+                  "text": "A trusted device makes the reset process much faster",
+                  "correct": false
                 }
               ],
               "explanation": "If the original device has malicious software, anything typed on it may be captured, including new details.",
@@ -696,7 +696,7 @@
           "type": "lesson",
           "title": "What Counts as Personal Information",
           "required": true,
-          "body": "Personal information is any detail that relates to a person who can be identified. Most people think of the obvious items, like a home address or a government identification number. The real list is much longer.\n\nSome details identify a person on their own: a full name with a date of birth, an email address, a phone number, a photo of their face, or an account number. Other details seem harmless alone but identify someone when combined. A job title, a postcode, and a start date might point to exactly one person on a small team.\n\nSome personal information is especially sensitive. Health details, financial records, background check results, and information about family members can cause real harm if they reach the wrong person. People expect these details to be handled with extra care.\n\nPersonal information is everywhere in normal work at {{COMPANY_NAME}}. A coworker in human resources handles staff records. A sales team keeps customer contact lists. A support team sees order histories. Even a meeting invite lists names and email addresses. Spreadsheets, screenshots, recorded calls, and notes from phone conversations can all contain it.\n\nIt also belongs to people, not to the company. Customers, employees, and job applicants trust that their details will be used only for the reason they were collected. Respecting that trust is the heart of privacy.\n\nYou do not need to memorize legal definitions. A practical test works well: if this detail ended up somewhere it should not, could someone be identified, embarrassed, harmed, or contacted without wanting to be? If yes, treat it as personal information.\n\n- Remember that combinations of ordinary details can identify someone.\n- Treat health, money, and family details with extra care.\n- When unsure, handle the detail as personal information."
+          "body": "Personal information is any detail that relates to a person who can be identified. Most people think of the obvious items, like a home address or a government identification number. The real list is much longer.\n\nSome details identify a person on their own: a full name with a date of birth, an email address, a phone number, a photo of their face, or an account number. Other details seem harmless alone but identify someone when combined. A job title, a postal code, and a start date might point to exactly one person on a small team.\n\nSome personal information is especially sensitive. Health details, financial records, background check results, and information about family members can cause real harm if they reach the wrong person. People expect these details to be handled with extra care.\n\nPersonal information is everywhere in normal work at {{COMPANY_NAME}}. A coworker in human resources handles staff records. A sales team keeps customer contact lists. A support team sees order histories. Even a meeting invite lists names and email addresses. Spreadsheets, screenshots, recorded calls, and notes from phone conversations can all contain it.\n\nIt also belongs to people, not to the company. Customers, employees, and job applicants trust that their details will be used only for the reason they were collected. Respecting that trust is the heart of privacy.\n\nYou do not need to memorize legal definitions. A practical test works well: if this detail ended up somewhere it should not, could someone be identified, embarrassed, harmed, or contacted without wanting to be? If yes, treat it as personal information.\n\n- Remember that combinations of ordinary details can identify someone.\n- Treat health, money, and family details with extra care.\n- When unsure, handle the detail as personal information."
         },
         {
           "type": "lesson",
@@ -774,34 +774,34 @@
               "prompt": "Which statement about personal information is true?",
               "choices": [
                 {
-                  "text": "Only government identification numbers count",
-                  "correct": false
-                },
-                {
-                  "text": "Ordinary details combined together can identify a person",
+                  "text": "Ordinary details combined can identify a person",
                   "correct": true
                 },
                 {
-                  "text": "Information in a meeting invite is never personal",
+                  "text": "Only government identification numbers really count",
                   "correct": false
                 },
                 {
-                  "text": "Personal information belongs to whoever holds it",
+                  "text": "Details in a meeting invite are never personal data",
+                  "correct": false
+                },
+                {
+                  "text": "It belongs to whichever organization holds it",
                   "correct": false
                 }
               ],
-              "explanation": "A job title, postcode, and start date can each seem harmless, but together they can point to one person.",
+              "explanation": "A job title, postal code, and start date can each seem harmless, but together they can point to one person.",
               "lesson": 1
             },
             {
               "prompt": "Which type of detail should be treated with extra care?",
               "choices": [
                 {
-                  "text": "The office street address",
+                  "text": "The office street address on the website",
                   "correct": false
                 },
                 {
-                  "text": "A published job posting",
+                  "text": "A job posting already published online",
                   "correct": false
                 },
                 {
@@ -809,7 +809,7 @@
                   "correct": true
                 },
                 {
-                  "text": "The company's public phone number",
+                  "text": "The company's main public phone number",
                   "correct": false
                 }
               ],
@@ -820,19 +820,19 @@
               "prompt": "A coworker in marketing needs to send a thank you message to event attendees. What should you send them?",
               "choices": [
                 {
-                  "text": "The full customer records so they have everything",
+                  "text": "The full customer records, so nothing is missing",
                   "correct": false
                 },
                 {
-                  "text": "A copy of the whole customer database",
+                  "text": "An export of the whole customer database to filter",
                   "correct": false
                 },
                 {
-                  "text": "Nothing, since marketing should never get contact details",
+                  "text": "Nothing, since marketing may never get contact details",
                   "correct": false
                 },
                 {
-                  "text": "Only the attendees' names and email addresses",
+                  "text": "Only the attendees' names and their email addresses",
                   "correct": true
                 }
               ],
@@ -843,19 +843,19 @@
               "prompt": "Why is it a problem to copy customer data into your personal cloud storage?",
               "choices": [
                 {
-                  "text": "It takes the data outside the protections of approved systems",
+                  "text": "Personal cloud storage is always slower to sync",
+                  "correct": false
+                },
+                {
+                  "text": "It moves the data outside approved protections",
                   "correct": true
                 },
                 {
-                  "text": "Personal storage is always slower",
+                  "text": "It uses up the storage space you pay for yourself",
                   "correct": false
                 },
                 {
-                  "text": "It uses too much of your storage space",
-                  "correct": false
-                },
-                {
-                  "text": "It is only a problem on weekends",
+                  "text": "It is fine as long as the folder is not shared",
                   "correct": false
                 }
               ],
@@ -866,19 +866,19 @@
               "prompt": "You realize you emailed a file with personal details to the wrong person. What should you do?",
               "choices": [
                 {
-                  "text": "Say nothing and hope they do not open it",
-                  "correct": false
-                },
-                {
                   "text": "Report it to {{REPORTING_CONTACT}} right away",
                   "correct": true
                 },
                 {
-                  "text": "Send it again to the right person and move on",
+                  "text": "Say nothing and hope they do not open it",
                   "correct": false
                 },
                 {
-                  "text": "Wait until the end of the week to see if anyone complains",
+                  "text": "Send it to the right person and move on quietly",
+                  "correct": false
+                },
+                {
+                  "text": "Wait to see whether anyone complains this week",
                   "correct": false
                 }
               ],
@@ -925,7 +925,7 @@
           "type": "lesson",
           "title": "Browser Add-Ons and Scary Pop-Ups",
           "required": true,
-          "body": "Browser add-ons, sometimes called extensions, add useful features like grammar checks, coupon finders, or screen recorders. They can also see a great deal. Many add-ons ask for permission to read and change everything on every website you visit. That includes your email, your company's internal systems, and anything you type.\n\nSome add-ons are built to spy from the start. Others begin as genuine tools and are later sold to new owners who quietly change what they do. Because they update automatically, a helpful add-on can turn harmful overnight without you doing anything.\n\nKeep add-ons to a minimum. Install only those approved by {{COMPANY_NAME}}. Every so often, open your browser's add-on list and remove anything you do not recognize or no longer use. If an add-on suddenly starts showing ads, redirecting searches, or asking for new permissions, remove it and report it.\n\nPop-ups are the other big browser threat. A page may suddenly fill your screen with a warning that your computer is infected, often with flashing colors, alarm sounds, and a countdown. It tells you to call a support number or download a cleaning tool. This is a scam. Real security software does not ask you to phone a number shown in a web page.\n\nIf this happens, do not call the number and do not click anything on the page, including buttons that say close or cancel. Close the browser tab or the whole browser. If it will not close, tell the IT team.\n\nWebsites may also ask to send you notifications. Once allowed, some sites use this to push fake alerts that look like system messages. Only allow notifications from sites you truly need.\n\n- Install only approved add-ons and remove ones you do not use.\n- Never call a phone number shown in a pop-up warning.\n- Block notification requests from sites you do not need."
+          "body": "Browser add-ons, sometimes called extensions, add useful features like grammar checks, coupon finders, or screen recorders. They can also see a great deal. Many add-ons ask for permission to read and change everything on every website you visit. That includes your email, your company's internal systems, and anything you type.\n\nSome add-ons are built to spy from the start. Others begin as genuine tools and are later sold to new owners who quietly change what they do. Because they update automatically, a helpful add-on can turn harmful overnight without you doing anything.\n\nKeep add-ons to a minimum. Install only those approved by {{COMPANY_NAME}}. Every so often, open your browser's add-on list and remove anything you do not recognize or no longer use. If an add-on suddenly starts showing ads, redirecting searches, or asking for new permissions, remove it and report it.\n\nPop-ups are the other big browser threat. A page may suddenly fill your screen with a warning that your computer is infected, often with flashing colors, alarm sounds, and a countdown. It tells you to call a support number or download a cleaning tool. This is a scam. Real security software does not ask you to phone a number shown in a web page.\n\nIf this happens: Do not call the number or click inside the warning. Close the browser. If it will not close, restart the device. Then tell {{REPORTING_CONTACT}}. Buttons inside the warning that say close or cancel count as clicking inside it.\n\nWebsites may also ask to send you notifications. Once allowed, some sites use this to push fake alerts that look like system messages. Only allow notifications from sites you truly need. If you allowed a site by mistake and it starts showing alarming alerts, do not click them. Open your browser settings and block that site's notifications.\n\n- Install only approved add-ons and remove ones you do not use.\n- Never call a phone number shown in a pop-up warning.\n- Block notification requests from sites you do not need."
         },
         {
           "type": "lesson",
@@ -946,7 +946,7 @@
               "I checked my browser's settings for sites allowed to send notifications and blocked any I do not need.",
               "I opened the browser's About or Help page to confirm it is up to date, and restarted it if an update was waiting.",
               "I confirmed that any software I need for work came from IT or an approved source, and noted anything I installed myself so I can raise it.",
-              "I know to close the tab, not call any number, if a pop-up says my computer is infected."
+              "I know to close the browser, never call the number or click inside the warning, and tell {{REPORTING_CONTACT}} if a pop-up says my computer is infected."
             ]
           }
         },
@@ -959,19 +959,19 @@
               "prompt": "You search for a file converter and the first result looks like the official site. What is the safest way to get the tool?",
               "choices": [
                 {
-                  "text": "Download from the first result, since it is at the top",
+                  "text": "Download from the top result, since it ranks first",
                   "correct": false
                 },
                 {
-                  "text": "Download from whichever site offers it for free",
+                  "text": "Use whichever site offers the tool for free",
                   "correct": false
                 },
                 {
-                  "text": "Ask the IT team for an approved tool",
+                  "text": "Ask the IT team to provide an approved tool",
                   "correct": true
                 },
                 {
-                  "text": "Download it, then scan it later",
+                  "text": "Download it now and scan it with antivirus later",
                   "correct": false
                 }
               ],
@@ -982,20 +982,20 @@
               "prompt": "A file named invoice.pdf.exe arrives in a download folder. What is it most likely to be?",
               "choices": [
                 {
+                  "text": "A normal PDF file with an extra label added",
+                  "correct": false
+                },
+                {
+                  "text": "A compressed copy of the invoice",
+                  "correct": false
+                },
+                {
+                  "text": "A browser update for opening PDFs",
+                  "correct": false
+                },
+                {
                   "text": "A program disguised as a document",
                   "correct": true
-                },
-                {
-                  "text": "A normal PDF file",
-                  "correct": false
-                },
-                {
-                  "text": "A compressed image",
-                  "correct": false
-                },
-                {
-                  "text": "A browser update",
-                  "correct": false
                 }
               ],
               "explanation": "The last part of the name shows the real file type. A name ending in a program extension is a program, whatever comes before it.",
@@ -1005,62 +1005,62 @@
               "prompt": "Why can a browser add-on be a security risk even if it was safe when you installed it?",
               "choices": [
                 {
-                  "text": "Add-ons stop working after a month",
-                  "correct": false
-                },
-                {
-                  "text": "Add-ons can only be installed by attackers",
-                  "correct": false
-                },
-                {
-                  "text": "Add-ons slow down the internet connection",
-                  "correct": false
-                },
-                {
-                  "text": "It can be sold or changed and update itself automatically",
+                  "text": "It can be sold or changed, then update itself",
                   "correct": true
+                },
+                {
+                  "text": "Add-ons stop getting security fixes after a month",
+                  "correct": false
+                },
+                {
+                  "text": "Only attackers are able to publish browser add-ons",
+                  "correct": false
+                },
+                {
+                  "text": "Add-ons slow your connection and expose your traffic",
+                  "correct": false
                 }
               ],
               "explanation": "Add-ons update silently. A new owner can change a helpful tool into one that reads everything you do.",
               "lesson": 2
             },
             {
-              "prompt": "A web page fills your screen, says your computer is infected, and shows a support phone number. What should you do?",
+              "prompt": "You clicked Allow when a website asked to send notifications. Now alerts keep popping up saying your computer is infected. What should you do?",
               "choices": [
                 {
-                  "text": "Call the number to get help quickly",
+                  "text": "Click the alert and run the scan it recommends",
                   "correct": false
                 },
                 {
-                  "text": "Click the Cancel button on the warning",
-                  "correct": false
-                },
-                {
-                  "text": "Close the tab or browser and tell IT if it will not close",
+                  "text": "Block the site's notifications in browser settings",
                   "correct": true
                 },
                 {
-                  "text": "Download the cleaning tool it offers",
+                  "text": "Call the number in the alert to have it removed",
+                  "correct": false
+                },
+                {
+                  "text": "Leave them, since corner alerts cannot do any harm",
                   "correct": false
                 }
               ],
-              "explanation": "This is a pop-up scam. Real security tools do not ask you to call a number from a web page, and buttons on the page may be traps.",
+              "explanation": "Allowed notifications let a site push fake alerts that look like system messages. Blocking that site's notifications in your browser settings stops them. Do not click the alerts.",
               "lesson": 2
             },
             {
               "prompt": "Your browser shows a message asking you to restart to finish an update. What should you do?",
               "choices": [
                 {
+                  "text": "Wait until the end of the month to restart",
+                  "correct": false
+                },
+                {
+                  "text": "Download the newest browser from a website",
+                  "correct": false
+                },
+                {
                   "text": "Save your work and restart the browser soon",
                   "correct": true
-                },
-                {
-                  "text": "Ignore it until the next time your computer breaks",
-                  "correct": false
-                },
-                {
-                  "text": "Download a newer browser from a website instead",
-                  "correct": false
                 },
                 {
                   "text": "Turn off automatic updates so it stops asking",
@@ -1149,15 +1149,15 @@
                   "correct": true
                 },
                 {
-                  "text": "Move it to a different room",
+                  "text": "Hide the Wi-Fi network name from neighbors",
                   "correct": false
                 },
                 {
-                  "text": "Turn it off every night",
+                  "text": "Turn the router off every night when asleep",
                   "correct": false
                 },
                 {
-                  "text": "Rename it after your company",
+                  "text": "Move the router to the center of the house",
                   "correct": false
                 }
               ],
@@ -1165,68 +1165,68 @@
               "lesson": 1
             },
             {
-              "prompt": "Your teenager asks to use your work laptop for homework. What is the best response?",
+              "prompt": "Why is it worth putting visitors and smart gadgets on your router's guest network?",
               "choices": [
                 {
-                  "text": "Allow it if they promise not to download anything",
+                  "text": "It makes the Wi-Fi faster for everyone in the house by splitting the traffic",
                   "correct": false
                 },
                 {
-                  "text": "Allow it, but only on weekends",
+                  "text": "It means the gadgets no longer need updates while they are on that network",
                   "correct": false
                 },
                 {
-                  "text": "Allow it if you sign them in under your account",
+                  "text": "It means your main network no longer needs a Wi-Fi password",
                   "correct": false
                 },
                 {
-                  "text": "Say no and have them use a separate household device",
+                  "text": "It keeps gadgets and visitors apart from your work and banking devices",
                   "correct": true
                 }
               ],
-              "explanation": "Work devices hold company data and access. Family use can introduce risky software and expose information.",
+              "explanation": "A guest network separates visitors and internet-connected gadgets from the computers you use for work and banking, so a weak gadget cannot easily reach them.",
               "lesson": 1
             },
             {
               "prompt": "Someone calls saying your relative has been in an accident and needs money sent now, and asks you not to tell anyone. What should you do?",
               "choices": [
                 {
-                  "text": "Send the money quickly in case it is real",
+                  "text": "Send the money quickly in case the story is true",
                   "correct": false
                 },
                 {
-                  "text": "Hang up and call your relative or another family member on a number you already have",
+                  "text": "Hang up and call them on a number you already have",
                   "correct": true
                 },
                 {
-                  "text": "Ask the caller for their phone number and call them back",
+                  "text": "Ask the caller for a number and call them back",
                   "correct": false
                 },
                 {
-                  "text": "Send half the money and the rest later",
+                  "text": "Send part of the money now and the rest later",
                   "correct": false
                 }
               ],
-              "explanation": "Urgency and secrecy are classic scam signs. Checking through a number you already trust exposes the trick.",
+              "explanation": "Urgency and secrecy are classic scam signs. Calling your relative or another family member on a number you already trust exposes the trick.",
               "lesson": 2
             },
             {
               "prompt": "What makes a good family code word?",
               "choices": [
                 {
-                  "text": "Your pet's name",
+                  "text": "Your first pet's name, since it is easy to recall",
                   "correct": false
                 },
                 {
-                  "text": "Your street name",
+                  "text": "The name of the street where you grew up",
                   "correct": false
                 },
                 {
-                  "text": "Something private that is not shared on social media",
+                  "text": "Something private that is never shared online",
                   "correct": true
                 },
                 {
-                  "text": "A birthday",
+                  "text": "A family birthday that everyone remembers",
                   "correct": false
                 }
               ],
@@ -1237,20 +1237,20 @@
               "prompt": "Why is it important to make it safe for family members to admit they clicked something or were tricked?",
               "choices": [
                 {
-                  "text": "So they will stop using the internet",
-                  "correct": false
-                },
-                {
-                  "text": "So you can take over all their accounts",
-                  "correct": false
-                },
-                {
-                  "text": "Because mistakes do not matter at home",
-                  "correct": false
-                },
-                {
-                  "text": "Because hiding a problem usually makes it worse and harder to fix",
+                  "text": "Hidden problems usually get worse and harder to fix",
                   "correct": true
+                },
+                {
+                  "text": "Because mistakes at home never affect your work accounts",
+                  "correct": false
+                },
+                {
+                  "text": "So you can take over and manage all their accounts",
+                  "correct": false
+                },
+                {
+                  "text": "So they learn to stop using the internet for banking",
+                  "correct": false
                 }
               ],
               "explanation": "People who fear blame tend to hide problems. Speaking up quickly gives you time to fix things.",
@@ -1290,7 +1290,7 @@
           "type": "lesson",
           "title": "How Small Posts Add Up",
           "required": true,
-          "body": "Most people never post anything that feels secret. A photo from a team lunch. A message celebrating a work anniversary. A picture of a new puppy. A comment about a long week. On their own, these are harmless. The problem is what they become when someone puts them together.\n\nAttackers who plan targeted scams often start by reading what people share publicly. From a handful of ordinary posts they can learn your job title, who your manager is, which clients you work with, when you are travelling, what software your team uses, and how you write. They can learn the names of your children and pets, your home town, and your birthday.\n\nEach of these details is a piece of a puzzle. A scammer who knows your manager is at a conference abroad this week can send you a convincing message pretending to be that manager, asking for an urgent favor. A scammer who knows you just joined {{COMPANY_NAME}} knows you may not yet recognize who is who. A scammer who knows your first school and first car may be able to answer the security questions on your accounts.\n\nThe risk is not only to you. Posts can reveal details about colleagues, customers, and the business itself. A photo of the team at an event tells an attacker who works together. A post about a big new project can tip off someone looking for a reason to send a fake invoice.\n\nThis does not mean you should stop using social media. It means thinking for a moment about who can see a post and what someone with bad intentions could do with it. A good question to ask is: would I be comfortable if a stranger who wanted to trick me read this?\n\n- Remember that harmless posts can be combined into a detailed profile.\n- Think about what a post reveals about colleagues and the business, not only you.\n- Ask whether a stranger could use the post to trick you or others."
+          "body": "Most people never post anything that feels secret. A photo from a team lunch. A message celebrating a work anniversary. A picture of a new puppy. A comment about a long week. On their own, these are harmless. The problem is what they become when someone puts them together.\n\nAttackers who plan targeted scams often start by reading what people share publicly. From a handful of ordinary posts they can learn your job title, who your manager is, which clients you work with, when you are traveling, what software your team uses, and how you write. They can learn the names of your children and pets, your home town, and your birthday.\n\nEach of these details is a piece of a puzzle. A scammer who knows your manager is at a conference abroad this week can send you a convincing message pretending to be that manager, asking for an urgent favor. A scammer who knows you just joined {{COMPANY_NAME}} knows you may not yet recognize who is who. A scammer who knows your first school and first car may be able to answer the security questions on your accounts.\n\nThe risk is not only to you. Posts can reveal details about colleagues, customers, and the business itself. A photo of the team at an event tells an attacker who works together. A post about a big new project can tip off someone looking for a reason to send a fake invoice.\n\nThis does not mean you should stop using social media. It means thinking for a moment about who can see a post and what someone with bad intentions could do with it. A good question to ask is: would I be comfortable if a stranger who wanted to trick me read this?\n\n- Remember that harmless posts can be combined into a detailed profile.\n- Think about what a post reveals about colleagues and the business, not only you.\n- Ask whether a stranger could use the post to trick you or others."
         },
         {
           "type": "lesson",
@@ -1325,15 +1325,15 @@
               "prompt": "Why can a series of harmless posts be risky?",
               "choices": [
                 {
-                  "text": "Platforms delete old posts after a year",
+                  "text": "Platforms make old posts public after a year",
                   "correct": false
                 },
                 {
-                  "text": "Attackers can combine small details into a profile for a convincing scam",
+                  "text": "Attackers can combine small details into a scam",
                   "correct": true
                 },
                 {
-                  "text": "Too many posts slow down your account",
+                  "text": "Too many posts get an account flagged as fake",
                   "correct": false
                 },
                 {
@@ -1348,42 +1348,42 @@
               "prompt": "You want to post a photo taken at your desk. What should you check first?",
               "choices": [
                 {
-                  "text": "That the lighting is good",
+                  "text": "That the lighting and framing look professional",
                   "correct": false
                 },
                 {
-                  "text": "That your colleagues are smiling",
+                  "text": "That it is posted outside your normal work hours",
                   "correct": false
                 },
                 {
-                  "text": "That it is posted during work hours",
+                  "text": "That your colleagues in the shot look their best",
                   "correct": false
                 },
                 {
-                  "text": "That screens, whiteboards, notes, and badges in the background show nothing sensitive",
+                  "text": "That nothing sensitive shows in the background",
                   "correct": true
                 }
               ],
-              "explanation": "Backgrounds often reveal emails, customer names, plans, and badge designs that attackers can use.",
+              "explanation": "Screens, whiteboards, notes, and badges in the background often reveal emails, customer names, plans, and badge designs that attackers can use.",
               "lesson": 2
             },
             {
               "prompt": "Why is it better to share event or trip photos after you return?",
               "choices": [
                 {
-                  "text": "Real-time posts tell attackers when people are away and harder to reach for verification",
+                  "text": "Live posts show when people are away and hard to reach",
                   "correct": true
                 },
                 {
-                  "text": "Photos look better when edited later",
+                  "text": "Photos can be edited and improved once you are back home",
                   "correct": false
                 },
                 {
-                  "text": "Platforms charge more for posting while travelling",
+                  "text": "Posting later stops strangers from saving your photos",
                   "correct": false
                 },
                 {
-                  "text": "It is required by every social media platform",
+                  "text": "Delayed posts get more views from your followers",
                   "correct": false
                 }
               ],
@@ -1394,19 +1394,19 @@
               "prompt": "A fun online quiz asks for your first pet's name and the street you grew up on. What is the risk?",
               "choices": [
                 {
-                  "text": "There is no risk because it is just a game",
+                  "text": "There is no risk because it is only a game",
                   "correct": false
                 },
                 {
-                  "text": "It may share your score with friends",
+                  "text": "It may share your score with your friends list",
                   "correct": false
                 },
                 {
-                  "text": "The answers often match account security questions",
+                  "text": "The answers often match security questions",
                   "correct": true
                 },
                 {
-                  "text": "It will show more adverts",
+                  "text": "It will show you more targeted ads afterward",
                   "correct": false
                 }
               ],
@@ -1417,20 +1417,20 @@
               "prompt": "What is a good habit before posting a photo that includes coworkers?",
               "choices": [
                 {
-                  "text": "Tag everyone so they get credit",
+                  "text": "Tag everyone so they get credit for the work",
                   "correct": false
                 },
                 {
-                  "text": "Ask them first before posting or tagging",
+                  "text": "Post it publicly so more customers see the team",
+                  "correct": false
+                },
+                {
+                  "text": "Add the office location so people know where",
+                  "correct": false
+                },
+                {
+                  "text": "Ask them before posting or tagging",
                   "correct": true
-                },
-                {
-                  "text": "Post it publicly so more people see it",
-                  "correct": false
-                },
-                {
-                  "text": "Add the office location for context",
-                  "correct": false
                 }
               ],
               "explanation": "Some colleagues have good reasons to keep a low profile. Asking first respects their privacy and safety.",
@@ -1495,7 +1495,7 @@
             "start": "n1",
             "nodes": {
               "n1": {
-                "text": "You use an approved AI assistant connected to your work email. You ask it: 'Summarize this morning's emails and draft replies.' After a minute it shows an approval box: 'Send file Client_Contracts_All.zip to archive-backup@ an outside address you do not recognize. Approve?'",
+                "text": "You use an approved AI assistant connected to your work email. You ask it: 'Summarize this morning's emails and draft replies.' After a minute it shows an approval box asking to send the file Client_Contracts_All.zip to an outside address you do not recognize.",
                 "choices": [
                   {
                     "text": "Deny the action, stop the task, and report it to {{REPORTING_CONTACT}}.",
@@ -1571,16 +1571,16 @@
               "prompt": "When you connect an AI agent to your work mailbox, what can it usually do?",
               "choices": [
                 {
-                  "text": "Only read messages marked as public",
-                  "correct": false
-                },
-                {
-                  "text": "Nothing until IT reviews each message",
-                  "correct": false
-                },
-                {
-                  "text": "Read what you can read and send messages that look like they come from you",
+                  "text": "Read what you can read and send mail as you",
                   "correct": true
+                },
+                {
+                  "text": "Only read messages that are marked as public",
+                  "correct": false
+                },
+                {
+                  "text": "Nothing until IT has reviewed each message",
+                  "correct": false
                 },
                 {
                   "text": "Only send messages to people inside the company",
@@ -1594,19 +1594,19 @@
               "prompt": "What is prompt injection?",
               "choices": [
                 {
-                  "text": "Instructions hidden in content that trick an AI agent into doing something you did not ask",
-                  "correct": true
-                },
-                {
                   "text": "A faster way to type questions into an AI tool",
                   "correct": false
                 },
                 {
-                  "text": "A software update for AI assistants",
+                  "text": "Hidden instructions that trick an AI into acting",
+                  "correct": true
+                },
+                {
+                  "text": "A software update that is pushed to AI assistants",
                   "correct": false
                 },
                 {
-                  "text": "A setting that makes AI answers shorter",
+                  "text": "A setting that makes an AI give shorter answers",
                   "correct": false
                 }
               ],
@@ -1617,20 +1617,20 @@
               "prompt": "You ask an assistant to summarize a document, and it asks to approve sending files to an outside address. What should you do?",
               "choices": [
                 {
-                  "text": "Approve it, since the assistant is approved by the company",
+                  "text": "Approve it, since the assistant is company approved",
                   "correct": false
                 },
                 {
-                  "text": "Approve it once, then watch what happens",
-                  "correct": false
-                },
-                {
-                  "text": "Rephrase your request and try again",
+                  "text": "Approve it once, then watch what happens next",
                   "correct": false
                 },
                 {
                   "text": "Deny it, stop the task, and report it",
                   "correct": true
+                },
+                {
+                  "text": "Rephrase your request and ask the assistant again",
+                  "correct": false
                 }
               ],
               "explanation": "An action that does not match your request is a sign the assistant may have been manipulated.",
@@ -1640,20 +1640,20 @@
               "prompt": "A note-taking tool asks for permission to read and send all your email and manage all your files. What is the best approach?",
               "choices": [
                 {
-                  "text": "Choose narrower permissions or ask IT for help before connecting",
+                  "text": "Accept everything so the tool works properly",
+                  "correct": false
+                },
+                {
+                  "text": "Connect it using a colleague's account instead",
+                  "correct": false
+                },
+                {
+                  "text": "Accept now and remove access later if needed",
+                  "correct": false
+                },
+                {
+                  "text": "Choose narrower access or ask IT first",
                   "correct": true
-                },
-                {
-                  "text": "Accept everything so it works properly",
-                  "correct": false
-                },
-                {
-                  "text": "Connect it with a colleague's account instead",
-                  "correct": false
-                },
-                {
-                  "text": "Accept now and remove permissions later if there is a problem",
-                  "correct": false
                 }
               ],
               "explanation": "Tools should get only the access their task needs. Broad access makes any mistake or attack far worse.",
@@ -1667,15 +1667,15 @@
                   "correct": false
                 },
                 {
-                  "text": "Old rules keep running and may send data out long after they are needed",
+                  "text": "Old rules keep running and can send data out",
                   "correct": true
                 },
                 {
-                  "text": "Reviewing them makes them run faster",
+                  "text": "Reviewing them helps them run faster and smoother",
                   "correct": false
                 },
                 {
-                  "text": "It is only needed when you change jobs",
+                  "text": "They are only a concern when you change jobs",
                   "correct": false
                 }
               ],
@@ -1721,13 +1721,13 @@
           "type": "lesson",
           "title": "Refund and Overpayment Tricks",
           "required": true,
-          "body": "Refund scams turn good customer service into a weakness. They rely on the wish to fix a problem quickly and keep a customer happy.\n\nThe overpayment trick goes like this. A new customer pays for an order, but pays far too much, perhaps by check or card. They contact you, apologize for the mistake, and ask you to refund the difference by bank transfer, sometimes to a different account than the one they paid from. Days later, the original payment bounces or is reversed as fraud. The refund you sent, however, is real money and is gone.\n\nA related trick is the refund to a new destination. Someone claiming to be an existing customer asks for a refund but says their card was cancelled, so could you please send it to this other account instead. Sometimes they ask for gift cards or a payment app.\n\nThere is also a scam aimed at you as an individual. You get a call, message, or pop-up claiming you were charged for a subscription or overpaid on a refund. To 'process your refund', they ask you to let them connect to your computer remotely, then show a screen claiming they refunded too much and you must send the difference back. The refund never existed.\n\nThe common signs are clear once you know them. Payment arrives, then a request to send part of it back. Refunds are requested to a different destination than the original payment. Someone is in a hurry and upset. Remote access to your computer is requested.\n\nAt {{COMPANY_NAME}}, refunds should go back to the original payment method, and only after the original payment has fully cleared. Anything else needs approval from a manager or the finance team.\n\n- Refund only to the original payment method, after it has fully cleared.\n- Escalate any request to refund to a different account.\n- Never allow someone who contacted you to connect to your computer."
+          "body": "Refund scams turn good customer service into a weakness. They rely on the wish to fix a problem quickly and keep a customer happy.\n\nThe overpayment trick goes like this. A new customer pays for an order, but pays far too much, perhaps by check or card. They contact you, apologize for the mistake, and ask you to refund the difference by bank transfer, sometimes to a different account than the one they paid from. Days later, the original payment bounces or is reversed as fraud. The refund you sent, however, is real money and is gone.\n\nA related trick is the refund to a new destination. Someone claiming to be an existing customer asks for a refund but says their card was cancelled, so could you please send it to this other account instead. Sometimes they ask for gift cards or a payment app.\n\nThere is also a scam aimed at you as an individual. You get a call, message, or pop-up claiming you were charged for a subscription or overpaid on a refund. To 'process your refund', they ask you to let them connect to your computer remotely, then show a screen claiming they refunded too much and you must send the difference back. The refund never existed.\n\nThe common signs are clear once you know them. Payment arrives, then a request to send part of it back. Refunds are requested to a different destination than the original payment. Someone is in a hurry and upset. Remote access to your computer is requested.\n\nA safe rule is to refund only to the original payment method after it has fully cleared, and to escalate anything else. Follow {{COMPANY_NAME}}'s own refund process where one exists.\n\n- Refund only to the original payment method, after it has fully cleared.\n- Escalate any request to refund to a different account.\n- Never allow someone who contacted you to connect to your computer."
         },
         {
           "type": "lesson",
           "title": "Gift Card Requests",
           "required": true,
-          "body": "Gift card scams are simple, fast, and very common in smaller organizations, where people know their leaders personally and want to help.\n\nIt often starts with a short message that seems to come from a manager or senior leader: 'Are you at your desk? I need a quick favor.' Once you reply, the request follows. They need gift cards for client thank yous, a staff surprise, or an urgent vendor issue. They are in a meeting or travelling and cannot talk. They ask you to buy several cards, scratch off the backs, and send photos of the codes. They promise to repay you later.\n\nScammers like gift cards because once the code is shared, the money can be spent almost instantly and is very hard to trace or recover. That is the whole point of the request.\n\nThe warning signs are consistent:\n\n- An unusual request from a leader that arrives by email, text, or chat.\n- Urgency, often with a reason they cannot speak on the phone.\n- A request to keep it quiet or make it a surprise.\n- A request to send card codes or photos of the back of the cards.\n\nNo genuine manager at {{COMPANY_NAME}} needs you to buy gift cards with your own money and send codes by message. Even if the request were real, it should go through normal purchasing.\n\nIf you get a request like this, do not reply to it. Contact the person through a separate channel you already know, such as their phone number from the directory, or ask someone who sits near them. Then report the message to {{REPORTING_CONTACT}}, because it was probably sent to others as well.\n\nIf you already sent codes, report it immediately. Sometimes the card issuer can freeze unspent balances, but only if they hear quickly.\n\n- Never send gift card codes or photos of cards by message.\n- Confirm unusual requests from leaders through a separate, known channel.\n- Report the message, and report immediately if codes were sent."
+          "body": "Gift card scams are simple, fast, and common in organizations of every size, especially where people know their leaders personally and want to help.\n\nIt often starts with a short message that seems to come from a manager or senior leader: 'Are you at your desk? I need a quick favor.' Once you reply, the request follows. They need gift cards for client thank yous, a staff surprise, or an urgent vendor issue. They are in a meeting or traveling and cannot talk. They ask you to buy several cards, scratch off the backs, and send photos of the codes. They promise to repay you later.\n\nScammers like gift cards because once the code is shared, the money can be spent almost instantly and is very hard to trace or recover. That is the whole point of the request.\n\nThe warning signs are consistent:\n\n- An unusual request from a leader that arrives by email, text, or chat.\n- Urgency, often with a reason they cannot speak on the phone.\n- A request to keep it quiet or make it a surprise.\n- A request to send card codes or photos of the back of the cards.\n\nNo genuine manager at {{COMPANY_NAME}} needs you to buy gift cards with your own money and send codes by message. Even if the request were real, it should go through normal purchasing.\n\nIf you get a request like this, do not reply to it. Contact the person through a separate channel you already know, such as their phone number from the directory, or ask someone who sits near them. Then report the message to {{REPORTING_CONTACT}}, because it was probably sent to others as well.\n\nIf you already sent codes, report it immediately. Sometimes the card issuer can freeze unspent balances, but only if they hear quickly.\n\n- Never send gift card codes or photos of cards by message.\n- Confirm unusual requests from leaders through a separate, known channel.\n- Report the message, and report immediately if codes were sent."
         },
         {
           "type": "exercise",
@@ -1770,42 +1770,42 @@
               "prompt": "Payroll receives an email from an employee asking to switch their direct deposit to a new bank before Friday. What should happen?",
               "choices": [
                 {
-                  "text": "Update it right away since the email uses the employee's name",
+                  "text": "Update it, since it comes from the employee's name",
                   "correct": false
                 },
                 {
-                  "text": "Reply to the email to confirm the new account number",
+                  "text": "Reply to the email to confirm the new account",
                   "correct": false
+                },
+                {
+                  "text": "Confirm with the employee on the number on file",
+                  "correct": true
                 },
                 {
                   "text": "Make the change, then tell the employee afterward",
                   "correct": false
-                },
-                {
-                  "text": "Confirm by calling the employee on the number already on file, and use the approved system",
-                  "correct": true
                 }
               ],
-              "explanation": "Pay changes by email are a common scam. A call to a known number and the approved process stop it.",
+              "explanation": "Pay changes by email are a common scam. A call to the number already on file and the approved process stop it.",
               "lesson": 1
             },
             {
               "prompt": "A new customer overpays by a large amount and asks you to refund the difference to a different bank account. What is the risk?",
               "choices": [
                 {
-                  "text": "The original payment may bounce, leaving your refund as a real loss",
+                  "text": "The payment may bounce, making your refund a loss",
                   "correct": true
                 },
                 {
-                  "text": "There is no risk because they paid first",
+                  "text": "None, because the customer has already paid",
                   "correct": false
                 },
                 {
-                  "text": "The customer may be charged a small fee",
+                  "text": "The customer may be charged a small bank fee",
                   "correct": false
                 },
                 {
-                  "text": "Your accounting software may slow down",
+                  "text": "Your accounting software may record it twice",
                   "correct": false
                 }
               ],
@@ -1813,69 +1813,69 @@
               "lesson": 2
             },
             {
-              "prompt": "What is the safe rule for refunds?",
+              "prompt": "What is a safe rule for refunds?",
               "choices": [
                 {
-                  "text": "Refund to whatever account the customer asks for",
+                  "text": "Refund to whichever account the customer asks for",
                   "correct": false
                 },
                 {
-                  "text": "Refund with gift cards to save time",
-                  "correct": false
-                },
-                {
-                  "text": "Refund to the original payment method after the payment has fully cleared",
+                  "text": "Refund to the original method once it has cleared",
                   "correct": true
                 },
                 {
-                  "text": "Refund immediately before the payment clears",
+                  "text": "Refund with gift cards to save everyone time",
+                  "correct": false
+                },
+                {
+                  "text": "Refund right away, before the payment clears",
                   "correct": false
                 }
               ],
-              "explanation": "Returning money only to the original method, after it clears, defeats overpayment and redirection tricks.",
+              "explanation": "Refunding only to the original payment method, after it fully clears, defeats overpayment and redirection tricks. Escalate anything else and follow {{COMPANY_NAME}}'s own refund process.",
               "lesson": 2
             },
             {
               "prompt": "Why do scammers ask for gift card codes?",
               "choices": [
                 {
-                  "text": "Codes can be spent almost instantly and are very hard to recover",
-                  "correct": true
-                },
-                {
                   "text": "Gift cards are required for business gifts",
                   "correct": false
                 },
                 {
-                  "text": "Gift cards are safer than bank transfers",
+                  "text": "Gift cards are safer and more private than bank transfers",
                   "correct": false
                 },
                 {
-                  "text": "Codes protect the buyer from fraud",
+                  "text": "Codes give the buyer protection from fraud",
                   "correct": false
+                },
+                {
+                  "text": "Codes can be spent at once and rarely recovered",
+                  "correct": true
                 }
               ],
-              "explanation": "Once a code is shared, the value can be used right away, which makes gift cards ideal for scammers.",
+              "explanation": "Once a code is shared, the value can be used right away and is very hard to trace, which makes gift cards ideal for scammers.",
               "lesson": 3
             },
             {
               "prompt": "You realize you already sent gift card codes to a scammer. What should you do?",
               "choices": [
                 {
-                  "text": "Keep quiet to avoid embarrassment",
-                  "correct": false
-                },
-                {
-                  "text": "Send more codes to find out who it is",
-                  "correct": false
-                },
-                {
-                  "text": "Wait until Monday to see if you are reimbursed",
-                  "correct": false
-                },
-                {
-                  "text": "Report it immediately to {{REPORTING_CONTACT}}",
+                  "text": "Report it to {{REPORTING_CONTACT}} at once",
                   "correct": true
+                },
+                {
+                  "text": "Keep quiet to avoid the embarrassment",
+                  "correct": false
+                },
+                {
+                  "text": "Wait a few days to see if you are repaid",
+                  "correct": false
+                },
+                {
+                  "text": "Message the sender to ask for the codes back",
+                  "correct": false
                 }
               ],
               "explanation": "Card issuers can sometimes freeze unspent balances, but only if they are told quickly.",
@@ -1922,7 +1922,7 @@
           "type": "lesson",
           "title": "Workarounds Without New Risks",
           "required": true,
-          "body": "When systems are down, work does not stop. Customers still call. Orders still need filling. It is natural to look for a way to keep going. The danger is that some workarounds create new security problems that last long after the outage ends.\n\nAvoid personal accounts and devices. It can be tempting to email customer files from your personal address, save work on your own phone, or set up a free file-sharing account. These moves put company data in places that are not protected or monitored, and the data often stays there forever. If the outage is an attack, they may also spread the problem.\n\nUse the plan instead. {{COMPANY_NAME}} should have agreed ways to keep critical work going, sometimes called a continuity plan. This might include paper forms, a backup phone number, a list of key contacts kept offline, or a different approved system. Know where your team's plan is before you need it, and follow it when the time comes. If you do not know the plan, ask your manager now.\n\nKeep paper records safe. If you switch to paper, treat those pages like the system they replace. Keep them in a locked drawer, do not leave them on desks overnight, and keep track of them so they can be entered properly later.\n\nWrite down what you do. Keep a simple log of the transactions, calls, and decisions you handle during the outage, with times. This makes it much easier to bring records up to date later and to spot anything that went wrong.\n\nDo not bypass security controls. Turning off security software, sharing accounts, or connecting unknown equipment to get things working again can open new doors for attackers.\n\nIf you are not sure whether a workaround is safe, ask before using it. A short delay is better than a new problem.\n\n- Never move company data to personal accounts or devices during an outage.\n- Know and follow your team's continuity plan.\n- Keep a simple log of what you do while systems are down."
+          "body": "When systems are down, work does not stop. Customers still call. Orders still need filling. It is natural to look for a way to keep going. The danger is that some workarounds create new security problems that last long after the outage ends.\n\nAvoid personal accounts and devices. It can be tempting to email customer files from your personal address, save work on your own phone, or set up a free file-sharing account. These moves put company data in places that are not protected or monitored, and the data often stays there forever. If the outage is an attack, they may also spread the problem.\n\nUse the plan instead. Your team's continuity plan sets out agreed ways to keep critical work going. This might include paper forms, a backup phone number, a list of key contacts kept offline, or a different approved system. Know where your team's plan is before you need it, and follow it when the time comes. If you do not know the plan, ask your manager now.\n\nKeep paper records safe. If you switch to paper, treat those pages like the system they replace. Keep them in a locked drawer, do not leave them on desks overnight, and keep track of them so they can be entered properly later.\n\nWrite down what you do. Keep a simple log of the transactions, calls, and decisions you handle during the outage, with times. This makes it much easier to bring records up to date later and to spot anything that went wrong.\n\nDo not bypass security controls. Turning off security software, sharing accounts, or connecting unknown equipment to get things working again can open new doors for attackers.\n\nIf you are not sure whether a workaround is safe, ask before using it. A short delay is better than a new problem.\n\n- Never move company data to personal accounts or devices during an outage.\n- Know and follow your team's continuity plan.\n- Keep a simple log of what you do while systems are down."
         },
         {
           "type": "lesson",
@@ -1951,19 +1951,19 @@
               "prompt": "Several systems stop working at once and some files on the shared drive have strange new names. What should you do first?",
               "choices": [
                 {
-                  "text": "Restart the shared drive server",
+                  "text": "Restart the shared drive server so the files reload properly for everyone",
                   "correct": false
                 },
                 {
-                  "text": "Report it right away to {{REPORTING_CONTACT}} or {{EMERGENCY_CONTACT}}",
+                  "text": "Report it to {{REPORTING_CONTACT}} or {{EMERGENCY_CONTACT}} now",
                   "correct": true
                 },
                 {
-                  "text": "Rename the files back yourself",
+                  "text": "Rename the files back yourself before anyone else notices",
                   "correct": false
                 },
                 {
-                  "text": "Wait a few hours to see if it fixes itself",
+                  "text": "Wait a few hours to see whether the systems recover and fix it themselves",
                   "correct": false
                 }
               ],
@@ -1974,19 +1974,19 @@
               "prompt": "During an outage, where should you get updates about what is happening?",
               "choices": [
                 {
-                  "text": "From social media posts",
+                  "text": "Social media posts from people at work",
                   "correct": false
                 },
                 {
-                  "text": "From any caller who says they are from IT",
+                  "text": "Any caller who says they are from IT",
                   "correct": false
                 },
                 {
-                  "text": "From the official channel {{COMPANY_NAME}} has set up",
+                  "text": "The official channel {{COMPANY_NAME}} set up",
                   "correct": true
                 },
                 {
-                  "text": "From colleagues' guesses",
+                  "text": "Whatever colleagues are hearing around the office",
                   "correct": false
                 }
               ],
@@ -1997,34 +1997,34 @@
               "prompt": "Email is down and a customer urgently needs a file. Which option is safest?",
               "choices": [
                 {
-                  "text": "Send it from your personal email account",
+                  "text": "Your personal email account, just this once",
                   "correct": false
                 },
                 {
-                  "text": "Upload it to a free file-sharing site",
+                  "text": "A free file-sharing site, using a private link only",
                   "correct": false
                 },
                 {
-                  "text": "Copy it to your personal phone and text it",
+                  "text": "Your personal phone, texting the file directly",
                   "correct": false
                 },
                 {
-                  "text": "Use the approved workaround in your team's continuity plan, or ask your manager",
+                  "text": "The approved workaround in your continuity plan",
                   "correct": true
                 }
               ],
-              "explanation": "Personal accounts and unapproved tools put company data outside protected systems, often permanently.",
+              "explanation": "Your team's continuity plan sets out agreed ways to keep working. Personal accounts and unapproved tools put company data outside protected systems, often permanently.",
               "lesson": 2
             },
             {
               "prompt": "During an outage, a caller says they are from your software vendor and asks for remote access to install a fix. What should you do?",
               "choices": [
                 {
-                  "text": "Decline, and check with {{REPORTING_CONTACT}} using details you already have",
+                  "text": "Decline, and check with {{REPORTING_CONTACT}}",
                   "correct": true
                 },
                 {
-                  "text": "Allow access, since the systems need fixing",
+                  "text": "Allow access, since the systems need fixing fast",
                   "correct": false
                 },
                 {
@@ -2032,27 +2032,27 @@
                   "correct": false
                 },
                 {
-                  "text": "Ask a colleague to let them in instead",
+                  "text": "Ask a colleague to let them in on your behalf",
                   "correct": false
                 }
               ],
-              "explanation": "Scammers use outages as cover. Real fixes come through the official channel, not unexpected calls.",
+              "explanation": "Scammers use outages as cover. Real fixes come through the official channel, so check using details you already have, not the caller's.",
               "lesson": 3
             },
             {
               "prompt": "Systems are restored after an outage. What is a good next step?",
               "choices": [
                 {
-                  "text": "Throw away the paper records immediately",
-                  "correct": false
-                },
-                {
-                  "text": "Assume everything is clean and carry on",
-                  "correct": false
-                },
-                {
-                  "text": "Check your data, enter logged work as instructed, and report gaps",
+                  "text": "Check your data, enter logged work, report gaps",
                   "correct": true
+                },
+                {
+                  "text": "Throw away the paper records straight away",
+                  "correct": false
+                },
+                {
+                  "text": "Assume everything is clean and carry on as usual",
+                  "correct": false
                 },
                 {
                   "text": "Keep using the workaround in case it happens again",
@@ -2135,11 +2135,11 @@
               "prompt": "What does a meeting lobby or waiting room do?",
               "choices": [
                 {
-                  "text": "Records the meeting automatically",
+                  "text": "Records the meeting automatically for later",
                   "correct": false
                 },
                 {
-                  "text": "Mutes everyone when they join",
+                  "text": "Mutes everyone and turns off cameras at entry",
                   "correct": false
                 },
                 {
@@ -2147,7 +2147,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Ends the meeting after an hour",
+                  "text": "Checks each person's identity before they join",
                   "correct": false
                 }
               ],
@@ -2158,19 +2158,19 @@
               "prompt": "You are about to discuss staff matters and notice an unknown phone number in the participant list. What should you do?",
               "choices": [
                 {
-                  "text": "Ask who has joined before continuing, and remove them if they will not identify themselves",
+                  "text": "Ask who joined, and remove them if they will not say",
                   "correct": true
                 },
                 {
-                  "text": "Carry on, since only invited people have the link",
+                  "text": "Carry on, since only invited people were sent the link",
                   "correct": false
                 },
                 {
-                  "text": "Turn off your camera and continue",
+                  "text": "Turn off your camera and keep the meeting going",
                   "correct": false
                 },
                 {
-                  "text": "Start recording so you have evidence",
+                  "text": "Start recording so you have evidence for later",
                   "correct": false
                 }
               ],
@@ -2181,19 +2181,19 @@
               "prompt": "Why is it better to share a single window instead of your whole screen?",
               "choices": [
                 {
-                  "text": "It makes the video quality higher",
+                  "text": "It gives higher video quality to the audience",
                   "correct": false
                 },
                 {
-                  "text": "It keeps other apps, pop-ups, and files out of view",
+                  "text": "It keeps other apps and pop-ups out of view",
                   "correct": true
                 },
                 {
-                  "text": "It is the only option meeting apps allow",
+                  "text": "It is the only option most meeting apps allow",
                   "correct": false
                 },
                 {
-                  "text": "It stops people from recording",
+                  "text": "It stops other attendees from recording you",
                   "correct": false
                 }
               ],
@@ -2204,19 +2204,19 @@
               "prompt": "Which file link setting is safest for sharing a document with an outside partner?",
               "choices": [
                 {
-                  "text": "Anyone with the link can edit",
+                  "text": "Anyone with the link can edit, which is convenient",
                   "correct": false
                 },
                 {
-                  "text": "Anyone with the link can view",
+                  "text": "Anyone with the link can view, but not edit",
                   "correct": false
                 },
                 {
-                  "text": "Public on the web",
+                  "text": "Public on the web, with a hard-to-guess link",
                   "correct": false
                 },
                 {
-                  "text": "Shared with the partner's specific address, view only, with an expiry date",
+                  "text": "Partner's address only, view only, with an expiry",
                   "correct": true
                 }
               ],
@@ -2227,19 +2227,19 @@
               "prompt": "Before posting customer figures in a chat channel, what should you check?",
               "choices": [
                 {
-                  "text": "Whether any outside guests are members of the channel",
+                  "text": "Whether the channel is marked as private",
+                  "correct": false
+                },
+                {
+                  "text": "Whether any outside guests are in the channel",
                   "correct": true
                 },
                 {
-                  "text": "Whether the channel has a colorful icon",
+                  "text": "Whether the figures have already been shared by email",
                   "correct": false
                 },
                 {
-                  "text": "Whether it is before lunch",
-                  "correct": false
-                },
-                {
-                  "text": "Whether the message is under a certain length",
+                  "text": "Whether your manager is in the channel too",
                   "correct": false
                 }
               ],
@@ -2340,7 +2340,7 @@
                 ]
               },
               "n3": {
-                "text": "You finish the report and delete the email. Weeks later, your personal email account is broken into after a breach at a shopping site where you reused details. The attacker searches your mailbox and finds a copy of the client file in your sent items.",
+                "text": "You finish the report and delete the email. Weeks later, your personal email account is broken into after a breach at a shopping site where you reused details. The attacker searches your mailbox and finds the client file still in the deleted items folder you never emptied.",
                 "end": true,
                 "outcome": "poor"
               },
@@ -2371,19 +2371,19 @@
               "prompt": "Why are mistakes by insiders especially risky?",
               "choices": [
                 {
-                  "text": "Insiders are always careless",
+                  "text": "Insiders are usually more careless than outsiders are",
                   "correct": false
                 },
                 {
-                  "text": "Insiders never receive training",
-                  "correct": false
-                },
-                {
-                  "text": "Insiders have trusted access that bypasses many defenses",
+                  "text": "Their trusted access gets straight past many defenses",
                   "correct": true
                 },
                 {
-                  "text": "Insider mistakes cannot be fixed",
+                  "text": "Insiders rarely receive any security training",
+                  "correct": false
+                },
+                {
+                  "text": "Insider mistakes can never be fixed afterward",
                   "correct": false
                 }
               ],
@@ -2394,11 +2394,7 @@
               "prompt": "A client cannot open a shared folder. What is the best fix?",
               "choices": [
                 {
-                  "text": "Ask IT or use the approved way to give the client access to only the files they need",
-                  "correct": true
-                },
-                {
-                  "text": "Change the folder to anyone with the link",
+                  "text": "Change the folder so anyone with the link can view",
                   "correct": false
                 },
                 {
@@ -2406,31 +2402,35 @@
                   "correct": false
                 },
                 {
-                  "text": "Upload everything to a free file-sharing site",
+                  "text": "Upload the files to a free sharing site for the client",
                   "correct": false
+                },
+                {
+                  "text": "Use the approved way to share only needed files",
+                  "correct": true
                 }
               ],
-              "explanation": "Shortcuts like open links often expose more than intended. The approved route keeps access limited.",
+              "explanation": "Shortcuts like open links often expose more than intended. Asking IT or using the approved route keeps access limited.",
               "lesson": 1
             },
             {
               "prompt": "Which of these fits the acceptable use policy?",
               "choices": [
                 {
-                  "text": "Using your work email to sign up for a streaming service",
-                  "correct": false
-                },
-                {
-                  "text": "Letting a temporary colleague use your sign-in until theirs is ready",
-                  "correct": false
-                },
-                {
-                  "text": "Saving client files in your personal cloud storage for backup",
-                  "correct": false
-                },
-                {
-                  "text": "Storing work files in the company's approved file system",
+                  "text": "Storing work files in the company's approved system",
                   "correct": true
+                },
+                {
+                  "text": "Using work email to sign up for a streaming service",
+                  "correct": false
+                },
+                {
+                  "text": "Lending a temporary colleague your sign-in for a day",
+                  "correct": false
+                },
+                {
+                  "text": "Keeping client files in personal cloud as a backup",
+                  "correct": false
                 }
               ],
               "explanation": "Company data belongs in approved systems. Personal sign-ups, shared sign-ins, and personal storage all create risk.",
@@ -2440,19 +2440,19 @@
               "prompt": "You are not sure whether a tool you want to use is allowed. What should you do?",
               "choices": [
                 {
-                  "text": "Use it once and see if anyone notices",
+                  "text": "Try it once and see whether anyone objects",
                   "correct": false
                 },
                 {
-                  "text": "Ask IT or your manager before using it",
+                  "text": "Use it on a personal device with company data",
+                  "correct": false
+                },
+                {
+                  "text": "Ask IT or your manager before you start using it",
                   "correct": true
                 },
                 {
-                  "text": "Use it only on personal devices with company data",
-                  "correct": false
-                },
-                {
-                  "text": "Disable security software so it works",
+                  "text": "Use it, since unlisted tools are allowed by default",
                   "correct": false
                 }
               ],
@@ -2463,23 +2463,23 @@
               "prompt": "You realize you shared a sensitive file too widely this morning. What is the right next step?",
               "choices": [
                 {
-                  "text": "Quietly fix the setting and tell no one",
+                  "text": "Quietly fix the sharing setting and tell no one",
                   "correct": false
                 },
                 {
-                  "text": "Delete the file and its history to remove the evidence",
-                  "correct": false
-                },
-                {
-                  "text": "Report it promptly to {{REPORTING_CONTACT}} with what happened and what you have done",
+                  "text": "Report it promptly to {{REPORTING_CONTACT}}",
                   "correct": true
                 },
                 {
-                  "text": "Wait to see if anyone else notices first",
+                  "text": "Delete the file and its history to tidy things up",
+                  "correct": false
+                },
+                {
+                  "text": "Wait to see whether anyone else notices it first",
                   "correct": false
                 }
               ],
-              "explanation": "Quick, honest reporting lets the team contain the exposure. Hiding a mistake or deleting evidence makes things worse.",
+              "explanation": "Quick, honest reporting of what happened and what you have done lets the team contain the exposure. Hiding a mistake or deleting evidence makes things worse.",
               "lesson": 3
             }
           ]

@@ -21,7 +21,7 @@
         "CIS Controls v8 14.1",
         "CIS Controls v8 14.6"
       ],
-      "summary": "Stand-in for training-content.md. An introduction to your role in security, the everyday basics and how to report concerns.",
+      "summary": "An introduction to your role in security, the everyday basics and how to report concerns.",
       "goal": "Apply the core everyday security habits and know how and when to report a concern.",
       "estimated_minutes": 20,
       "review_status": "Needs Review",
@@ -70,11 +70,7 @@
               "prompt": "Who is responsible for security at {{COMPANY_NAME}}?",
               "choices": [
                 {
-                  "text": "Only the IT team",
-                  "correct": false
-                },
-                {
-                  "text": "Only managers",
+                  "text": "Mainly the IT team and its tools",
                   "correct": false
                 },
                 {
@@ -82,7 +78,11 @@
                   "correct": true
                 },
                 {
-                  "text": "Only outside security firms",
+                  "text": "Managers, who approve access",
+                  "correct": false
+                },
+                {
+                  "text": "The security firm the company hires",
                   "correct": false
                 }
               ],
@@ -93,42 +93,42 @@
               "prompt": "You get a login approval prompt on your phone that you did not start. What should you do?",
               "choices": [
                 {
-                  "text": "Approve it so it stops appearing",
+                  "text": "Approve it once so the prompts stop",
+                  "correct": false
+                },
+                {
+                  "text": "Ignore it, since it will time out",
+                  "correct": false
+                },
+                {
+                  "text": "Approve it, then change your password",
                   "correct": false
                 },
                 {
                   "text": "Deny it and report it",
                   "correct": true
-                },
-                {
-                  "text": "Ignore it and carry on",
-                  "correct": false
-                },
-                {
-                  "text": "Approve it, then change your password next week",
-                  "correct": false
                 }
               ],
-              "explanation": "An unexpected MFA prompt can mean someone else has your password. Deny it and report it right away.",
+              "explanation": "An unexpected MFA prompt can mean someone else has your password. Never approve a prompt you did not start. Deny it and report it right away.",
               "lesson": 2
             },
             {
               "prompt": "What is the best habit when you step away from your desk for a few minutes?",
               "choices": [
                 {
-                  "text": "Leave the screen on so you can resume quickly",
-                  "correct": false
+                  "text": "Lock your screen",
+                  "correct": true
                 },
                 {
                   "text": "Turn the monitor off",
                   "correct": false
                 },
                 {
-                  "text": "Lock your screen",
-                  "correct": true
+                  "text": "Ask a coworker to watch it",
+                  "correct": false
                 },
                 {
-                  "text": "Ask a coworker to watch it",
+                  "text": "Leave it, if you will be quick",
                   "correct": false
                 }
               ],
@@ -139,19 +139,19 @@
               "prompt": "Your work laptop was stolen from your car an hour ago. Who should you contact first?",
               "choices": [
                 {
-                  "text": "{{EMERGENCY_CONTACT}}",
-                  "correct": true
-                },
-                {
                   "text": "No one until you are sure it is gone",
                   "correct": false
                 },
                 {
-                  "text": "A coworker",
+                  "text": "Your manager, at the next team meeting",
                   "correct": false
                 },
                 {
-                  "text": "The laptop maker",
+                  "text": "{{EMERGENCY_CONTACT}}",
+                  "correct": true
+                },
+                {
+                  "text": "The police only",
                   "correct": false
                 }
               ],
@@ -162,20 +162,20 @@
               "prompt": "You clicked a link in an email and now think it may have been fake. What is the right move?",
               "choices": [
                 {
-                  "text": "Delete the email and say nothing",
-                  "correct": false
-                },
-                {
-                  "text": "Forward it to coworkers to ask their opinion",
-                  "correct": false
-                },
-                {
-                  "text": "Run a cleanup tool you found online",
+                  "text": "Delete the email so no one else clicks it",
                   "correct": false
                 },
                 {
                   "text": "Report it quickly and keep the email",
                   "correct": true
+                },
+                {
+                  "text": "Run a scan yourself, then decide whether to report",
+                  "correct": false
+                },
+                {
+                  "text": "Forward it to coworkers to ask their opinion",
+                  "correct": false
                 }
               ],
               "explanation": "Fast, honest reporting limits harm. Keep the email as evidence and do not try to fix it yourself.",
@@ -206,7 +206,7 @@
         "CIS Controls v8 14.2",
         "CIS Controls v8 14.6"
       ],
-      "summary": "Stand-in for training-content.md. Learn what phishing looks like, the warning signs to check and what to do with a suspicious message.",
+      "summary": "Learn what phishing looks like, the warning signs to check and what to do with a suspicious message.",
       "goal": "Recognize common phishing warning signs and respond to a suspicious message safely.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -283,19 +283,19 @@
               "prompt": "Which of these is the main goal of most phishing messages?",
               "choices": [
                 {
-                  "text": "To get you to take a harmful action such as clicking or sharing details",
+                  "text": "To check whether your email address is active",
+                  "correct": false
+                },
+                {
+                  "text": "To advertise products you did not ask for",
+                  "correct": false
+                },
+                {
+                  "text": "To get you to click, open or share something",
                   "correct": true
                 },
                 {
-                  "text": "To test whether your email address works",
-                  "correct": false
-                },
-                {
-                  "text": "To advertise a real product",
-                  "correct": false
-                },
-                {
-                  "text": "To slow down the company network",
+                  "text": "To fill up and slow down the company network",
                   "correct": false
                 }
               ],
@@ -306,20 +306,20 @@
               "prompt": "A message shows a familiar company logo. What does that tell you?",
               "choices": [
                 {
-                  "text": "It is definitely real",
-                  "correct": false
-                },
-                {
-                  "text": "It came from inside the company",
-                  "correct": false
-                },
-                {
-                  "text": "It has already been checked by IT",
-                  "correct": false
-                },
-                {
-                  "text": "Nothing on its own, because logos are easy to copy",
+                  "text": "Nothing on its own, since logos are easy to copy",
                   "correct": true
+                },
+                {
+                  "text": "That it is genuine, since the branding matches",
+                  "correct": false
+                },
+                {
+                  "text": "That the email filter has already checked it",
+                  "correct": false
+                },
+                {
+                  "text": "That it came from inside the company network",
+                  "correct": false
                 }
               ],
               "explanation": "Attackers copy logos and layouts. A familiar look is not proof that a message is genuine.",
@@ -329,20 +329,20 @@
               "prompt": "How can you safely see where a link in an email really goes?",
               "choices": [
                 {
-                  "text": "Click it once and close the page quickly",
+                  "text": "Click it, then close the page if it looks wrong",
                   "correct": false
                 },
                 {
-                  "text": "Hover over it or press and hold to preview the address",
+                  "text": "Reply to the sender and ask where it leads",
+                  "correct": false
+                },
+                {
+                  "text": "Copy it into a new browser tab to open it",
+                  "correct": false
+                },
+                {
+                  "text": "Hover over it or press and hold to preview it",
                   "correct": true
-                },
-                {
-                  "text": "Reply and ask the sender",
-                  "correct": false
-                },
-                {
-                  "text": "Forward it to a coworker to open",
-                  "correct": false
                 }
               ],
               "explanation": "Hovering or previewing shows the real address without visiting the page.",
@@ -352,19 +352,19 @@
               "prompt": "Which detail is the strongest warning sign in a message?",
               "choices": [
                 {
-                  "text": "It arrives in the morning",
+                  "text": "It was sent outside normal working hours",
                   "correct": false
                 },
                 {
-                  "text": "It has a short subject line",
-                  "correct": false
-                },
-                {
-                  "text": "It asks you to skip normal approval steps and act right away",
+                  "text": "It asks you to skip normal steps and act now",
                   "correct": true
                 },
                 {
-                  "text": "It includes the sender's job title",
+                  "text": "It has a short, plain subject line with no logo",
+                  "correct": false
+                },
+                {
+                  "text": "It includes the sender's full job title and phone number",
                   "correct": false
                 }
               ],
@@ -375,23 +375,23 @@
               "prompt": "You get a suspicious email that claims to be from a coworker. What should you do?",
               "choices": [
                 {
-                  "text": "Reply and ask if they really sent it",
+                  "text": "Reply to the email and ask if they sent it",
                   "correct": false
                 },
                 {
-                  "text": "Contact the coworker through a channel you already trust and report the email",
+                  "text": "Open the link to see if it looks normal",
+                  "correct": false
+                },
+                {
+                  "text": "Check with them another way and report it",
                   "correct": true
-                },
-                {
-                  "text": "Click the link to see if it looks normal",
-                  "correct": false
                 },
                 {
                   "text": "Forward it to your team to ask their opinion",
                   "correct": false
                 }
               ],
-              "explanation": "Verify using a trusted channel and report it. Replying or forwarding can spread the risk.",
+              "explanation": "Verify using a channel you already trust, such as a known phone number, and report the email. Replying or forwarding can spread the risk.",
               "lesson": 3
             }
           ]
@@ -418,7 +418,7 @@
         "NIST CSF 2.0 PR.AT-01",
         "CIS Controls v8 14.3"
       ],
-      "summary": "Stand-in for training-content.md. Learn how to create strong passwords, why MFA matters and how to handle prompts and codes you did not expect.",
+      "summary": "Learn how to create strong passwords, why MFA matters and how to handle prompts and codes you did not expect.",
       "goal": "Create strong unique passwords, use MFA correctly and refuse requests for codes.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -472,7 +472,7 @@
                   "correct": false
                 },
                 {
-                  "text": "A short word with one symbol added",
+                  "text": "A short word with symbols and numbers added",
                   "correct": false
                 },
                 {
@@ -480,7 +480,7 @@
                   "correct": false
                 },
                 {
-                  "text": "A long passphrase of several unrelated words",
+                  "text": "A long passphrase of unrelated words",
                   "correct": true
                 }
               ],
@@ -491,19 +491,19 @@
               "prompt": "Why should you never reuse your work password on a personal website?",
               "choices": [
                 {
-                  "text": "Because personal sites do not allow long passwords",
-                  "correct": false
-                },
-                {
-                  "text": "Because a breach of that site could expose your work account",
+                  "text": "A breach there could expose your work account",
                   "correct": true
                 },
                 {
-                  "text": "Because IT can see your personal accounts",
+                  "text": "IT can see passwords you use on personal sites",
                   "correct": false
                 },
                 {
-                  "text": "Because it makes your work password expire",
+                  "text": "Reused passwords expire sooner under company rules",
+                  "correct": false
+                },
+                {
+                  "text": "Personal sites do not allow strong enough passwords",
                   "correct": false
                 }
               ],
@@ -514,19 +514,19 @@
               "prompt": "What does MFA add to your sign-in?",
               "choices": [
                 {
-                  "text": "A second proof of identity beyond your password",
+                  "text": "A faster way to skip typing your password",
+                  "correct": false
+                },
+                {
+                  "text": "An automatic backup of your account files",
+                  "correct": false
+                },
+                {
+                  "text": "A second proof of who you are",
                   "correct": true
                 },
                 {
-                  "text": "A faster way to skip your password",
-                  "correct": false
-                },
-                {
-                  "text": "A backup copy of your files",
-                  "correct": false
-                },
-                {
-                  "text": "A shorter password requirement",
+                  "text": "Permission to use a shorter password",
                   "correct": false
                 }
               ],
@@ -537,11 +537,7 @@
               "prompt": "Someone calls saying they are from IT and asks you to read out the code just sent to your phone. What should you do?",
               "choices": [
                 {
-                  "text": "Read it out, since they are from IT",
-                  "correct": false
-                },
-                {
-                  "text": "Read out only half of it",
+                  "text": "Read it out, since IT set up MFA",
                   "correct": false
                 },
                 {
@@ -549,7 +545,11 @@
                   "correct": true
                 },
                 {
-                  "text": "Text it to them instead",
+                  "text": "Read out only the first half to check",
+                  "correct": false
+                },
+                {
+                  "text": "Text it to them so there is a record",
                   "correct": false
                 }
               ],
@@ -557,26 +557,26 @@
               "lesson": 3
             },
             {
-              "prompt": "You get several MFA approval prompts late at night while you are not signing in. What is the right response?",
+              "prompt": "Why might an attacker send you MFA approval prompt after prompt late at night?",
               "choices": [
                 {
-                  "text": "Approve one so they stop",
-                  "correct": false
-                },
-                {
-                  "text": "Turn off your phone and forget about it",
-                  "correct": false
-                },
-                {
-                  "text": "Wait until next week to mention it",
-                  "correct": false
-                },
-                {
-                  "text": "Deny them and report it, since someone may have your password",
+                  "text": "To wear you down until you tap approve",
                   "correct": true
+                },
+                {
+                  "text": "Because your MFA app needs to be updated",
+                  "correct": false
+                },
+                {
+                  "text": "Because IT is testing accounts after hours",
+                  "correct": false
+                },
+                {
+                  "text": "Because your password has just expired",
+                  "correct": false
                 }
               ],
-              "explanation": "Unexpected prompts suggest someone has your password. Deny and report so the account can be secured.",
+              "explanation": "An attacker who already has your password sends repeated prompts hoping you will approve one by mistake or just to make them stop. Never approve a prompt you did not start.",
               "lesson": 3
             }
           ]
@@ -602,7 +602,7 @@
         "NIST CSF 2.0 PR.AT-01",
         "CIS Controls v8 14.6"
       ],
-      "summary": "Stand-in for training-content.md. Learn what counts as a security incident, why speed matters and how to make a clear report.",
+      "summary": "Learn what counts as a security incident, why speed matters and how to make a clear report.",
       "goal": "Recognize a reportable incident and report it quickly and clearly to the right contact.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -716,11 +716,11 @@
               "prompt": "Which of these should be reported as a security incident?",
               "choices": [
                 {
-                  "text": "A coworker asking to borrow a pen",
+                  "text": "A routine software update notice from IT",
                   "correct": false
                 },
                 {
-                  "text": "A routine software update notice from IT",
+                  "text": "A printer jam on the shared office printer",
                   "correct": false
                 },
                 {
@@ -728,7 +728,7 @@
                   "correct": true
                 },
                 {
-                  "text": "A colleague changing desks",
+                  "text": "A colleague moving to a different desk",
                   "correct": false
                 }
               ],
@@ -739,20 +739,20 @@
               "prompt": "You almost entered your password on a fake page but stopped in time. Should you report it?",
               "choices": [
                 {
-                  "text": "Yes, because the same message may have reached others",
+                  "text": "No, because nothing was entered",
+                  "correct": false
+                },
+                {
+                  "text": "Only if the same message arrives again",
+                  "correct": false
+                },
+                {
+                  "text": "Only if your manager asks you to report it",
+                  "correct": false
+                },
+                {
+                  "text": "Yes, the same message may have reached others",
                   "correct": true
-                },
-                {
-                  "text": "No, because nothing happened",
-                  "correct": false
-                },
-                {
-                  "text": "Only if it happens again",
-                  "correct": false
-                },
-                {
-                  "text": "Only if your manager asks",
-                  "correct": false
                 }
               ],
               "explanation": "Near misses help the team spot attacks that may reach other people.",
@@ -762,19 +762,19 @@
               "prompt": "Why is reporting quickly so important?",
               "choices": [
                 {
-                  "text": "It is only required for paperwork",
-                  "correct": false
-                },
-                {
                   "text": "It gives the team more options to limit harm",
                   "correct": true
                 },
                 {
-                  "text": "It lets you avoid training",
+                  "text": "It is mainly needed for compliance paperwork",
                   "correct": false
                 },
                 {
-                  "text": "It closes the incident automatically",
+                  "text": "It lets the incident close automatically",
+                  "correct": false
+                },
+                {
+                  "text": "It shows you were not to blame for it",
                   "correct": false
                 }
               ],
@@ -785,20 +785,20 @@
               "prompt": "You lost your work phone on Saturday evening. When should you report it?",
               "choices": [
                 {
-                  "text": "On Monday morning",
-                  "correct": false
-                },
-                {
-                  "text": "After checking every place twice over the next week",
-                  "correct": false
-                },
-                {
-                  "text": "Only if someone uses it",
+                  "text": "First thing on Monday morning",
                   "correct": false
                 },
                 {
                   "text": "Right away, using {{EMERGENCY_CONTACT}}",
                   "correct": true
+                },
+                {
+                  "text": "After searching everywhere for a few days",
+                  "correct": false
+                },
+                {
+                  "text": "Only if someone tries to use it",
+                  "correct": false
                 }
               ],
               "explanation": "A lost device is urgent. Use {{EMERGENCY_CONTACT}} at once, even outside business hours.",
@@ -808,20 +808,20 @@
               "prompt": "What should you do with a suspicious email you are reporting?",
               "choices": [
                 {
-                  "text": "Delete it immediately",
+                  "text": "Delete it so nobody clicks it by mistake",
                   "correct": false
                 },
                 {
-                  "text": "Forward it to coworkers for their views",
+                  "text": "Forward it to coworkers to warn them",
                   "correct": false
                 },
                 {
-                  "text": "Keep it so the security team can look at it",
+                  "text": "Reply to ask the sender who they are",
+                  "correct": false
+                },
+                {
+                  "text": "Keep it so the team can look at it",
                   "correct": true
-                },
-                {
-                  "text": "Reply to the sender to ask who they are",
-                  "correct": false
                 }
               ],
               "explanation": "Keeping the email preserves evidence. Deleting, forwarding or replying can cause harm.",
@@ -852,7 +852,7 @@
         "ISO/IEC 27001:2022 A.6.3",
         "CIS Controls v8 14.5"
       ],
-      "summary": "Stand-in for training-content.md. Learn the basics of using company devices, accounts, software and storage in line with policy.",
+      "summary": "Learn the basics of using company devices, accounts, software and storage in line with policy.",
       "goal": "Use company technology in line with the Acceptable Use Policy and ask before acting in gray areas.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -916,6 +916,10 @@
               "prompt": "A coworker asks to use your login for a few minutes because theirs is locked. What should you do?",
               "choices": [
                 {
+                  "text": "Decline and point them to IT to unlock it",
+                  "correct": true
+                },
+                {
                   "text": "Let them, since it is only a few minutes",
                   "correct": false
                 },
@@ -924,12 +928,8 @@
                   "correct": false
                 },
                 {
-                  "text": "Share it, then change your password later",
+                  "text": "Share it, then change your password after",
                   "correct": false
-                },
-                {
-                  "text": "Decline and suggest they contact IT to unlock their account",
-                  "correct": true
                 }
               ],
               "explanation": "Your account is yours alone. Anything done under it is linked to you. IT can unlock theirs.",
@@ -939,10 +939,6 @@
               "prompt": "You can open a folder that holds information unrelated to your role. What should you do?",
               "choices": [
                 {
-                  "text": "Leave it alone, since you only access what your role needs",
-                  "correct": true
-                },
-                {
                   "text": "Look through it to see what is there",
                   "correct": false
                 },
@@ -951,7 +947,11 @@
                   "correct": false
                 },
                 {
-                  "text": "Share the link with your team",
+                  "text": "Leave it alone, since your role does not need it",
+                  "correct": true
+                },
+                {
+                  "text": "Use it, since access means it is allowed",
                   "correct": false
                 }
               ],
@@ -962,7 +962,7 @@
               "prompt": "You find a free browser extension that would make your work easier. What is the right step?",
               "choices": [
                 {
-                  "text": "Install it, since it is free",
+                  "text": "Install it, since free tools are low risk",
                   "correct": false
                 },
                 {
@@ -970,11 +970,11 @@
                   "correct": true
                 },
                 {
-                  "text": "Install it on a coworker's computer first",
+                  "text": "Install it and remove it if problems appear",
                   "correct": false
                 },
                 {
-                  "text": "Install it and remove it if problems appear",
+                  "text": "Check its reviews, then install it yourself",
                   "correct": false
                 }
               ],
@@ -985,20 +985,20 @@
               "prompt": "Where should you save work files?",
               "choices": [
                 {
-                  "text": "Your personal cloud account",
+                  "text": "In your personal cloud account",
                   "correct": false
                 },
                 {
-                  "text": "Your personal email inbox",
+                  "text": "On your laptop desktop for quick access",
+                  "correct": false
+                },
+                {
+                  "text": "On a removable drive you keep at home",
                   "correct": false
                 },
                 {
                   "text": "In approved company storage",
                   "correct": true
-                },
-                {
-                  "text": "On any removable drive you have at home",
-                  "correct": false
                 }
               ],
               "explanation": "Approved storage keeps files under company protection and backups.",
@@ -1008,20 +1008,20 @@
               "prompt": "You are not sure if a new way of working fits the policy. What is the safest default?",
               "choices": [
                 {
-                  "text": "Try it and see what happens",
+                  "text": "Try it and stop if anyone objects",
                   "correct": false
                 },
                 {
-                  "text": "Ask a friend outside the company",
-                  "correct": false
-                },
-                {
-                  "text": "Assume it is fine if nobody has said no",
+                  "text": "Go ahead, since nobody has told you it is not allowed",
                   "correct": false
                 },
                 {
                   "text": "Ask IT or {{REPORTING_CONTACT}} before you act",
                   "correct": true
+                },
+                {
+                  "text": "Do what most of your team already does",
+                  "correct": false
                 }
               ],
               "explanation": "When unsure, ask first. A short question costs far less than a mistake.",
@@ -1051,7 +1051,7 @@
         "CIS Controls v8 14.4",
         "CIS Controls v8 14.5"
       ],
-      "summary": "Stand-in for training-content.md. Learn to recognize sensitive information, store and send it safely and avoid everyday slips.",
+      "summary": "Learn to recognize sensitive information, store and send it safely and avoid everyday slips.",
       "goal": "Identify sensitive information and handle, store and share it through approved methods.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -1134,19 +1134,19 @@
               "prompt": "A document has no label. How should you decide how to treat it?",
               "choices": [
                 {
-                  "text": "Treat it as public",
+                  "text": "Treat it as public until someone labels it",
                   "correct": false
                 },
                 {
-                  "text": "Ask what harm a leak would cause, and treat it as confidential if unsure",
+                  "text": "Treat it as confidential if a leak could cause harm",
                   "correct": true
                 },
                 {
-                  "text": "Ignore it until someone adds a label",
+                  "text": "Leave it until someone adds a label to it",
                   "correct": false
                 },
                 {
-                  "text": "Share it only with friends",
+                  "text": "Share it freely with anyone on staff",
                   "correct": false
                 }
               ],
@@ -1157,20 +1157,20 @@
               "prompt": "Which of these is most likely confidential?",
               "choices": [
                 {
+                  "text": "Customer health information",
+                  "correct": true
+                },
+                {
                   "text": "A public marketing brochure",
                   "correct": false
                 },
                 {
-                  "text": "A posted job advert",
+                  "text": "A job posting on the company website",
                   "correct": false
                 },
                 {
-                  "text": "The company's public address",
+                  "text": "The company's public office address",
                   "correct": false
-                },
-                {
-                  "text": "Customer health information",
-                  "correct": true
                 }
               ],
               "explanation": "Health and personal details could cause real harm if they reached the wrong people.",
@@ -1180,20 +1180,20 @@
               "prompt": "Before sending a confidential file by email, what should you check most carefully?",
               "choices": [
                 {
-                  "text": "The font size",
+                  "text": "That the subject line is short",
                   "correct": false
                 },
                 {
-                  "text": "The time of day",
+                  "text": "That the file name looks professional",
                   "correct": false
                 },
                 {
-                  "text": "Every recipient in the To, Cc and Bcc fields",
+                  "text": "That you send it during work hours",
+                  "correct": false
+                },
+                {
+                  "text": "Every recipient in To, Cc and Bcc",
                   "correct": true
-                },
-                {
-                  "text": "The length of the subject line",
-                  "correct": false
                 }
               ],
               "explanation": "Auto-filled names can send a file to the wrong person. Check every recipient.",
@@ -1203,19 +1203,19 @@
               "prompt": "A teammate needs one figure from a large customer report. What is the best approach?",
               "choices": [
                 {
+                  "text": "Send the full report so they have context",
+                  "correct": false
+                },
+                {
+                  "text": "Post the report in the team chat channel",
+                  "correct": false
+                },
+                {
                   "text": "Share only the figure they need",
                   "correct": true
                 },
                 {
-                  "text": "Send the full report",
-                  "correct": false
-                },
-                {
-                  "text": "Post the report in an open chat channel",
-                  "correct": false
-                },
-                {
-                  "text": "Email it to their personal account",
+                  "text": "Send it with a note asking them not to share",
                   "correct": false
                 }
               ],
@@ -1226,6 +1226,10 @@
               "prompt": "You want to finish a confidential document at home tonight. What should you do?",
               "choices": [
                 {
+                  "text": "Use the company's approved remote access",
+                  "correct": true
+                },
+                {
                   "text": "Email it to your personal account",
                   "correct": false
                 },
@@ -1234,12 +1238,8 @@
                   "correct": false
                 },
                 {
-                  "text": "Print it and take it home in your bag",
+                  "text": "Print it and keep it in your bag overnight",
                   "correct": false
-                },
-                {
-                  "text": "Use the company's approved remote access",
-                  "correct": true
                 }
               ],
               "explanation": "Approved remote access keeps the file under company protection.",
@@ -1268,7 +1268,7 @@
         "NIST CSF 2.0 PR.AT-01",
         "CIS Controls v8 14.8"
       ],
-      "summary": "Stand-in for training-content.md. Learn how to set up a safe remote workspace, use public Wi-Fi carefully and work safely in public places.",
+      "summary": "Learn how to set up a safe remote workspace, use public Wi-Fi carefully and work safely in public places.",
       "goal": "Work safely from home and public places and connect securely on untrusted networks.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -1283,7 +1283,7 @@
           "type": "lesson",
           "title": "The Risks of Public Wi-Fi",
           "required": true,
-          "body": "Public Wi-Fi is the free network you find in cafes, hotels, airports and libraries. It is convenient, but it is not under your control or the company's.\n\nOn a public network, you do not know who else is connected or who runs it. An attacker can set up a fake network with a name that looks right, such as one that matches the cafe you are sitting in. If you join it, they may be able to see or interfere with your traffic. Even on a real public network, poor security settings can expose you to others nearby.\n\nThere are a few ways to reduce this risk.\n\nUse the approved remote access tool. If {{COMPANY_NAME}} provides a VPN, turn it on before you do any work on public Wi-Fi. It creates a protected tunnel for your traffic.\n\nConsider your phone's hotspot. A personal hotspot from your work phone is often safer than public Wi-Fi. Follow company guidance on whether to use it.\n\nCheck the network name. Ask staff for the exact name of the official network. Avoid networks with similar names, no password or names like \"Free Wi-Fi\" that could belong to anyone.\n\nLook for secure websites. The address should begin with \"https\" and show a lock icon. This alone is not a full guarantee, but you should never enter login details on a page without it.\n\nAvoid sensitive tasks when you can. If the VPN is not working, wait to do sensitive work until you are on a trusted network.\n\nTurn off automatic joining. Set your devices so they do not connect to open networks on their own.\n\nWhat to do:\n- Turn on the approved VPN before working on public Wi-Fi.\n- Confirm the exact network name with staff.\n- Prefer a work phone hotspot if company guidance allows it.\n- Avoid sensitive tasks if you cannot connect securely.\n- Turn off automatic joining of open networks."
+          "body": "Public Wi-Fi is the free network you find in cafes, hotels, airports and libraries. It is convenient, but it is not under your control or the company's.\n\nOn a public network, you do not know who else is connected or who runs it. An attacker can set up a fake network with a name that looks right, such as one that matches the cafe you are sitting in. If you join it, they may be able to see or interfere with your traffic. Even on a real public network, poor security settings can expose you to others nearby.\n\nThere are a few ways to reduce this risk.\n\nUse the approved remote access tool. If {{COMPANY_NAME}} provides a VPN, turn it on before you do any work on public Wi-Fi. It creates a protected tunnel for your traffic.\n\nConsider your phone's hotspot. A personal hotspot from your work phone is often safer than public Wi-Fi. Follow company guidance on whether to use it.\n\nCheck the network name. Ask staff for the exact name of the official network. Avoid networks with similar names, no password or names like \"Free Wi-Fi\" that could belong to anyone.\n\nCheck the address, not the padlock. Fake sites also use \"https\", and many browsers no longer show a lock icon. Before you sign in, make sure the address is exactly the one you expect, or open the site from a bookmark or by typing the address yourself.\n\nAvoid sensitive tasks when you can. If the VPN is not working, wait to do sensitive work until you are on a trusted network.\n\nTurn off automatic joining. Set your devices so they do not connect to open networks on their own.\n\nWhat to do:\n- Turn on the approved VPN before working on public Wi-Fi.\n- Confirm the exact network name with staff.\n- Prefer a work phone hotspot if company guidance allows it.\n- Avoid sensitive tasks if you cannot connect securely.\n- Turn off automatic joining of open networks."
         },
         {
           "type": "lesson",
@@ -1336,16 +1336,16 @@
                   "correct": false
                 },
                 {
-                  "text": "Politely say no, because work devices are for your work use only",
+                  "text": "Let them, but stay in the room with them",
+                  "correct": false
+                },
+                {
+                  "text": "Sign in to a guest account for them",
+                  "correct": false
+                },
+                {
+                  "text": "Say no, since it is for your work only",
                   "correct": true
-                },
-                {
-                  "text": "Let them, but stay in the room",
-                  "correct": false
-                },
-                {
-                  "text": "Log in to a guest account for them",
-                  "correct": false
                 }
               ],
               "explanation": "Others may click something risky without knowing it. Keep your work device for your own work.",
@@ -1355,23 +1355,23 @@
               "prompt": "What should you do before working on public Wi-Fi?",
               "choices": [
                 {
-                  "text": "Turn on the approved VPN",
+                  "text": "Check that sites show a lock icon before signing in to anything",
+                  "correct": false
+                },
+                {
+                  "text": "Join the network with the strongest signal and a password",
+                  "correct": false
+                },
+                {
+                  "text": "Use the approved secure connection, such as the company VPN",
                   "correct": true
                 },
                 {
-                  "text": "Turn up your screen brightness",
-                  "correct": false
-                },
-                {
-                  "text": "Close all other windows",
-                  "correct": false
-                },
-                {
-                  "text": "Restart your router",
+                  "text": "Close other apps and clear your browser history first",
                   "correct": false
                 }
               ],
-              "explanation": "The VPN protects your connection to company systems over an untrusted network.",
+              "explanation": "An approved secure connection such as the company VPN protects your traffic on an untrusted network. A lock icon does not prove a site is safe.",
               "lesson": 2
             },
             {
@@ -1382,16 +1382,16 @@
                   "correct": false
                 },
                 {
-                  "text": "Pick the one with no password",
-                  "correct": false
-                },
-                {
-                  "text": "Join both to compare",
-                  "correct": false
-                },
-                {
-                  "text": "Ask airport staff for the exact official network name",
+                  "text": "Ask staff for the exact official network name",
                   "correct": true
+                },
+                {
+                  "text": "Pick the one that needs no password to join",
+                  "correct": false
+                },
+                {
+                  "text": "Pick the one whose name matches the airport",
+                  "correct": false
                 }
               ],
               "explanation": "Attackers create look-alike networks. Confirm the official name before connecting.",
@@ -1401,19 +1401,19 @@
               "prompt": "You need to step away from your table at a cafe for a moment. What do you do with your laptop?",
               "choices": [
                 {
-                  "text": "Leave it open so you can resume quickly",
-                  "correct": false
-                },
-                {
-                  "text": "Ask a stranger to watch it",
-                  "correct": false
-                },
-                {
                   "text": "Take it with you",
                   "correct": true
                 },
                 {
                   "text": "Close the lid and leave it on the table",
+                  "correct": false
+                },
+                {
+                  "text": "Ask the person at the next table to watch it",
+                  "correct": false
+                },
+                {
+                  "text": "Lock the screen and leave it where it is",
                   "correct": false
                 }
               ],
@@ -1421,26 +1421,26 @@
               "lesson": 3
             },
             {
-              "prompt": "Your work phone was stolen on a train. Who do you contact first?",
+              "prompt": "A customer calls about their account while you are on a busy train. What should you do?",
               "choices": [
                 {
-                  "text": "{{EMERGENCY_CONTACT}}",
+                  "text": "Take the call but speak quietly",
+                  "correct": false
+                },
+                {
+                  "text": "Take the call but avoid saying their name",
+                  "correct": false
+                },
+                {
+                  "text": "Take the call, since most passengers will not listen",
+                  "correct": false
+                },
+                {
+                  "text": "Arrange to call back from a private place",
                   "correct": true
-                },
-                {
-                  "text": "The train company only",
-                  "correct": false
-                },
-                {
-                  "text": "Your bank",
-                  "correct": false
-                },
-                {
-                  "text": "Nobody until you are back at the office",
-                  "correct": false
                 }
               ],
-              "explanation": "A stolen device is urgent. {{EMERGENCY_CONTACT}} can help lock or wipe it quickly.",
+              "explanation": "Calls in public can be overheard. Arrange to call back when you can speak privately instead of discussing customer details on a train.",
               "lesson": 3
             }
           ]
@@ -1467,7 +1467,7 @@
         "CIS Controls v8 14.6",
         "CIS Controls v8 14.7"
       ],
-      "summary": "Stand-in for training-content.md. Learn why updates matter, how malware spreads and what to do if a device seems infected.",
+      "summary": "Learn why updates matter, how malware spreads and what to do if a device seems infected.",
       "goal": "Keep devices updated, avoid common malware routes and report signs of infection quickly.",
       "estimated_minutes": 20,
       "review_status": "Needs Review",
@@ -1482,7 +1482,7 @@
           "type": "lesson",
           "title": "What Malware Is and How It Spreads",
           "required": true,
-          "body": "Malware is short for malicious software. It is any program designed to harm a device, steal information or give an attacker control. You may hear names like virus, spyware or ransomware. You do not need to know the differences. What matters is how it gets in and how to keep it out.\n\nMalware often arrives through actions people take. Common routes include opening an attachment in a phishing email, clicking a link that leads to a harmful site, installing a program from an untrusted source, plugging in an unknown storage device or accepting a fake update or security warning in a web browser.\n\nRansomware is a type of malware that locks or scrambles files and then demands payment to unlock them. It can spread from one device to shared drives, which is why one infected computer can affect a whole team.\n\nAttackers also hide malware inside things that look useful, such as free tools, games, browser extensions or pirated software.\n\nSome simple habits keep most malware out. Only install software that IT has approved. Get apps from official, approved sources. Be wary of attachments you did not expect. Do not plug in unknown storage devices. Ignore pop-ups that claim your computer is infected and urge you to call a number or download a fix. Real security software on your work device does not ask you to call strangers.\n\nKeep the protections on your device turned on. Antivirus and firewall tools are there for a reason. Do not disable them, even if they seem to slow you down.\n\nWhat to do:\n- Install only IT-approved software from approved sources.\n- Be wary of unexpected attachments and links.\n- Do not plug in unknown storage devices.\n- Ignore pop-ups that urge you to call or download a fix.\n- Keep antivirus and firewall protections turned on."
+          "body": "Malware is short for malicious software. It is any program designed to harm a device, steal information or give an attacker control. You may hear names like virus, spyware or ransomware. You do not need to know the differences. What matters is how it gets in and how to keep it out.\n\nMalware often arrives through actions people take. Common routes include opening an attachment in a phishing email, clicking a link that leads to a harmful site, installing a program from an untrusted source, plugging in an unknown storage device or accepting a fake update or security warning in a web browser.\n\nRansomware is a type of malware that locks or scrambles files and then demands payment to unlock them. It can spread from one device to shared drives, which is why one infected computer can affect a whole team.\n\nAttackers also hide malware inside things that look useful, such as free tools, games, browser extensions or pirated software.\n\nSome simple habits keep most malware out. Only install software that IT has approved. Get apps from official, approved sources. Be wary of attachments you did not expect. Do not plug in unknown storage devices. Pop-ups may claim your computer is infected and urge you to call a number or download a fix. Do not call the number or click inside the warning. Close the browser. If it will not close, restart the device. Then tell {{REPORTING_CONTACT}}. Real security software on your work device does not ask you to call strangers.\n\nKeep the protections on your device turned on. Antivirus and firewall tools are there for a reason. Do not disable them, even if they seem to slow you down.\n\nWhat to do:\n- Install only IT-approved software from approved sources.\n- Be wary of unexpected attachments and links.\n- Do not plug in unknown storage devices.\n- Never call a number or click inside a pop-up warning. Close the browser, restart if needed and tell {{REPORTING_CONTACT}}.\n- Keep antivirus and firewall protections turned on."
         },
         {
           "type": "lesson",
@@ -1515,20 +1515,20 @@
               "prompt": "Why do attackers target devices that have not installed updates?",
               "choices": [
                 {
-                  "text": "Because updates make devices run faster",
+                  "text": "Unupdated devices always lack antivirus software",
                   "correct": false
                 },
                 {
-                  "text": "Because the security holes the updates fix are now publicly known",
+                  "text": "Updates hide devices from attackers on the internet",
+                  "correct": false
+                },
+                {
+                  "text": "Older software is easier to sign in to without a password",
+                  "correct": false
+                },
+                {
+                  "text": "The holes the updates fix become publicly known",
                   "correct": true
-                },
-                {
-                  "text": "Because old devices have more storage",
-                  "correct": false
-                },
-                {
-                  "text": "Because updates delete passwords",
-                  "correct": false
                 }
               ],
               "explanation": "Once a fix is released, attackers know the hole exists and look for devices that are still exposed.",
@@ -1538,19 +1538,19 @@
               "prompt": "Your laptop has been asking you to restart for updates for a week. What should you do?",
               "choices": [
                 {
+                  "text": "Restart soon so the fix takes effect",
+                  "correct": true
+                },
+                {
                   "text": "Keep postponing until it forces a restart",
                   "correct": false
                 },
                 {
-                  "text": "Turn off update notifications",
+                  "text": "Turn off the update reminders for now",
                   "correct": false
                 },
                 {
-                  "text": "Restart as soon as you reasonably can so the fix takes effect",
-                  "correct": true
-                },
-                {
-                  "text": "Ask a coworker to restart it for you next month",
+                  "text": "Wait until the next quiet week to restart",
                   "correct": false
                 }
               ],
@@ -1561,19 +1561,19 @@
               "prompt": "Which of these is a common way malware gets onto a device?",
               "choices": [
                 {
-                  "text": "Opening an unexpected attachment in a phishing email",
+                  "text": "Restarting to install a security update",
+                  "correct": false
+                },
+                {
+                  "text": "Saving files to approved company storage",
+                  "correct": false
+                },
+                {
+                  "text": "Opening an unexpected email attachment",
                   "correct": true
                 },
                 {
-                  "text": "Locking your screen",
-                  "correct": false
-                },
-                {
-                  "text": "Using a long passphrase",
-                  "correct": false
-                },
-                {
-                  "text": "Restarting after updates",
+                  "text": "Locking your screen when you step away",
                   "correct": false
                 }
               ],
@@ -1584,43 +1584,43 @@
               "prompt": "A pop-up says your computer is infected and tells you to call a support number now. What should you do?",
               "choices": [
                 {
-                  "text": "Call the number right away",
+                  "text": "Call the number, but refuse to give them remote access or payment",
                   "correct": false
                 },
                 {
-                  "text": "Download the fix it offers",
-                  "correct": false
-                },
-                {
-                  "text": "Sign in on the pop-up to start a scan",
-                  "correct": false
-                },
-                {
-                  "text": "Close it without calling and report it if it returns",
+                  "text": "Close it without calling and report it to {{REPORTING_CONTACT}}",
                   "correct": true
+                },
+                {
+                  "text": "Click the button in the warning to run the free scan it offers",
+                  "correct": false
+                },
+                {
+                  "text": "Download the cleanup tool it offers, then restart your device",
+                  "correct": false
                 }
               ],
-              "explanation": "These pop-ups are scams. Real security software does not ask you to call strangers.",
+              "explanation": "These pop-ups are scams. Do not call the number or click inside the warning. Close the browser, restart the device if it will not close, then tell {{REPORTING_CONTACT}}.",
               "lesson": 2
             },
             {
               "prompt": "You see a message demanding payment to unlock your files. What is the right first step?",
               "choices": [
                 {
-                  "text": "Pay quickly to get the files back",
+                  "text": "Pay quickly before the price goes up",
                   "correct": false
                 },
                 {
-                  "text": "Stop working and contact {{EMERGENCY_CONTACT}} at once",
+                  "text": "Search online for a free decryption tool",
+                  "correct": false
+                },
+                {
+                  "text": "Unplug it and tell someone in the morning",
+                  "correct": false
+                },
+                {
+                  "text": "Stop and contact {{EMERGENCY_CONTACT}} at once",
                   "correct": true
-                },
-                {
-                  "text": "Search online for a cleanup tool",
-                  "correct": false
-                },
-                {
-                  "text": "Copy your files to a USB drive",
-                  "correct": false
                 }
               ],
               "explanation": "Ransomware can spread fast. Contact {{EMERGENCY_CONTACT}} immediately and follow their directions.",
@@ -1651,7 +1651,7 @@
         "CIS Controls v8 14.4",
         "CIS Controls v8 14.5"
       ],
-      "summary": "Stand-in for training-content.md. Learn the basics of protecting spaces, devices and paper, including clean desk habits and secure disposal.",
+      "summary": "Learn the basics of protecting spaces, devices and paper, including clean desk habits and secure disposal.",
       "goal": "Keep workspaces secure, keep sensitive information out of view and dispose of paper safely.",
       "estimated_minutes": 16,
       "review_status": "Needs Review",
@@ -1672,7 +1672,7 @@
           "type": "lesson",
           "title": "Printers, Papers and Disposal",
           "required": true,
-          "body": "Paper still carries a lot of information. Printers and bins are easy places for it to leak. A few small habits close those gaps without slowing you down.\n\nCollect printouts right away. Documents left in a shared printer tray can be picked up or read by anyone. If your printer supports secure release, where the job prints only when you are at the printer, use it for anything sensitive.\n\nPrint only what you need. Fewer pages mean fewer chances for something to be left behind. Consider whether you can work from the screen instead.\n\nDispose of paper the right way. Do not put sensitive papers in the regular trash or recycling bin. Use the shredder or secure disposal bins that {{COMPANY_NAME}} provides. If you are not sure whether something is sensitive, shred it anyway.\n\nTreat old devices and media with care. Old phones, laptops, USB drives and discs can still hold information. Do not throw them away or give them away. Return them to IT for safe handling.\n\nKeep sensitive papers with you. When you carry documents between locations, keep them in a folder or bag and do not leave them in cars, cafes or meeting rooms.\n\nReport lost papers. If sensitive documents go missing, report it to {{REPORTING_CONTACT}} just as you would a lost device.\n\nWhat to do:\n- Collect printouts immediately and use secure release if available.\n- Print only what you need.\n- Shred or use secure bins for sensitive papers.\n- Return old devices and media to IT.\n- Report lost sensitive documents to {{REPORTING_CONTACT}}."
+          "body": "Paper still carries a lot of information. Printers and bins are easy places for it to leak. A few small habits close those gaps without slowing you down.\n\nCollect printouts right away. Documents left in a shared printer tray can be picked up or read by anyone. If your printer supports secure release, where the job prints only when you are at the printer, use it for anything sensitive.\n\nPrint only what you need. Fewer pages mean fewer chances for something to be left behind. Consider whether you can work from the screen instead.\n\nDispose of paper the right way. Do not put sensitive papers in the regular trash or recycling bin. Use the shredder or secure disposal bins that {{COMPANY_NAME}} provides. If you are not sure whether something is sensitive, shred it anyway.\n\nTreat old devices and media with care. Old phones, laptops, USB drives and discs can still hold information. Do not throw them away or give them away. Return them to IT for safe handling.\n\nKeep sensitive papers with you. When you carry documents between locations, keep them in a folder or bag and do not leave them in cars, cafes or meeting rooms.\n\nReport lost papers. If sensitive documents go missing, report it to {{REPORTING_CONTACT}} right away. Do not wait to see whether they turn up.\n\nWhat to do:\n- Collect printouts immediately and use secure release if available.\n- Print only what you need.\n- Shred or use secure bins for sensitive papers.\n- Return old devices and media to IT.\n- Report lost sensitive documents to {{REPORTING_CONTACT}}."
         },
         {
           "type": "exercise",
@@ -1701,19 +1701,19 @@
               "prompt": "Someone you do not recognize carrying boxes asks you to hold the secure door open. What should you do?",
               "choices": [
                 {
-                  "text": "Hold the door, since they look busy",
+                  "text": "Hold the door, since their hands are full",
                   "correct": false
                 },
                 {
-                  "text": "Prop the door open for them",
+                  "text": "Hold it, then tell security later if unsure",
                   "correct": false
                 },
                 {
-                  "text": "Ask them to use their own badge or check in at reception",
+                  "text": "Ask them to badge in or check in at reception",
                   "correct": true
                 },
                 {
-                  "text": "Give them your badge",
+                  "text": "Prop the door open so they can make several trips",
                   "correct": false
                 }
               ],
@@ -1724,19 +1724,19 @@
               "prompt": "You realize you have lost your access badge. What should you do?",
               "choices": [
                 {
-                  "text": "Report it right away so it can be turned off",
-                  "correct": true
-                },
-                {
                   "text": "Borrow a coworker's badge until it turns up",
                   "correct": false
                 },
                 {
-                  "text": "Wait a week to see if it appears",
+                  "text": "Report it right away so it can be turned off",
+                  "correct": true
+                },
+                {
+                  "text": "Wait a few days to see if it appears",
                   "correct": false
                 },
                 {
-                  "text": "Do nothing, since doors are locked anyway",
+                  "text": "Do nothing, since the doors have other locks",
                   "correct": false
                 }
               ],
@@ -1747,20 +1747,20 @@
               "prompt": "What is the main goal of a clean desk habit?",
               "choices": [
                 {
-                  "text": "To make the office look nicer",
-                  "correct": false
-                },
-                {
-                  "text": "To save paper",
-                  "correct": false
-                },
-                {
-                  "text": "To make cleaning easier",
-                  "correct": false
-                },
-                {
-                  "text": "To keep sensitive information out of view when you are away",
+                  "text": "To keep sensitive information out of view",
                   "correct": true
+                },
+                {
+                  "text": "To make the office look tidy for visitors",
+                  "correct": false
+                },
+                {
+                  "text": "To reduce how much paper the office uses",
+                  "correct": false
+                },
+                {
+                  "text": "To make the cleaning crew's job easier",
+                  "correct": false
                 }
               ],
               "explanation": "A clean desk prevents people passing by from seeing or taking sensitive information.",
@@ -1774,16 +1774,16 @@
                   "correct": false
                 },
                 {
+                  "text": "In your memory as a long passphrase",
+                  "correct": false
+                },
+                {
+                  "text": "Nowhere, because you use single sign-on",
+                  "correct": false
+                },
+                {
                   "text": "On a sticky note under your keyboard",
                   "correct": true
-                },
-                {
-                  "text": "In your memory as a passphrase",
-                  "correct": false
-                },
-                {
-                  "text": "Nowhere, if you use single sign-on",
-                  "correct": false
                 }
               ],
               "explanation": "A note near your desk is one of the first places anyone looks.",
@@ -1793,20 +1793,20 @@
               "prompt": "How should you dispose of an old printout that lists customer names?",
               "choices": [
                 {
-                  "text": "Put it in the recycling bin",
+                  "text": "Put it in the office recycling bin",
                   "correct": false
                 },
                 {
-                  "text": "Fold it and throw it in the trash",
-                  "correct": false
-                },
-                {
-                  "text": "Leave it on the printer for someone else",
+                  "text": "Tear it in half and put it in the trash",
                   "correct": false
                 },
                 {
                   "text": "Shred it or use a secure disposal bin",
                   "correct": true
+                },
+                {
+                  "text": "Leave it on the printer for the owner",
+                  "correct": false
                 }
               ],
               "explanation": "Sensitive papers must be shredded or placed in secure disposal bins.",
@@ -1837,7 +1837,7 @@
         "CIS Controls v8 14.2",
         "CIS Controls v8 14.6"
       ],
-      "summary": "Stand-in for training-content.md. Learn how phone and text scams work and how to verify requests before you act.",
+      "summary": "Learn how phone and text scams work and how to verify requests before you act.",
       "goal": "Recognize phone and text scams and verify unusual requests through a trusted channel.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -1946,19 +1946,19 @@
               "prompt": "The number on your caller ID matches a real company. What does that prove?",
               "choices": [
                 {
-                  "text": "The caller is definitely from that company",
-                  "correct": false
-                },
-                {
-                  "text": "Nothing on its own, because caller ID can be faked",
+                  "text": "Nothing on its own, since caller ID can be faked",
                   "correct": true
                 },
                 {
-                  "text": "The call has been checked by your phone carrier",
+                  "text": "That the caller works for that company",
                   "correct": false
                 },
                 {
-                  "text": "The caller works at {{COMPANY_NAME}}",
+                  "text": "That your phone carrier has verified the call",
+                  "correct": false
+                },
+                {
+                  "text": "That the call is genuine if the number is saved",
                   "correct": false
                 }
               ],
@@ -1969,20 +1969,20 @@
               "prompt": "A caller claiming to be from your bank pushes you to act right now. What is the best response?",
               "choices": [
                 {
-                  "text": "Do what they say quickly",
+                  "text": "Do what they ask quickly to protect your account",
                   "correct": false
                 },
                 {
-                  "text": "Give them partial details only",
+                  "text": "Give partial details so they can find your account",
                   "correct": false
                 },
                 {
-                  "text": "End the call and call back using the number on your card",
+                  "text": "Stay on the line and ask them to prove who they are",
+                  "correct": false
+                },
+                {
+                  "text": "Hang up and call the number on your card",
                   "correct": true
-                },
-                {
-                  "text": "Stay on the line and ask them to prove it",
-                  "correct": false
                 }
               ],
               "explanation": "Pressure is a warning sign. Call back through a number you already trust.",
@@ -1992,19 +1992,19 @@
               "prompt": "You get a text with a link saying a package is waiting and a small fee is due. What should you do?",
               "choices": [
                 {
-                  "text": "Check the delivery through the official app or website you already use",
-                  "correct": true
-                },
-                {
                   "text": "Tap the link and pay, since the fee is small",
                   "correct": false
                 },
                 {
-                  "text": "Reply asking for more details",
+                  "text": "Check through the official app or site you already use",
+                  "correct": true
+                },
+                {
+                  "text": "Reply to the text and ask for more details",
                   "correct": false
                 },
                 {
-                  "text": "Forward it to coworkers to check",
+                  "text": "Tap the link but do not enter card details until it looks right",
                   "correct": false
                 }
               ],
@@ -2015,7 +2015,7 @@
               "prompt": "What does it mean to verify through a separate channel?",
               "choices": [
                 {
-                  "text": "Replying to the same text",
+                  "text": "Replying to the same text to confirm it is them",
                   "correct": false
                 },
                 {
@@ -2023,12 +2023,12 @@
                   "correct": false
                 },
                 {
-                  "text": "Clicking the link to see who sent it",
-                  "correct": false
+                  "text": "Contacting them using details you already had",
+                  "correct": true
                 },
                 {
-                  "text": "Contacting the person using details you already had",
-                  "correct": true
+                  "text": "Calling back the number shown on your caller ID",
+                  "correct": false
                 }
               ],
               "explanation": "A separate channel uses contact details you already trust, not ones the scammer supplied.",
@@ -2038,19 +2038,19 @@
               "prompt": "You realize you gave a caller your login details. What should you do?",
               "choices": [
                 {
-                  "text": "Wait to see if anything bad happens",
-                  "correct": false
-                },
-                {
                   "text": "Contact {{EMERGENCY_CONTACT}} right away",
                   "correct": true
                 },
                 {
-                  "text": "Call the scammer back to cancel",
+                  "text": "Wait to see whether anything unusual happens",
                   "correct": false
                 },
                 {
-                  "text": "Change only your personal passwords",
+                  "text": "Call the scammer back and cancel the request",
+                  "correct": false
+                },
+                {
+                  "text": "Change your personal passwords and leave it there",
                   "correct": false
                 }
               ],
@@ -2081,7 +2081,7 @@
         "CIS Controls v8 14.3",
         "CIS Controls v8 14.7"
       ],
-      "summary": "Stand-in for training-content.md. Learn to secure the phone or tablet you use for work, manage apps and permissions, and act fast if it is lost.",
+      "summary": "Learn to secure the phone or tablet you use for work, manage apps and permissions, and act fast if it is lost.",
       "goal": "Secure mobile devices used for work and respond quickly to a lost or stolen device.",
       "estimated_minutes": 17,
       "review_status": "Needs Review",
@@ -2131,19 +2131,19 @@
               "prompt": "Which screen lock is the strongest choice?",
               "choices": [
                 {
-                  "text": "A four-digit code of your birth year",
+                  "text": "A four-digit code based on your birth year",
                   "correct": false
+                },
+                {
+                  "text": "A PIN of six or more digits, or a biometric",
+                  "correct": true
                 },
                 {
                   "text": "A simple swipe with no code",
                   "correct": false
                 },
                 {
-                  "text": "A six-digit or longer PIN, passphrase or biometric",
-                  "correct": true
-                },
-                {
-                  "text": "A pattern shaped like a letter",
+                  "text": "A swipe pattern shaped like the first letter of your name",
                   "correct": false
                 }
               ],
@@ -2154,20 +2154,20 @@
               "prompt": "Why should you not jailbreak or root a device used for work?",
               "choices": [
                 {
-                  "text": "It removes built-in protections and makes harmful apps more dangerous",
+                  "text": "It voids the warranty but is otherwise safe",
+                  "correct": false
+                },
+                {
+                  "text": "It slows down updates from the phone maker",
+                  "correct": false
+                },
+                {
+                  "text": "It drains the battery much faster than normal",
+                  "correct": false
+                },
+                {
+                  "text": "It strips out built-in protections",
                   "correct": true
-                },
-                {
-                  "text": "It makes the battery last longer",
-                  "correct": false
-                },
-                {
-                  "text": "It is required to use work email",
-                  "correct": false
-                },
-                {
-                  "text": "It speeds up updates",
-                  "correct": false
                 }
               ],
               "explanation": "Jailbreaking or rooting removes protections that stop harmful apps from taking control.",
@@ -2177,19 +2177,19 @@
               "prompt": "A flashlight app asks for access to your contacts and location. What should you do?",
               "choices": [
                 {
-                  "text": "Allow everything so it works properly",
+                  "text": "Allow everything so the app works properly",
                   "correct": false
                 },
                 {
-                  "text": "Deny the access, since a flashlight does not need it",
+                  "text": "Allow location but deny your contacts",
+                  "correct": false
+                },
+                {
+                  "text": "Deny it, since a flashlight does not need it",
                   "correct": true
                 },
                 {
-                  "text": "Share your contacts but not your location",
-                  "correct": false
-                },
-                {
-                  "text": "Allow it now and check later",
+                  "text": "Allow it now and review it later",
                   "correct": false
                 }
               ],
@@ -2200,46 +2200,46 @@
               "prompt": "Where should you get apps for a device used for work?",
               "choices": [
                 {
-                  "text": "From a link in a text message",
-                  "correct": false
-                },
-                {
-                  "text": "From any website offering a free download",
-                  "correct": false
-                },
-                {
-                  "text": "From a file a friend sent you",
-                  "correct": false
-                },
-                {
-                  "text": "From the official app store or the company-approved catalog",
+                  "text": "The official store or company-approved catalog",
                   "correct": true
+                },
+                {
+                  "text": "A link in a text message from the app maker",
+                  "correct": false
+                },
+                {
+                  "text": "Any website offering a free download of the app",
+                  "correct": false
+                },
+                {
+                  "text": "A file a trusted friend sent you directly",
+                  "correct": false
                 }
               ],
               "explanation": "Official and company-approved sources reduce the chance of installing harmful apps.",
               "lesson": 2
             },
             {
-              "prompt": "You realize your work phone is missing after leaving a restaurant. What is the first step?",
+              "prompt": "You are getting a new work phone to replace your old one. What should you do?",
               "choices": [
                 {
-                  "text": "Contact {{EMERGENCY_CONTACT}} right away",
+                  "text": "Sell the old phone once your contacts are copied over",
+                  "correct": false
+                },
+                {
+                  "text": "Tell IT so MFA and work apps move, and return the old phone",
                   "correct": true
                 },
                 {
-                  "text": "Search for it for the rest of the day before telling anyone",
+                  "text": "Reset the old phone yourself and give it to a family member",
                   "correct": false
                 },
                 {
-                  "text": "Wait until Monday",
-                  "correct": false
-                },
-                {
-                  "text": "Post about it on social media",
+                  "text": "Restore a backup to the new phone and keep using it as before",
                   "correct": false
                 }
               ],
-              "explanation": "Fast reporting gives IT the best chance to lock or remove company information.",
+              "explanation": "Tell IT so they can set up MFA and work apps correctly on the new phone. Return the old work device to IT instead of selling or giving it away.",
               "lesson": 3
             }
           ]
@@ -2267,7 +2267,7 @@
         "CIS Controls v8 14.5",
         "CIS Controls v8 14.6"
       ],
-      "summary": "Stand-in for training-content.md. Learn what insider threat means, how your habits reduce it and how to raise a concern fairly.",
+      "summary": "Learn what insider threat means, how your habits reduce it and how to raise a concern fairly.",
       "goal": "Explain the basic types of insider risk, protect your own access and raise concerns the right way.",
       "estimated_minutes": 18,
       "review_status": "Needs Review",
@@ -2331,19 +2331,19 @@
               "prompt": "What makes an insider threat different from an outside attack?",
               "choices": [
                 {
-                  "text": "Insiders always intend harm",
-                  "correct": false
-                },
-                {
                   "text": "Insiders already have legitimate access",
                   "correct": true
                 },
                 {
-                  "text": "Insiders only use paper records",
+                  "text": "Insiders always intend to cause harm",
                   "correct": false
                 },
                 {
-                  "text": "Insiders never use computers",
+                  "text": "Insiders mostly target paper records",
+                  "correct": false
+                },
+                {
+                  "text": "Insiders cannot be detected by any controls",
                   "correct": false
                 }
               ],
@@ -2354,19 +2354,19 @@
               "prompt": "An outsider takes over an employee's account and acts as that person. Which type of insider risk is this?",
               "choices": [
                 {
-                  "text": "Accidental",
+                  "text": "An accidental insider",
                   "correct": false
                 },
                 {
-                  "text": "Negligent",
+                  "text": "A negligent insider",
                   "correct": false
                 },
                 {
-                  "text": "Deliberate",
+                  "text": "A deliberate insider",
                   "correct": false
                 },
                 {
-                  "text": "Compromised",
+                  "text": "A compromised insider",
                   "correct": true
                 }
               ],
@@ -2377,19 +2377,19 @@
               "prompt": "You notice you still have access to a system from a project you finished months ago. What should you do?",
               "choices": [
                 {
-                  "text": "Tell IT or your manager so the access can be removed",
+                  "text": "Keep it in case the project comes back",
+                  "correct": false
+                },
+                {
+                  "text": "Use it now and then so it stays active",
+                  "correct": false
+                },
+                {
+                  "text": "Ask IT or your manager to remove it",
                   "correct": true
                 },
                 {
-                  "text": "Keep it in case you need it",
-                  "correct": false
-                },
-                {
-                  "text": "Use it occasionally to keep it active",
-                  "correct": false
-                },
-                {
-                  "text": "Share it with your replacement",
+                  "text": "Hand it over to whoever replaced you",
                   "correct": false
                 }
               ],
@@ -2400,19 +2400,19 @@
               "prompt": "You see a coworker copying many company files to a personal drive. How should you report it?",
               "choices": [
                 {
-                  "text": "Accuse them in front of the team",
+                  "text": "Ask them about it in front of the team",
                   "correct": false
                 },
                 {
-                  "text": "Search their files to collect proof",
-                  "correct": false
-                },
-                {
-                  "text": "Describe what you saw and when to {{REPORTING_CONTACT}}",
+                  "text": "Tell {{REPORTING_CONTACT}} what you saw and when",
                   "correct": true
                 },
                 {
-                  "text": "Ignore it, since it is not your business",
+                  "text": "Look through their files to gather proof first",
+                  "correct": false
+                },
+                {
+                  "text": "Leave it, since it is not your business",
                   "correct": false
                 }
               ],
@@ -2423,19 +2423,19 @@
               "prompt": "Why should you avoid guessing about someone's motives when raising a concern?",
               "choices": [
                 {
-                  "text": "Because motives never matter",
+                  "text": "Motives never matter in a security review",
                   "correct": false
                 },
                 {
-                  "text": "Because there may be an innocent explanation you do not know about",
+                  "text": "Only managers are allowed to report concerns",
+                  "correct": false
+                },
+                {
+                  "text": "There may be an innocent explanation",
                   "correct": true
                 },
                 {
-                  "text": "Because only managers can report concerns",
-                  "correct": false
-                },
-                {
-                  "text": "Because reports must be anonymous",
+                  "text": "Reports must stay fully anonymous",
                   "correct": false
                 }
               ],
@@ -2470,7 +2470,7 @@
         "CIS Controls v8 14.1",
         "CIS Controls v8 14.6"
       ],
-      "summary": "Stand-in for training-content.md. A review of the year covering phishing, account security, information handling, reporting and acceptable use.",
+      "summary": "A review of the year covering phishing, account security, information handling, reporting and acceptable use.",
       "goal": "Recall and apply the key security habits from the year and plan how to strengthen them.",
       "estimated_minutes": 20,
       "review_status": "Needs Review",
@@ -2518,11 +2518,11 @@
                   "correct": false
                 },
                 {
-                  "text": "Writing your password in a safe notebook",
+                  "text": "A strong password reused so you remember it",
                   "correct": false
                 },
                 {
-                  "text": "Using the same password everywhere so you remember it",
+                  "text": "A password kept in a locked desk notebook",
                   "correct": false
                 },
                 {
@@ -2537,42 +2537,42 @@
               "prompt": "Before acting on an unexpected request, which question helps you spot phishing?",
               "choices": [
                 {
+                  "text": "Does it use the company logo and colors?",
+                  "correct": false
+                },
+                {
                   "text": "Is it pushing me to hurry or keep a secret?",
                   "correct": true
                 },
                 {
-                  "text": "Is the message in a nice font?",
+                  "text": "Does it include my name and job title?",
                   "correct": false
                 },
                 {
-                  "text": "Is it longer than one paragraph?",
-                  "correct": false
-                },
-                {
-                  "text": "Did it arrive in the afternoon?",
+                  "text": "Is it written in a professional tone?",
                   "correct": false
                 }
               ],
-              "explanation": "Pressure and secrecy are classic phishing warning signs.",
+              "explanation": "Pressure and secrecy are classic phishing warning signs. Logos, names and a professional tone are easy to fake.",
               "lesson": 2
             },
             {
               "prompt": "You get a ransom message on your work computer. Who should you contact?",
               "choices": [
                 {
-                  "text": "A coworker who knows about computers",
-                  "correct": false
-                },
-                {
                   "text": "{{EMERGENCY_CONTACT}}, right away",
                   "correct": true
                 },
                 {
-                  "text": "Nobody, and restart the computer",
+                  "text": "A coworker who is good with computers",
                   "correct": false
                 },
                 {
-                  "text": "The number shown in the message",
+                  "text": "Nobody, just restart the computer",
+                  "correct": false
+                },
+                {
+                  "text": "The support number shown in the message",
                   "correct": false
                 }
               ],
@@ -2583,11 +2583,11 @@
               "prompt": "Under the Acceptable Use Policy, what should you do when a situation is a gray area?",
               "choices": [
                 {
-                  "text": "Do what is fastest",
+                  "text": "Do whatever gets the job done fastest",
                   "correct": false
                 },
                 {
-                  "text": "Follow what a friend outside the company would do",
+                  "text": "Assume it is allowed unless told otherwise",
                   "correct": false
                 },
                 {
@@ -2595,7 +2595,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Assume it is allowed",
+                  "text": "Follow what your coworkers usually do",
                   "correct": false
                 }
               ],
@@ -2606,23 +2606,23 @@
               "prompt": "What is a practical way to keep security habits from fading?",
               "choices": [
                 {
+                  "text": "Build them into your daily routines",
+                  "correct": true
+                },
+                {
                   "text": "Wait for the next training to remind you",
                   "correct": false
                 },
                 {
-                  "text": "Rely only on IT to catch problems",
+                  "text": "Rely on IT tools to catch any mistakes",
                   "correct": false
                 },
                 {
-                  "text": "Turn off reminders so they do not distract you",
+                  "text": "Turn off reminders so they do not distract",
                   "correct": false
-                },
-                {
-                  "text": "Build habits into daily routines, like locking your screen every time you stand up",
-                  "correct": true
                 }
               ],
-              "explanation": "Routines make good habits automatic, so they last.",
+              "explanation": "Routines, like locking your screen every time you stand up, make good habits automatic, so they last.",
               "lesson": 3
             }
           ]
