@@ -7,33 +7,27 @@
             </p>
         </div>
         <div class="headline__actions">
-            <a class="btn btn--secondary btn--pill" href="/clients/detail/id/<?php echo (int) $this->invoice['client_id']; ?>"><i class="fa-regular fa-chevron-left"></i> Back</a>
+            <a class="btn btn--secondary btn--pill" href="/billing"><i class="fa-regular fa-chevron-left"></i> Back</a>
             <?php if ($this->invoice['invoice_status'] === 'Draft') { ?>
             <button type="button" class="btn btn--primary btn--pill" id="do_send_open"><i class="fa-regular fa-paper-plane"></i> Send Invoice</button>
             <?php } ?>
             <?php if (in_array($this->invoice['invoice_status'], array('Open', 'Uncollectible'), true)) { ?>
             <button type="button" class="btn btn--primary btn--pill" id="do_send_open"><i class="fa-regular fa-paper-plane"></i> Resend</button>
             <?php } ?>
-            <?php if ($this->invoice['hosted_invoice_url'] !== '' || in_array($this->invoice['invoice_status'], array('Draft', 'Open', 'Uncollectible', 'Void'), true)) { ?>
+            <?php if ($this->invoice['invoice_status'] !== 'Finalizing') { ?>
             <div class="dropdown">
                 <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
+                    <li><a class="dropdown-item" href="/billing/pdf/id/<?php echo (int) $this->invoice['id']; ?>" target="_blank" rel="noopener"><i class="fa-regular fa-file-pdf"></i> View PDF</a></li>
                     <?php if ($this->invoice['invoice_status'] === 'Draft') { ?>
                     <li><a class="dropdown-item" href="/billing/form/id/<?php echo (int) $this->invoice['id']; ?>"><i class="fa-regular fa-pen"></i> Edit Draft</a></li>
                     <?php } ?>
-                    <?php if ($this->invoice['hosted_invoice_url'] !== '') { ?>
-                    <li><a class="dropdown-item" href="/billing/pdf/id/<?php echo (int) $this->invoice['id']; ?>" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-pdf"></i> View PDF</a></li>
-                    <?php } ?>
                     <?php if (in_array($this->invoice['invoice_status'], array('Open', 'Uncollectible'), true)) { ?>
-                    <?php if ($this->invoice['hosted_invoice_url'] !== '') { ?>
                     <li><hr class="dropdown-divider"></li>
-                    <?php } ?>
                     <li><button type="button" class="dropdown-item headline__danger" id="do_void_open"><i class="fa-regular fa-ban"></i> Void Invoice</button></li>
                     <?php } ?>
                     <?php if (in_array($this->invoice['invoice_status'], array('Draft', 'Void'), true)) { ?>
-                    <?php if ($this->invoice['invoice_status'] === 'Draft' || $this->invoice['hosted_invoice_url'] !== '') { ?>
                     <li><hr class="dropdown-divider"></li>
-                    <?php } ?>
                     <li><button type="button" class="dropdown-item headline__danger" id="do_delete_open"><i class="fa-regular fa-trash"></i> Delete Invoice</button></li>
                     <?php } ?>
                 </ul>
@@ -73,14 +67,14 @@
                         <?php echo ($this->invoice['client_country'] === '' ? '' : '<br>'.htmlspecialchars($this->invoice['client_country'], ENT_QUOTES, 'UTF-8')); ?>
                     </div>
                 </div>
-                <div class="masthead__cell">
-                    <span class="lbl">Finance contact</span>
-                    <?php if (trim($this->invoice['client_billing_name']) !== '' || trim($this->invoice['client_contact_name']) !== '') { ?>
-                    <div class="masthead__value"><?php echo (trim($this->invoice['client_billing_name']) !== '' ? htmlspecialchars($this->invoice['client_billing_name'], ENT_QUOTES, 'UTF-8') : htmlspecialchars($this->invoice['client_contact_name'], ENT_QUOTES, 'UTF-8')); ?></div>
+                <div class="masthead__cell masthead__cell--edit">
+                    <?php if (in_array($this->invoice['invoice_status'], array('Draft', 'Open', 'Uncollectible'), true)) { ?>
+                    <button type="button" class="btn btn--icon masthead__edit" id="do_recipient_open" aria-label="Change invoice contact" title="Change invoice contact"><i class="fa-regular fa-pen"></i></button>
                     <?php } ?>
+                    <span class="lbl">Invoice Contact</span>
+                    <div class="masthead__value"><?php echo htmlspecialchars($this->invoice['send_to_name'], ENT_QUOTES, 'UTF-8'); ?></div>
                     <div class="masthead__sub">
-                        <?php echo (trim($this->invoice['client_billing_email']) !== '' ? htmlspecialchars($this->invoice['client_billing_email'], ENT_QUOTES, 'UTF-8') : (trim($this->invoice['client_contact_email']) !== '' ? htmlspecialchars($this->invoice['client_contact_email'], ENT_QUOTES, 'UTF-8') : '<span class="billto__warn">No email on file</span>')); ?>
-                        <?php echo (trim($this->invoice['client_contact_phone']) === '' ? '' : '<br>'.htmlspecialchars($this->invoice['client_contact_phone'], ENT_QUOTES, 'UTF-8')); ?>
+                        <?php echo (trim((string) $this->invoice['send_to_email']) !== '' ? htmlspecialchars($this->invoice['send_to_email'], ENT_QUOTES, 'UTF-8') : '<span class="billto__warn">No email on file</span>'); ?>
                     </div>
                 </div>
                 <?php if ($this->invoice['invoice_status'] !== 'Draft') { ?>
@@ -100,12 +94,10 @@
                     <div class="masthead__value"><?php echo htmlspecialchars($this->invoice['finalized_display'], ENT_QUOTES, 'UTF-8'); ?></div>
                 </div>
                 <?php } ?>
-                <?php if ($this->invoice['due_date'] !== null) { ?>
                 <div class="masthead__cell">
                     <span class="lbl">Due</span>
-                    <div class="masthead__value"><?php echo htmlspecialchars($this->invoice['due_date_display'], ENT_QUOTES, 'UTF-8'); ?></div>
+                    <div class="masthead__value"><?php echo htmlspecialchars(($this->invoice['due_date'] !== null ? $this->invoice['due_date_display'] : ((int) $this->invoice['due_days'] === 0 ? 'On receipt' : 'Net '.(int) $this->invoice['due_days'])), ENT_QUOTES, 'UTF-8'); ?></div>
                 </div>
-                <?php } ?>
             </div>
         </div>
 
@@ -121,8 +113,6 @@
                             <th scope="col">Description</th>
                             <th scope="col" class="num quantity">Quantity</th>
                             <th scope="col" class="num unit">Unit Amount</th>
-                            <th scope="col" class="num discount-amount">Discount</th>
-                            <th scope="col" class="num subtotal">Discount Amount</th>
                             <th scope="col" class="num amount">Amount</th>
                         </tr>
                     </thead>
@@ -133,14 +123,12 @@
                             <td class="ledger__desc"><?php echo htmlspecialchars($item['item_description'], ENT_QUOTES, 'UTF-8'); ?></td>
                             <td class="num"><?php echo htmlspecialchars(Money::format_quantity($item['quantity_milli']), ENT_QUOTES, 'UTF-8'); ?></td>
                             <td class="num"><?php echo htmlspecialchars(Money::figure($item['unit_amount_cents']), ENT_QUOTES, 'UTF-8'); ?></td>
-                            <td class="num"><?php echo ($item['discount_type'] === 'Percent' ? htmlspecialchars(Money::format_percent($item['discount_percent_bp']).'%', ENT_QUOTES, 'UTF-8') : ($item['discount_type'] === 'Amount' ? htmlspecialchars(strtoupper($this->invoice['currency']).' '.Money::figure($item['discount_cents']), ENT_QUOTES, 'UTF-8') : '')); ?></td>
-                            <td class="num"><?php echo ((int) $item['discount_cents'] === 0 ? '' : htmlspecialchars('-'.Money::figure($item['discount_cents']), ENT_QUOTES, 'UTF-8')); ?></td>
                             <td class="num ledger__amount"><?php echo htmlspecialchars(Money::figure($item['amount_cents']), ENT_QUOTES, 'UTF-8'); ?></td>
                         </tr>
                         <?php } ?>
                         <?php if (count($this->items) === 0) { ?>
                         <tr>
-                            <td colspan="7">
+                            <td colspan="5">
                                 <div class="lines__empty">
                                     <p class="lines__empty-title">No Line Items</p>
                                     <p class="lines__empty-text">This invoice has no lines on it.</p>
@@ -152,24 +140,24 @@
                     <tfoot>
                         <?php if ((int) $this->invoice['discount_cents'] > 0) { ?>
                         <tr>
-                            <td colspan="6" class="ledger__foot-label">Subtotal</td>
+                            <td colspan="4" class="ledger__foot-label">Subtotal</td>
                             <td class="num ledger__amount"><?php echo htmlspecialchars(Money::figure($this->invoice['total_cents'] + $this->invoice['discount_cents']), ENT_QUOTES, 'UTF-8'); ?></td>
                         </tr>
                         <tr>
-                            <td colspan="6" class="ledger__foot-label">Discount</td>
+                            <td colspan="4" class="ledger__foot-label">Discount</td>
                             <td class="num ledger__amount">-<?php echo htmlspecialchars(Money::figure($this->invoice['discount_cents']), ENT_QUOTES, 'UTF-8'); ?></td>
                         </tr>
                         <?php } ?>
                         <tr>
-                            <td colspan="6" class="ledger__foot-label">Total</td>
+                            <td colspan="4" class="ledger__foot-label">Total</td>
                             <td class="num ledger__amount"><?php echo htmlspecialchars(Money::figure($this->invoice['total_cents']), ENT_QUOTES, 'UTF-8'); ?></td>
                         </tr>
                         <tr>
-                            <td colspan="6" class="ledger__foot-label">Paid</td>
+                            <td colspan="4" class="ledger__foot-label">Paid</td>
                             <td class="num ledger__amount"><?php echo htmlspecialchars(Money::figure($this->invoice['amount_paid_cents']), ENT_QUOTES, 'UTF-8'); ?></td>
                         </tr>
                         <tr class="ledger__foot-total">
-                            <td colspan="6" class="ledger__foot-label">Balance</td>
+                            <td colspan="4" class="ledger__foot-label">Balance</td>
                             <td class="num ledger__amount"><?php echo htmlspecialchars(Money::figure($this->invoice['invoice_status'] === 'Void' ? 0 : $this->invoice['amount_due_cents']), ENT_QUOTES, 'UTF-8'); ?></td>
                         </tr>
                     </tfoot>
@@ -199,24 +187,38 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="send__lede">Send this invoice<?php echo ($this->invoice['invoice_status'] === 'Draft' ? '' : ' again'); ?> for <strong><?php echo htmlspecialchars($this->invoice['total_display'], ENT_QUOTES, 'UTF-8'); ?></strong>?</p>
-                <div class="form-group mb-3">
-                    <label for="recipient_name">Send to</label>
-                    <input type="text" class="form-control" id="recipient_name" autocomplete="off" value="<?php echo htmlspecialchars(($this->invoice['client_billing_name'] !== '' ? $this->invoice['client_billing_name'] : $this->invoice['client_name']), ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-                <div class="form-group mb-3">
-                    <label for="recipient_email">Email</label>
-                    <input type="email" class="form-control" id="recipient_email" autocomplete="off" value="<?php echo htmlspecialchars(($this->invoice['client_billing_email'] !== '' ? $this->invoice['client_billing_email'] : $this->invoice['client_contact_email']), ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-                <?php if ($this->invoice['invoice_status'] === 'Draft') { ?>
-                <p class="import__hint">The invoice is emailed with a payment page and chased if it goes unpaid. Changing either also sets how this client's future invoices are addressed. Line items cannot be changed afterwards.</p>
-                <?php } else { ?>
-                <p class="import__hint">The same invoice is emailed again with its payment page. Send it as often as you need. Changing either field also sets how this client's future invoices are addressed.</p>
-                <?php } ?>
+                <p class="send__lede">Send this invoice<?php echo ($this->invoice['invoice_status'] === 'Draft' ? '' : ' again'); ?> for <strong><?php echo htmlspecialchars($this->invoice['total_display'], ENT_QUOTES, 'UTF-8'); ?></strong> to <strong><?php echo htmlspecialchars($this->invoice['send_to_name'], ENT_QUOTES, 'UTF-8'); ?></strong> at <?php echo htmlspecialchars($this->invoice['send_to_email'], ENT_QUOTES, 'UTF-8'); ?>?</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_send" class="btn btn--primary"><?php echo ($this->invoice['invoice_status'] === 'Draft' ? 'Send Invoice' : 'Resend Invoice'); ?></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" data-bs-backdrop="static" id="recipient_modal" tabindex="-1" aria-labelledby="recipient_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="recipient_modal_title">Invoice Contact</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12 form-group">
+                        <label for="recipient_edit_name">Full Name</label>
+                        <input type="text" class="form-control" id="recipient_edit_name" value="<?php echo htmlspecialchars($this->invoice['send_to_name'], ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="recipient_edit_email">Email Address</label>
+                        <input type="email" class="form-control" id="recipient_edit_email" autocapitalize="none" spellcheck="false" value="<?php echo htmlspecialchars($this->invoice['send_to_email'], ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_recipient_save" class="btn btn--primary">Save</button>
             </div>
         </div>
     </div>
@@ -270,6 +272,7 @@ $(document).ready(function () {
     var invoice_id = <?php echo (int) $this->invoice['id']; ?>;
     var is_draft = <?php echo ($this->invoice['invoice_status'] === 'Draft' ? 'true' : 'false'); ?>;
 
+
     $('#do_refresh').click(function () {
 
         set_loading('#do_refresh', true);
@@ -312,7 +315,7 @@ $(document).ready(function () {
             set_loading('#do_delete', false);
 
             if (obj.success) {
-                window.location.href = '/clients/detail/id/<?php echo (int) $this->invoice['client_id']; ?>';
+                window.top.location.href = '/billing';
             } else {
                 modal('delete_modal').hide();
                 toastr.error(obj.message);
@@ -324,7 +327,7 @@ $(document).ready(function () {
 
         set_loading('#do_send', true);
 
-        ApiDataSvc.apiCall('post', (is_draft ? 'send_invoice' : 'resend_invoice'), { invoice_id: invoice_id, recipient_name: $('#recipient_name').val().trim(), recipient_email: $('#recipient_email').val().trim() }, function (data) {
+        ApiDataSvc.apiCall('post', (is_draft ? 'send_invoice' : 'resend_invoice'), { invoice_id: invoice_id }, function (data) {
 
             var obj = JSON.parse(data);
 
@@ -335,6 +338,43 @@ $(document).ready(function () {
                 window.top.location.reload();
             } else {
                 modal('send_modal').hide();
+                toastr.error(obj.message);
+            }
+        });
+    });
+
+    $('#do_recipient_open').click(function () {
+        $('#recipient_modal .form-control').removeClass('is-invalid');
+        modal('recipient_modal').show();
+    });
+
+    $('#do_recipient_save').click(function () {
+
+        var email = $('#recipient_edit_email').val().trim();
+
+        $('#recipient_modal .form-control').removeClass('is-invalid');
+
+        if (!/^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(email)) {
+            $('#recipient_edit_email').addClass('is-invalid').focus();
+            toastr.error('Enter a valid email address.');
+            return;
+        }
+
+        set_loading('#do_recipient_save', true);
+
+        ApiDataSvc.apiCall('post', 'save_invoice_recipient', {
+            invoice_id: invoice_id,
+            name: $('#recipient_edit_name').val().trim(),
+            email: email
+        }, function (data) {
+
+            var obj = JSON.parse(data);
+
+            set_loading('#do_recipient_save', false);
+
+            if (obj.success) {
+                window.location.reload();
+            } else {
                 toastr.error(obj.message);
             }
         });

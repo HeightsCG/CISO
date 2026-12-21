@@ -5,12 +5,6 @@
         </div>
         <div class="headline__actions">
             <button type="button" class="btn btn--primary btn--add" id="do_invoice_new" aria-label="New invoice" title="New invoice"><i class="fa-regular fa-plus"></i></button>
-            <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
-                <ul class="dropdown-menu dropdown-menu-end headline__menu">
-                    <li><button type="button" class="dropdown-item" id="do_bill_time_open"><i class="fa-regular fa-clock"></i> Bill Time</button></li>
-                </ul>
-            </div>
         </div>
     </header>
 
@@ -35,7 +29,7 @@
                 </div>
             </div>
         </div>
-        <div class="panel__body panel__body--flush listpage__body">
+        <div class="panel__body panel__body--flush listpage__body listpage__body--empty">
             <table class="data listpage__table" id="invoices_table" hidden>
                 <thead>
                     <tr>
@@ -48,7 +42,36 @@
                 </thead>
                 <tbody id="invoices_list"></tbody>
             </table>
-            <p class="tiles__empty" id="invoices_empty"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading invoices&hellip;</p>
+            <p class="tiles__empty" id="invoices_loading"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading invoices&hellip;</p>
+            <div class="emptyset" id="invoices_empty" hidden>
+                <span class="emptyset__icon"><i class="fa-regular fa-file-invoice-dollar" aria-hidden="true"></i></span>
+                <p class="emptyset__title" id="invoices_empty_title"></p>
+                <p class="emptyset__text" id="invoices_empty_text"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="choose_client_modal" tabindex="-1" aria-labelledby="choose_client_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="choose_client_modal_title">Choose Client</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <select class="form-control" id="choose_client" data-live-search="true" data-size="8" title="Choose a client" aria-label="Client"></select>
+                </div>
+                <div class="form-check form-switch mt-3 mb-0" id="choose_time_row" hidden>
+                    <input class="form-check-input" type="checkbox" role="switch" id="choose_with_time" checked>
+                    <label class="form-check-label" for="choose_with_time" id="choose_time_label"></label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_choose_client" class="btn btn--primary">Continue</button>
+            </div>
         </div>
     </div>
 </div>
@@ -66,40 +89,6 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_save" class="btn btn--primary">Save Invoice</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" data-bs-backdrop="static" id="bill_time_modal" tabindex="-1" aria-labelledby="bill_time_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="bill_time_modal_title">Bill Time</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row mb-4">
-                    <div class="col-md-12 form-group">
-                        <label for="bill_client">Client</label>
-                        <select class="form-control" id="bill_client" data-live-search="true" data-size="8" title="Choose a client"></select>
-                    </div>
-                </div>
-                <div class="row mb-4">
-                    <div class="col-md-6 form-group">
-                        <label for="bill_from">From</label>
-                        <input type="date" class="form-control" id="bill_from">
-                    </div>
-                    <div class="col-md-6 form-group">
-                        <label for="bill_to">To</label>
-                        <input type="date" class="form-control" id="bill_to">
-                    </div>
-                </div>
-                <p class="mb-0" id="bill_summary">&nbsp;</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_bill_time" class="btn btn--primary" disabled>Continue</button>
             </div>
         </div>
     </div>
@@ -189,9 +178,10 @@ $(document).ready(function () {
 
         $('#invoices_list').html(html);
         $('#invoices_table').prop('hidden', shown === 0);
-        $('#invoices_empty').prop('hidden', shown > 0).text(invoices.length === 0
-            ? 'No invoices yet.'
-            : 'No invoices match.');
+        $('#invoices_loading').prop('hidden', true);
+        $('#invoices_empty').prop('hidden', shown > 0);
+        $('#invoices_empty_title').text(invoices.length === 0 ? 'No Invoices' : 'No Matches');
+        $('#invoices_empty_text').text(invoices.length === 0 ? 'Invoices you raise for clients appear here.' : 'No invoices match these filters.');
     }
 
     function pick(selector, value) {
@@ -220,7 +210,7 @@ $(document).ready(function () {
 
             for (var i = 0; i < clients.length; i++) {
                 $('#client_filter').append($('<option>').attr('value', clients[i].id).text(clients[i].company_name));
-                $('#bill_client').append($('<option>').attr('value', clients[i].id).text(clients[i].company_name));
+                $('#choose_client').append($('<option>').attr('value', clients[i].id).text(clients[i].company_name));
             }
         });
     }
@@ -244,76 +234,69 @@ $(document).ready(function () {
         load_invoices();
     });
 
-    $('#do_invoice_new').click(function () {
-        pick('#client_id', $('#client_filter').val() || '0');
+    function open_invoice(client_id) {
+        $('#client_id').val(client_id);
+        $('#bill_to_name').text($('#client_filter option[value="' + client_id + '"]').text());
         bootstrap.Modal.getOrCreateInstance(document.getElementById('invoice_modal')).show();
-    });
-
-    var bill_lines = null;
-
-    function bill_iso(date) {
-        return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
     }
 
-    function bill_preview() {
+    $('#do_invoice_new').click(function () {
 
-        bill_lines = null;
-        $('#do_bill_time').prop('disabled', true);
-
-        if (!$('#bill_client').val() || $('#bill_from').val() === '' || $('#bill_to').val() === '') {
-            $('#bill_summary').html('&nbsp;');
+        if ($('#client_filter').val()) {
+            open_invoice($('#client_filter').val());
             return;
         }
 
-        $('#bill_summary').html('<i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Checking unbilled time&hellip;');
+        pick('#choose_client', '');
+        $('#choose_client').removeClass('is-invalid');
+        $('#choose_time_row').prop('hidden', true);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('choose_client_modal')).show();
+    });
 
-        ApiDataSvc.apiCall('post', 'unbilled_time', { client_id: $('#bill_client').val(), date_from: $('#bill_from').val(), date_to: $('#bill_to').val() }, function (data) {
+    $('#choose_client').on('change', function () {
+
+        var client_id = $(this).val();
+
+        $(this).removeClass('is-invalid');
+        $('#choose_time_row').prop('hidden', true);
+
+        if (!client_id) {
+            return;
+        }
+
+        ApiDataSvc.apiCall('post', 'unbilled_time', { client_id: client_id }, function (data) {
 
             var obj = JSON.parse(data);
 
-            if (!obj.success) {
-                $('#bill_summary').text(obj.message);
+            if ($('#choose_client').val() !== client_id || !obj.success || obj.lines.length === 0) {
                 return;
             }
 
-            if (obj.lines.length === 0) {
-                $('#bill_summary').text('No unbilled time in these dates.');
-                return;
-            }
-
-            bill_lines = obj;
-            $('#bill_summary').html('<strong>' + esc(obj.hours) + ' hours</strong> unbilled, ' + esc(obj.total) + ' on ' + obj.lines.length + (obj.lines.length === 1 ? ' line' : ' lines') + '.');
-            $('#do_bill_time').prop('disabled', false);
+            $('#choose_time_label').text('Include Unbilled Time (' + obj.hours + (obj.hours === '1' ? ' hour)' : ' hours)'));
+            $('#choose_with_time').prop('checked', true);
+            $('#choose_time_row').prop('hidden', false);
         });
-    }
-
-    $('#do_bill_time_open').click(function () {
-        var today = new Date();
-        pick('#bill_client', $('#client_filter').val() || '');
-        $('#bill_from').val(bill_iso(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
-        $('#bill_to').val(bill_iso(today));
-        bill_preview();
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('bill_time_modal')).show();
     });
 
-    $('#bill_client, #bill_from, #bill_to').on('change', bill_preview);
+    $('#do_choose_client').click(function () {
 
-    $('#do_bill_time').click(function () {
+        var client_id = $('#choose_client').val();
 
-        if (bill_lines === null) {
+        if (!client_id) {
+            $('#choose_client').addClass('is-invalid');
             return;
         }
 
-        var filled = bill_lines;
-        var client = $('#bill_client').val();
+        var with_time = !$('#choose_time_row').prop('hidden') && $('#choose_with_time').prop('checked');
 
-        $('#bill_time_modal').one('hidden.bs.modal', function () {
-            pick('#client_id', client);
-            $(document).trigger('invoice_editor_fill', [filled.lines]);
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('invoice_modal')).show();
+        $('#choose_client_modal').off('hidden.bs.modal.choose').one('hidden.bs.modal.choose', function () {
+            open_invoice(client_id);
+            if (with_time) {
+                $('#add_time').click();
+            }
         });
 
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('bill_time_modal')).hide();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('choose_client_modal')).hide();
     });
 
     load_client_options();

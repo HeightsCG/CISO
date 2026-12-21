@@ -146,7 +146,7 @@ class NotificationsModel extends Model {
      * $resent only changes the words. The link is the same either way - a resend
      * is the same invoice, chased again, not a new one.
      */
-    public function send_invoice_email($to_email, $to_name, $company_name, $invoice_number, $amount_due, $due_date, $pay_url, $pdf_url = '', $resent = false)
+    public function send_invoice_email($to_email, $to_name, $company_name, $invoice_number, $amount_due, $due_date, $pay_url, $pdf_content = '', $resent = false)
     {
         $subject = ($resent ? 'Reminder: invoice ' : 'Invoice ').$invoice_number.' from '.$company_name;
 
@@ -185,23 +185,17 @@ class NotificationsModel extends Model {
             )
         );
 
-        /* The PDF rides along so the client has the document itself, not only a
-           link to it - some finance teams file the attachment and never open the
-           page. A download that fails drops the attachment and still sends. */
         $attachments = array();
 
-        if ($pdf_url !== '') {
+        if ($pdf_content !== '') {
 
             $filename = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $invoice_number);
-            $attached = (new Notifications())->remote_attachment(
-                $pdf_url,
-                ($filename === '' ? 'invoice' : $filename).'.pdf',
-                'application/pdf'
-            );
 
-            if (count($attached) > 0) {
-                $attachments[] = $attached;
-            }
+            $attachments[] = array(
+                'Name'        => ($filename === '' ? 'invoice' : $filename).'.pdf',
+                'Content'     => base64_encode($pdf_content),
+                'ContentType' => 'application/pdf'
+            );
         }
 
         return $this->send($to_array, 0, $subject, $message, $attachments);

@@ -9,7 +9,9 @@ class ApiController extends Controller {
         'mfa_switchAction',
         'forgot_passwordAction',
         'reset_passwordAction',
-        'request_demoAction'
+        'request_demoAction',
+        'pay_invoice_startAction',
+        'pay_invoice_refreshAction'
     );
 
     /** user_roles.id for Client; a portal account always carries it. */
@@ -1949,10 +1951,6 @@ class ApiController extends Controller {
             if (!EmailRules::is_valid_format($address)) {
                 return 'Enter a valid email address for the '.$who;
             }
-
-            if (EmailRules::is_free($address)) {
-                return 'Use a business email address for the '.$who.', not a free provider';
-            }
         }
 
         $phones = array(
@@ -2110,12 +2108,6 @@ class ApiController extends Controller {
 
         if ($email !== '' && !EmailRules::is_valid_format($email)) {
             $response['message'] = 'Enter a valid email address';
-            echo json_encode($response);
-            return;
-        }
-
-        if ($email !== '' && EmailRules::is_free($email)) {
-            $response['message'] = 'Use a business email address, not a free provider';
             echo json_encode($response);
             return;
         }
@@ -5042,15 +5034,15 @@ class ApiController extends Controller {
         }
 
         $invoice = $invoice[0];
-        $pay_url = $invoice['hosted_invoice_url'] !== '' ? $invoice['hosted_invoice_url'] : (string) ($stripe['hosted_invoice_url'] ?? '');
-
-        if ($pay_url === '') {
+        if ((string) $invoice['pay_token'] === '') {
             error_log('[billing] invoice '.$invoice_id.' has no payment page to email');
             return false;
         }
 
-        $to_email = $invoice['client_billing_email'] !== '' ? $invoice['client_billing_email'] : $invoice['client_contact_email'];
-        $to_name  = $invoice['client_billing_name'] !== '' ? $invoice['client_billing_name'] : $invoice['client_name'];
+        $pay_url = Main::canonical_base().'/pay/invoice/token/'.$invoice['pay_token'];
+
+        $to_email = $invoice['send_to_email'];
+        $to_name  = $invoice['send_to_name'];
 
         if (trim($to_email) === '') {
             error_log('[billing] invoice '.$invoice_id.' has no address to email');
@@ -5058,18 +5050,17 @@ class ApiController extends Controller {
         }
 
         $company = $this->companies_model->get_company($company_id);
+        $company = (is_array($company) && count($company) === 1) ? $company[0] : array();
 
-        /* Names are stored entity-encoded; the email escapes them itself, so they
-           are decoded here or the client reads O&#039;Neil. */
         return (bool) $this->notifications_model->send_invoice_email(
             $to_email,
             html_entity_decode((string) $to_name, ENT_QUOTES, 'UTF-8'),
-            html_entity_decode((string) ((is_array($company) && count($company) === 1) ? $company[0]['company_name'] : Main::site_name()), ENT_QUOTES, 'UTF-8'),
+            html_entity_decode((string) ($company['company_name'] ?? Main::site_name()), ENT_QUOTES, 'UTF-8'),
             (string) $invoice['invoice_number'],
             $invoice['amount_due_display'],
             (string) ($invoice['due_date_display'] ?? ''),
             $pay_url,
-            (string) ($invoice['invoice_pdf_url'] !== '' ? $invoice['invoice_pdf_url'] : ($stripe['invoice_pdf'] ?? '')),
+            InvoicePdf::render($invoice, $this->invoices_model->get_invoice_items($invoice_id), $company),
             $resent
         );
     }
@@ -5083,6 +5074,119 @@ class ApiController extends Controller {
      * work, and Stripe's send carries no idempotency key precisely so a repeat is
      * treated as a repeat rather than swallowed.
      */
+    /**
+     * The payment form on the public pay page. The token stands in for a
+     * sign-in; the secret only lets the browser pay this one open invoice.
+     */
+    public function pay_invoice_startAction(){
+
+        $response = array(
+            'success' => false,
+            'message' => 'This invoice cannot be paid online right now'
+        );
+
+        $invoice = $this->invoices_model->by_pay_token(html_entity_decode((string) ($this->post['token'] ?? ''), ENT_QUOTES, 'UTF-8'));
+
+        if ($invoice === null) {
+            $response['message'] = 'That invoice could not be found';
+            echo json_encode($response);
+            return;
+        }
+
+        if ($invoice['invoice_status'] !== 'Open' || (int) $invoice['amount_due_cents'] <= 0) {
+            $response['message'] = 'This invoice has nothing left to pay';
+            echo json_encode($response);
+            return;
+        }
+
+        $secret = StripeService::invoice_payment_secret($invoice['stripe_account_id'], $invoice['stripe_invoice_id']);
+
+        if ($secret === '') {
+            echo json_encode($response);
+            return;
+        }
+
+        $response['success'] = true;
+        $response['message'] = 'ok';
+        $response['client_secret'] = $secret;
+        $response['account'] = $invoice['stripe_account_id'];
+        echo json_encode($response);
+    }
+
+    /**
+     * Read the invoice back from Stripe right after the pay page takes a payment,
+     * so its status is current without waiting on the webhook.
+     */
+    public function pay_invoice_refreshAction(){
+
+        $response = array(
+            'success' => false,
+            'message' => 'That invoice could not be found'
+        );
+
+        $invoice = $this->invoices_model->by_pay_token(html_entity_decode((string) ($this->post['token'] ?? ''), ENT_QUOTES, 'UTF-8'));
+
+        if ($invoice === null) {
+            echo json_encode($response);
+            return;
+        }
+
+        $current = StripeService::retrieve_invoice($invoice['stripe_account_id'], $invoice['stripe_invoice_id']);
+
+        if (!empty($current)) {
+            $this->invoices_model->apply_stripe_invoice($invoice['id'], $current, 0);
+        }
+
+        $invoice = $this->invoices_model->by_pay_token($invoice['pay_token']);
+
+        $response['success'] = true;
+        $response['message'] = 'ok';
+        $response['invoice_status'] = $invoice['invoice_status'];
+        echo json_encode($response);
+    }
+
+    public function save_invoice_recipientAction(){
+
+        $this->refuse_unless_company_admin();
+        $this->refuse_unless_plan_allows_billing();
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        $company_id = Session::get('company_id');
+        $invoice_id = (int) ($this->post['invoice_id'] ?? 0);
+        $name       = trim((string) ($this->post['name'] ?? ''));
+        $email      = trim((string) ($this->post['email'] ?? ''));
+
+        $invoice = $this->invoices_model->get_invoice($invoice_id, $company_id);
+
+        if (!is_array($invoice) || count($invoice) !== 1) {
+            $response['message'] = 'That invoice could not be found';
+            echo json_encode($response);
+            return;
+        }
+
+        if (!in_array($invoice[0]['invoice_status'], array('Draft', 'Open', 'Uncollectible'), true)) {
+            $response['message'] = 'This invoice can no longer be readdressed';
+            echo json_encode($response);
+            return;
+        }
+
+        if (!EmailRules::is_valid_format($email)) {
+            $response['message'] = 'Enter a valid email address';
+            echo json_encode($response);
+            return;
+        }
+
+        $this->invoices_model->set_recipient($invoice_id, $company_id, mb_substr($name, 0, 200), mb_substr($email, 0, 255), Session::get('user_id'));
+
+        $response['success'] = true;
+        $response['message'] = 'Recipient saved';
+        echo json_encode($response);
+    }
+
     public function resend_invoiceAction(){
 
         $this->refuse_unless_company_admin();
@@ -5120,34 +5224,6 @@ class ApiController extends Controller {
             $response['message'] = 'This invoice is not linked to a payment account';
             echo json_encode($response);
             return;
-        }
-
-        /* The recipient can be corrected on the way out - a bounced address is the
-           usual reason an invoice needs sending again. */
-        $recipient_email = trim((string) ($this->post['recipient_email'] ?? ''));
-        $recipient_name  = trim((string) ($this->post['recipient_name'] ?? ''));
-
-        if ($recipient_email !== '' && !filter_var($recipient_email, FILTER_VALIDATE_EMAIL)) {
-            $response['message'] = 'That is not a valid email address';
-            echo json_encode($response);
-            return;
-        }
-
-        if (($recipient_email !== '' || $recipient_name !== '') && $invoice['stripe_customer_id'] !== '') {
-
-            if (empty(StripeService::set_customer_contact($account_id, $invoice['stripe_customer_id'], $recipient_name, $recipient_email)['id'])) {
-                $response['message'] = 'The recipient could not be updated: '.StripeService::last_error();
-                echo json_encode($response);
-                return;
-            }
-
-            $this->clients_model->set_billing_contact(
-                $invoice['client_id'],
-                $company_id,
-                ($recipient_name === '' ? $invoice['client_billing_name'] : $recipient_name),
-                ($recipient_email === '' ? $invoice['client_billing_email'] : $recipient_email),
-                Session::get('user_id')
-            );
         }
 
         if (!$this->email_invoice($invoice_id, $company_id, array(), true)) {
@@ -5971,68 +6047,48 @@ class ApiController extends Controller {
 
         $company_id = Session::get('company_id');
         $client_id = (int) ($this->post['client_id'] ?? 0);
-        $date_from = $this->iso_date($this->input('date_from'));
-        $date_to = $this->iso_date($this->input('date_to'));
 
         if (!$this->owns_client($client_id)) {
-            $response['message'] = 'That client could not be found';
+            $response['message'] = 'Choose a client first';
             echo json_encode($response);
             exit;
-        }
-
-        if ($date_from === '' || $date_to === '' || $date_from > $date_to) {
-            $response['message'] = 'Choose a From date on or before the To date';
-            echo json_encode($response);
-            exit;
-        }
-
-        $groups = array();
-        $total_minutes = 0;
-
-        foreach ($this->time_entries_model->unbilled_for_client($company_id, $client_id, $date_from, $date_to) as $entry) {
-
-            $key = $entry['assessment_id'].'-'.$entry['user_id'].'-'.$entry['bill_rate_cents'];
-
-            if (!isset($groups[$key])) {
-                $groups[$key] = array(
-                    'user_name' => html_entity_decode((string) $entry['user_name'], ENT_QUOTES, 'UTF-8'),
-                    'assessment_name' => html_entity_decode((string) ($entry['assessment_name'] ?? ''), ENT_QUOTES, 'UTF-8'),
-                    'rate' => (int) $entry['bill_rate_cents'],
-                    'minutes' => 0,
-                    'first' => $entry['entry_date'],
-                    'last' => $entry['entry_date'],
-                    'ids' => array()
-                );
-            }
-
-            $groups[$key]['ids'][] = (int) $entry['id'];
-            $groups[$key]['minutes'] += (int) $entry['minutes'];
-            $groups[$key]['first'] = min($groups[$key]['first'], $entry['entry_date']);
-            $groups[$key]['last'] = max($groups[$key]['last'], $entry['entry_date']);
-            $total_minutes += (int) $entry['minutes'];
         }
 
         $lines = array();
+        $total_minutes = 0;
         $total_cents = 0;
 
-        foreach ($groups as $group) {
+        foreach ($this->time_entries_model->unbilled_for_client($company_id, $client_id) as $entry) {
 
-            $first = strtotime($group['first']);
-            $last = strtotime($group['last']);
-            $span = ($group['first'] === $group['last'])
-                ? date('j M Y', $first)
-                : date('j M', $first).' – '.date('j M Y', $last);
-            $what = ($group['assessment_name'] === '' ? '' : ' – '.$group['assessment_name']);
-            $quantity = rtrim(rtrim(number_format($group['minutes'] / 60, 3, '.', ''), '0'), '.');
+            $rate = (int) $entry['bill_rate_cents'];
+
+            if ($rate === 0) {
+                $rate = (int) ($entry['client_rate_cents'] ?? $entry['user_rate_cents'] ?? 0);
+            }
+
+            $parts = array(
+                date('j M Y', strtotime($entry['entry_date'])),
+                html_entity_decode((string) $entry['user_name'], ENT_QUOTES, 'UTF-8')
+            );
+            $assessment = html_entity_decode((string) ($entry['assessment_name'] ?? ''), ENT_QUOTES, 'UTF-8');
+
+            if ($assessment !== '') {
+                $parts[] = $assessment;
+            }
+
+            $notes = trim(html_entity_decode((string) $entry['entry_notes'], ENT_QUOTES, 'UTF-8'));
+            $description = implode(' – ', $parts).($notes === '' ? '' : ': '.$notes);
+            $quantity = rtrim(rtrim(number_format(((int) $entry['minutes']) / 60, 3, '.', ''), '0'), '.');
 
             $lines[] = array(
-                'item_description' => $group['user_name'].$what.', '.$span,
+                'item_description' => mb_substr($description, 0, 500),
                 'quantity' => $quantity,
-                'unit_amount' => number_format($group['rate'] / 100, 2, '.', ''),
-                'time_entry_ids' => implode(',', $group['ids'])
+                'unit_amount' => number_format($rate / 100, 2, '.', ''),
+                'time_entry_ids' => (string) ((int) $entry['id'])
             );
 
-            $total_cents += Money::line_amount(Money::to_quantity_milli($quantity), $group['rate']);
+            $total_minutes += (int) $entry['minutes'];
+            $total_cents += Money::line_amount(Money::to_quantity_milli($quantity), $rate);
         }
 
         $company = $this->companies_model->get_company($company_id);
@@ -6215,53 +6271,10 @@ class ApiController extends Controller {
                 return;
             }
 
-            /* An empty discount is no discount; anything else has to parse, because
-               a typo silently read as zero would bill the client the full rate they
-               were told they would not pay. */
-            $discount_raw   = trim((string) ($line['discount_value'] ?? ''));
-            $discount_type  = (string) ($line['discount_type'] ?? 'None');
-            $discount_bp    = 0;
-            $discount_fixed = 0;
-
-            /* Zero in either unit is no discount, so a line left at its default 0
-               is stored as None rather than refused for failing to be a real rate. */
-            if (!in_array($discount_type, array('None', 'Percent', 'Amount'), true) || $discount_raw === '') {
-                $discount_type = 'None';
-            } elseif ((float) str_replace(array(',', ' ', '%', '$'), '', $discount_raw) == 0) {
-                $discount_type = 'None';
-            }
-
-            if ($discount_type === 'Percent') {
-
-                $discount_bp = Money::to_percent_bp($discount_raw);
-
-                if ($discount_bp === null) {
-                    $response['message'] = 'Line '.($index + 1).' has an invalid discount percentage';
-                    $response['line'] = $index;
-                    echo json_encode($response);
-                    return;
-                }
-            }
-
-            if ($discount_type === 'Amount') {
-
-                $discount_fixed = Money::to_cents($discount_raw);
-
-                if ($discount_fixed === null || $discount_fixed < 0) {
-                    $response['message'] = 'Line '.($index + 1).' has an invalid discount amount';
-                    $response['line'] = $index;
-                    echo json_encode($response);
-                    return;
-                }
-            }
-
             $clean[] = array(
                 'item_description'      => $description,
                 'quantity_milli'        => $quantity,
                 'unit_amount_cents'     => $unit_amount,
-                'discount_type'         => $discount_type,
-                'discount_percent_bp'   => $discount_bp,
-                'discount_amount_cents' => $discount_fixed,
                 'service_id'            => 0,
                 'time_entry_ids'        => implode(',', array_filter(array_map('intval', explode(',', (string) ($line['time_entry_ids'] ?? ''))), function ($id) {
                     return $id > 0;
@@ -6442,10 +6455,9 @@ class ApiController extends Controller {
         }
 
         $client = $client[0];
-        $email  = $client['billing_email'] !== '' ? $client['billing_email'] : $client['contact_email'];
 
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $response['message'] = 'Add a valid billing or contact email for this client before sending';
+        if (!filter_var($invoice['send_to_email'], FILTER_VALIDATE_EMAIL)) {
+            $response['message'] = 'Set who this invoice goes to before sending';
             echo json_encode($response);
             return;
         }
@@ -6474,47 +6486,6 @@ class ApiController extends Controller {
                 $response['message'] = 'The client could not be set up for billing: '.StripeService::last_error();
                 echo json_encode($response);
                 return;
-            }
-
-            /**
-             * The recipient can be changed at the moment of sending. The invoice
-             * goes wherever the customer points when it is sent, so this is
-             * pushed before finalisation - afterwards the email has already gone.
-             * It is remembered against the client too, so the next invoice
-             * defaults to the address that was actually used.
-             */
-            $recipient_email = trim((string) ($this->post['recipient_email'] ?? ''));
-            $recipient_name  = trim((string) ($this->post['recipient_name'] ?? ''));
-
-            $current_email = $client['billing_email'] !== '' ? $client['billing_email'] : $client['contact_email'];
-            $current_name  = $client['billing_name'] !== '' ? $client['billing_name'] : $client['company_name'];
-
-            $email_changed = ($recipient_email !== '' && strcasecmp($recipient_email, $current_email) !== 0);
-            $name_changed  = ($recipient_name !== '' && strcmp($recipient_name, $current_name) !== 0);
-
-            if ($email_changed || $name_changed) {
-
-                if ($recipient_email !== '' && !filter_var($recipient_email, FILTER_VALIDATE_EMAIL)) {
-                    $this->invoices_model->fail_finalize($invoice_id, 'Invalid recipient address', true);
-                    $response['message'] = 'That is not a valid email address';
-                    echo json_encode($response);
-                    return;
-                }
-
-                if (empty(StripeService::set_customer_contact($account_id, $customer_id, $recipient_name, $recipient_email)['id'])) {
-                    $this->invoices_model->fail_finalize($invoice_id, 'Recipient could not be updated: '.StripeService::last_error(), true);
-                    $response['message'] = 'The recipient could not be updated: '.StripeService::last_error();
-                    echo json_encode($response);
-                    return;
-                }
-
-                $this->clients_model->set_billing_contact(
-                    $client['id'],
-                    $client['company_id'],
-                    ($recipient_name === '' ? $client['billing_name'] : $recipient_name),
-                    ($recipient_email === '' ? $client['billing_email'] : $recipient_email),
-                    Session::get('user_id')
-                );
             }
 
             $stripe_invoice_id = $invoice['stripe_invoice_id'];
@@ -6569,37 +6540,6 @@ class ApiController extends Controller {
 
             foreach ($items as $item) {
 
-                /**
-                 * A discounted line reaches Stripe as its gross rate plus a coupon,
-                 * not as a reduced rate, so the client's PDF shows the rate agreed
-                 * and the discount taken off it rather than a price nobody quoted.
-                 * Refusing to continue when the coupon fails is deliberate: pushing
-                 * the line without it would bill the full amount.
-                 */
-                $coupon_id = '';
-
-                if ((int) $item['discount_cents'] > 0) {
-
-                    $coupon = StripeService::create_invoice_coupon(
-                        $account_id,
-                        $invoice['currency'],
-                        $item['discount_type'],
-                        $item['discount_percent_bp'],
-                        $item['discount_cents'],
-                        $company_id,
-                        $invoice_id.'-'.$item['id']
-                    );
-
-                    if (empty($coupon['id'])) {
-                        $this->invoices_model->fail_finalize($invoice_id, 'Discount rejected: '.StripeService::last_error(), true);
-                        $response['message'] = 'A line discount was rejected: '.StripeService::last_error();
-                        echo json_encode($response);
-                        return;
-                    }
-
-                    $coupon_id = $coupon['id'];
-                }
-
                 $line = StripeService::add_invoice_line(
                     $account_id,
                     $stripe_invoice_id,
@@ -6609,7 +6549,6 @@ class ApiController extends Controller {
                     $item['quantity_milli'],
                     $item['unit_amount_cents'],
                     $item['amount_cents'],
-                    $coupon_id,
                     $company_id,
                     $invoice_id,
                     $item['id']
@@ -6954,13 +6893,6 @@ class ApiController extends Controller {
         echo json_encode($this->invoices_model->portal_invoices($client_id, Session::get('company_id')));
     }
 
-    /**
-     * The hosted payment page, minted per click rather than carried in the list.
-     * It is a capability URL - possession is authorisation - and Stripe has already
-     * emailed this same link to this same client, so handing it to them after an
-     * entitlement check widens nothing. Keeping it out of the list payload keeps
-     * the blast radius at one invoice rather than all of them.
-     */
     public function portal_invoice_urlAction(){
 
         $this->refuse_preview_unless_company_admin();
@@ -6978,21 +6910,7 @@ class ApiController extends Controller {
             exit;
         }
 
-        /**
-         * Re-read from Stripe so a voided invoice cannot still be paid from a stale
-         * local copy. The stored URL is the fallback when Stripe cannot be reached.
-         */
-        $current = StripeService::retrieve_invoice($invoice['stripe_account_id'], $invoice['stripe_invoice_id']);
-
-        $url = $link_type === 'pdf'
-            ? (string) ($current['invoice_pdf'] ?? $invoice['invoice_pdf_url'])
-            : (string) ($current['hosted_invoice_url'] ?? $invoice['hosted_invoice_url']);
-
-        if ($url === '') {
-            $response['message'] = 'That invoice could not be opened';
-            echo json_encode($response);
-            exit;
-        }
+        $url = '/pay/'.($link_type === 'pdf' ? 'pdf' : 'invoice').'/token/'.$invoice['pay_token'];
 
         $response['success'] = true;
         $response['message'] = 'ok';
@@ -7028,7 +6946,7 @@ class ApiController extends Controller {
     {
         $rows = $this->user_model->get_company_user((int) $user_id, Session::get('company_id'));
 
-        if (!is_array($rows) || count($rows) !== 1 || (int) $rows[0]['global_admin'] === 1) {
+        if (!is_array($rows) || count($rows) !== 1 || ((int) $rows[0]['global_admin'] === 1 && (int) $rows[0]['user_id'] !== (int) Session::get('user_id'))) {
             echo json_encode(array(
                 'success' => false,
                 'message' => 'That user could not be found'

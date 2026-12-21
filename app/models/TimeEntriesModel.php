@@ -211,14 +211,12 @@ class TimeEntriesModel extends Model {
         return (int) ($rows[0]['total'] ?? 0);
     }
 
-    /** Every unbilled entry for a client in a date range, with who did it and on what. */
-    public function unbilled_for_client($company_id, $client_id, $date_from, $date_to)
+    /** Every unbilled entry for a client, with who did it, on what, and the rates that apply today. */
+    public function unbilled_for_client($company_id, $client_id)
     {
         $where = array(
             'company_id' => $company_id,
-            'client_id' => $client_id,
-            'date_from' => $date_from,
-            'date_to' => $date_to
+            'client_id' => $client_id
         );
         $sql = "SELECT
                     t.id,
@@ -227,26 +225,28 @@ class TimeEntriesModel extends Model {
                     t.entry_date,
                     t.minutes,
                     t.bill_rate_cents,
+                    t.entry_notes,
                     TRIM(CONCAT(IFNULL(u.first_name, ''), ' ', IFNULL(u.last_name, ''))) AS user_name,
+                    u.bill_rate_cents AS user_rate_cents,
+                    c.client_bill_rate_cents AS client_rate_cents,
                     a.assessment_name
                 FROM
                     time_entries t
                     LEFT JOIN user_accounts u ON u.user_id = t.user_id
+                    LEFT JOIN companies c ON c.id = t.client_id
                     LEFT JOIN assessments a ON a.id = t.assessment_id and a.deleted = 0
                 WHERE
                     t.company_id = :company_id
                     and
                     t.client_id = :client_id
                     and
-                    t.entry_date BETWEEN :date_from AND :date_to
-                    and
                     t.invoice_id IS NULL
                     and
                     t.deleted = 0
                 ORDER BY
-                    a.assessment_name,
+                    t.entry_date,
                     user_name,
-                    t.entry_date";
+                    a.assessment_name";
         return parent::select($sql, $where);
     }
 

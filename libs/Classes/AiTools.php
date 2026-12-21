@@ -48,7 +48,6 @@ class AiTools {
         'stripe_subscription_id',
         'platform_customer_id',
         'stripe_line_id',
-        'stripe_coupon_id',
         'hosted_invoice_url',
         'invoice_pdf'
     );
@@ -214,9 +213,7 @@ class AiTools {
                 'properties' => array(
                     'item_description' => $text('What the line is for'),
                     'quantity' => $text('Quantity, e.g. "1" or "2.5"'),
-                    'unit_amount' => $text('Price per unit, e.g. "450.00"'),
-                    'discount_type' => $choice(array('None', 'Percent', 'Amount'), 'Discount kind'),
-                    'discount_value' => $text('Discount percent or amount; "0" for none')
+                    'unit_amount' => $text('Price per unit, e.g. "450.00"')
                 ),
                 'required' => array(
                     'item_description',
@@ -482,16 +479,12 @@ class AiTools {
                 'lines' => $invoice_lines
             ), array()),
             'send_invoice' => $tool('admin', true, 'Finalise a draft invoice and email it to the client for payment.', array(
-                'invoice_id' => $id('Invoice id'),
-                'recipient_name' => $text('Recipient name; omit for the client billing contact'),
-                'recipient_email' => $text('Recipient email; omit for the client billing contact')
+                'invoice_id' => $id('Invoice id')
             ), array(
                 'invoice_id'
             )),
             'resend_invoice' => $tool('admin', true, 'Email an open invoice to the client again.', array(
-                'invoice_id' => $id('Invoice id'),
-                'recipient_name' => $text('Recipient name; omit for the client billing contact'),
-                'recipient_email' => $text('Recipient email; omit for the client billing contact')
+                'invoice_id' => $id('Invoice id')
             ), array(
                 'invoice_id'
             )),
@@ -1473,11 +1466,7 @@ class AiTools {
                 $current_lines[] = array(
                     'item_description' => self::plain($item['item_description']),
                     'quantity' => Money::format_quantity($item['quantity_milli']),
-                    'unit_amount' => number_format($item['unit_amount_cents'] / 100, 2, '.', ''),
-                    'discount_type' => $item['discount_type'],
-                    'discount_value' => $item['discount_type'] === 'Percent'
-                        ? Money::format_percent($item['discount_percent_bp'])
-                        : ($item['discount_type'] === 'Amount' ? number_format($item['discount_cents'] / 100, 2, '.', '') : '0')
+                    'unit_amount' => number_format($item['unit_amount_cents'] / 100, 2, '.', '')
                 );
             }
         }
@@ -1488,9 +1477,7 @@ class AiTools {
             $lines[$index] = array(
                 'item_description' => (string) ($line['item_description'] ?? ''),
                 'quantity' => (string) ($line['quantity'] ?? '1'),
-                'unit_amount' => (string) ($line['unit_amount'] ?? ''),
-                'discount_type' => (string) ($line['discount_type'] ?? 'None'),
-                'discount_value' => (string) ($line['discount_value'] ?? '0')
+                'unit_amount' => (string) ($line['unit_amount'] ?? '')
             );
         }
 
@@ -1565,9 +1552,7 @@ class AiTools {
         );
 
         if ($recipient) {
-            $params['recipient_name'] = (string) ($input['recipient_name'] ?? '');
-            $params['recipient_email'] = (string) ($input['recipient_email'] ?? '');
-            $fields['To'] = $params['recipient_email'] !== '' ? $params['recipient_email'] : 'Client billing contact';
+            $fields['To'] = (string) ($invoice['send_to_email'] ?? '');
         }
 
         return self::proposal($verb.' '.$label, $endpoint, $params, $fields);

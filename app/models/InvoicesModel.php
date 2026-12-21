@@ -139,6 +139,8 @@ class InvoicesModel extends Model {
                     c.contact_phone AS client_contact_phone,
                     c.billing_name AS client_billing_name,
                     c.billing_email AS client_billing_email,
+                    COALESCE(NULLIF(i.recipient_name, ''), NULLIF(c.billing_name, ''), NULLIF(c.contact_name, ''), c.company_name) AS send_to_name,
+                    COALESCE(NULLIF(i.recipient_email, ''), NULLIF(c.billing_email, ''), c.contact_email) AS send_to_email,
                     c.address_1 AS client_address_1,
                     c.address_2 AS client_address_2,
                     c.city AS client_city,
@@ -166,6 +168,52 @@ class InvoicesModel extends Model {
         return parent::select($sql, $where);
     }
 
+    public function by_pay_token($pay_token)
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', (string) $pay_token)) {
+            return null;
+        }
+
+        $where = array(
+            'pay_token' => $pay_token
+        );
+        $sql = "SELECT
+                    id,
+                    company_id
+                FROM
+                    invoices
+                WHERE
+                    pay_token = :pay_token
+                    and
+                    deleted = 0
+                    and
+                    invoice_status NOT IN ('Draft', 'Finalizing')";
+        $rows = parent::select($sql, $where);
+
+        if (!is_array($rows) || count($rows) !== 1) {
+            return null;
+        }
+
+        $invoice = $this->get_invoice($rows[0]['id'], $rows[0]['company_id']);
+
+        return (is_array($invoice) && count($invoice) === 1) ? $invoice[0] : null;
+    }
+
+    public function set_recipient($invoice_id, $company_id, $recipient_name, $recipient_email, $updated_by)
+    {
+        $where = array(
+            'id'         => $invoice_id,
+            'company_id' => $company_id
+        );
+        $data = array(
+            'recipient_name'  => $recipient_name,
+            'recipient_email' => $recipient_email,
+            'updated_by'      => $updated_by,
+            'date_updated'    => date('Y-m-d H:i:s')
+        );
+        return parent::update('invoices', $data, 'id = :id and company_id = :company_id', $where);
+    }
+
     public function get_invoice_items($invoice_id)
     {
         $where = array(
@@ -180,9 +228,6 @@ class InvoicesModel extends Model {
                     item_description,
                     quantity_milli,
                     unit_amount_cents,
-                    discount_type,
-                    discount_percent_bp,
-                    discount_cents,
                     amount_cents,
                     sort_order
                 FROM
@@ -225,6 +270,7 @@ class InvoicesModel extends Model {
             'client_id'          => $client_id,
             'subscription_id'    => $subscription_id,
             'invoice_number'     => $this->next_invoice_number($company_id),
+            'pay_token'          => bin2hex(random_bytes(32)),
             'invoice_origin'     => 'Subscription',
             'invoice_status'     => 'Open',
             'currency'           => $currency,
@@ -296,6 +342,7 @@ class InvoicesModel extends Model {
         $data = array(
             'company_id'     => $company_id,
             'invoice_number' => $this->next_invoice_number($company_id),
+            'pay_token'      => bin2hex(random_bytes(32)),
             'client_id'      => $client_id,
             'currency'       => $currency,
             'invoice_footer' => $invoice_footer,
@@ -360,26 +407,19 @@ class InvoicesModel extends Model {
 
             $insert = $this->db->prepare(
                 "INSERT INTO invoice_items
-                    (invoice_id, service_id, time_entry_ids, line_source, item_description, quantity_milli, unit_amount_cents, discount_type, discount_percent_bp, discount_cents, amount_cents, sort_order, updated_by, date_created, date_updated)
+                    (invoice_id, service_id, time_entry_ids, line_source, item_description, quantity_milli, unit_amount_cents, amount_cents, sort_order, updated_by, date_created, date_updated)
                  VALUES
-                    (:invoice_id, :service_id, :time_entry_ids, :line_source, :item_description, :quantity_milli, :unit_amount_cents, :discount_type, :discount_percent_bp, :discount_cents, :amount_cents, :sort_order, :updated_by, :date_created, :date_updated)"
+                    (:invoice_id, :service_id, :time_entry_ids, :line_source, :item_description, :quantity_milli, :unit_amount_cents, :amount_cents, :sort_order, :updated_by, :date_created, :date_updated)"
             );
 
             $subtotal = 0;
-            $discount = 0;
             $sort     = 0;
 
             foreach ($lines as $line) {
 
-                /* amount_cents is the net the client pays for the line. The gross
-                   and the discount are kept beside it so the invoice can show what
-                   was taken off rather than only the figure that survived. */
-                $gross         = Money::line_amount($line['quantity_milli'], $line['unit_amount_cents']);
-                $line_type     = $line['discount_type'] ?? 'None';
-                $line_discount = Money::discount_cents($gross, $line_type, $line['discount_percent_bp'] ?? 0, $line['discount_amount_cents'] ?? 0);
+                $amount = Money::line_amount($line['quantity_milli'], $line['unit_amount_cents']);
 
-                $subtotal += $gross;
-                $discount += $line_discount;
+                $subtotal += $amount;
 
                 $insert->execute(array(
                     'invoice_id'          => $invoice_id,
@@ -389,10 +429,7 @@ class InvoicesModel extends Model {
                     'item_description'    => $line['item_description'],
                     'quantity_milli'      => $line['quantity_milli'],
                     'unit_amount_cents'   => $line['unit_amount_cents'],
-                    'discount_type'       => $line_type,
-                    'discount_percent_bp' => (int) ($line['discount_percent_bp'] ?? 0),
-                    'discount_cents'      => $line_discount,
-                    'amount_cents'        => $gross - $line_discount,
+                    'amount_cents'        => $amount,
                     'sort_order'          => $sort,
                     'updated_by'          => $updated_by,
                     'date_created'        => $now,
@@ -402,21 +439,18 @@ class InvoicesModel extends Model {
                 $sort++;
             }
 
-            /* The invoice's discount is the sum of what the lines gave away, not a
-               figure of its own, so the two can never disagree. */
             $total = $this->db->prepare(
                 "UPDATE invoices
                     SET subtotal_cents = :subtotal, total_cents = :total, amount_due_cents = :due,
-                        discount_cents = :discount_cents,
+                        discount_cents = 0,
                         updated_by = :updated_by, date_updated = :date_updated
                     WHERE id = :invoice_id"
             );
 
             $total->execute(array(
                 'subtotal'       => $subtotal,
-                'total'          => $subtotal - $discount,
-                'due'            => $subtotal - $discount,
-                'discount_cents' => $discount,
+                'total'          => $subtotal,
+                'due'            => $subtotal,
                 'updated_by'     => $updated_by,
                 'date_updated'   => $now,
                 'invoice_id'     => $invoice_id

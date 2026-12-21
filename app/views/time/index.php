@@ -4,7 +4,9 @@
             <h1 class="headline__title">Time</h1>
         </div>
         <div class="headline__actions">
-            <button type="button" class="btn btn--primary btn--add" id="row_add_open" aria-label="Add row" title="Add row"><i class="fa-regular fa-plus"></i></button>
+            <div class="timesheet__pick">
+                <select id="row_pick" class="form-control" data-live-search="true" data-size="10" title="Add Client or Assessment" aria-label="Add client or assessment"></select>
+            </div>
         </div>
     </header>
 
@@ -25,39 +27,10 @@
                 </tfoot>
             </table>
             <p class="tiles__empty" id="timesheet_loading"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading time&hellip;</p>
-            <div class="timesheet__empty" id="timesheet_empty" hidden>
-                <span class="timesheet__empty-icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
-                <p class="timesheet__empty-title">No Time Logged</p>
-                <p class="timesheet__empty-text" id="timesheet_empty_text"></p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" data-bs-backdrop="static" id="row_modal" tabindex="-1" aria-labelledby="row_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="row_modal_title">Add Row</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row mb-4">
-                    <div class="col-md-12 form-group">
-                        <label for="row_client">Client</label>
-                        <select id="row_client" class="selectpicker" data-style="form-control" data-width="100%" data-live-search="true" data-size="8" data-container="body" title="Choose a client"></select>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-12 form-group">
-                        <label for="row_assessment">Assessment</label>
-                        <select id="row_assessment" class="form-control" data-live-search="true" data-size="8" disabled></select>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="row_add" class="btn btn--primary">Add Row</button>
+            <div class="emptyset" id="timesheet_empty" hidden>
+                <span class="emptyset__icon"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
+                <p class="emptyset__title">No Time Logged</p>
+                <p class="emptyset__text" id="timesheet_empty_text"></p>
             </div>
         </div>
     </div>
@@ -110,7 +83,6 @@ $(document).ready(function () {
     var rows = [];
     var week_start = '';
     var notes_target = null;
-    var clients_filled = false;
     var remove_target = null;
 
     function to_minutes(raw) {
@@ -173,6 +145,7 @@ $(document).ready(function () {
             return item !== row;
         });
         render();
+        fill_pick();
     }
 
     function cell(row, date) {
@@ -290,8 +263,8 @@ $(document).ready(function () {
                 }
             }
 
-            fill_clients();
             render();
+            fill_pick();
             week_picker.setDate(week_start, false);
             $('#week_prev, #week_next').prop('disabled', false);
         });
@@ -434,110 +407,55 @@ $(document).ready(function () {
         });
     });
 
-    function fill_clients() {
+    function fill_pick() {
 
-        if (clients_filled) {
-            return;
-        }
-
-        clients_filled = true;
-
-        var html = '';
+        var html = '<option value="" data-hidden="true"></option>';
 
         for (var i = 0; i < sheet.clients.length; i++) {
-            html += '<option value="' + sheet.clients[i].id + '">' + esc(sheet.clients[i].name) + '</option>';
-        }
 
-        $('#row_client').html(html).selectpicker('refresh');
-    }
+            var client = sheet.clients[i];
 
-    function client_full(client_id) {
-        if (find_row(client_id + '-0') === null) {
-            return false;
-        }
-        for (var i = 0; i < sheet.assessments.length; i++) {
-            if (sheet.assessments[i].client_id === client_id && find_row(client_id + '-' + sheet.assessments[i].id) === null) {
-                return false;
+            html += '<optgroup label="' + esc(client.name) + '">'
+                + '<option value="' + client.id + '-0" data-tokens="' + esc(client.name) + '"' + (find_row(client.id + '-0') !== null ? ' disabled' : '') + '>General</option>';
+
+            for (var j = 0; j < sheet.assessments.length; j++) {
+                if (sheet.assessments[j].client_id === client.id) {
+                    var key = client.id + '-' + sheet.assessments[j].id;
+                    html += '<option value="' + key + '" data-tokens="' + esc(client.name) + '"' + (find_row(key) !== null ? ' disabled' : '') + '>' + esc(sheet.assessments[j].name) + '</option>';
+                }
             }
-        }
-        return true;
-    }
 
-    function fill_assessments() {
-
-        var client_id = parseInt($('#row_client').val(), 10) || 0;
-        var html = '<option value="0"' + (find_row(client_id + '-0') !== null ? ' disabled' : '') + '>None</option>';
-
-        for (var i = 0; i < sheet.assessments.length; i++) {
-            if (sheet.assessments[i].client_id === client_id) {
-                html += '<option value="' + sheet.assessments[i].id + '"' + (find_row(client_id + '-' + sheet.assessments[i].id) !== null ? ' disabled' : '') + '>' + esc(sheet.assessments[i].name) + '</option>';
-            }
+            html += '</optgroup>';
         }
 
-        $('#row_assessment').html(html).prop('disabled', client_id === 0);
-        $('#row_assessment').val($('#row_assessment option').not('[disabled]').first().val());
+        $('#row_pick').html(html);
     }
 
-    function mark_full_clients() {
-        $('#row_client option').each(function () {
-            $(this).prop('disabled', client_full(parseInt($(this).val(), 10) || 0));
+    $('#row_pick').on('change', function () {
+
+        var value = $(this).val();
+
+        if (!value || find_row(value) !== null) {
+            return;
+        }
+
+        var option = $(this).find('option[value="' + value + '"]');
+        var parts = value.split('-');
+        var assessment_id = parseInt(parts[1], 10) || 0;
+
+        rows.push({
+            client_id: parseInt(parts[0], 10),
+            client_name: option.closest('optgroup').attr('label'),
+            assessment_id: assessment_id,
+            assessment_name: assessment_id > 0 ? option.text() : '',
+            cells: {}
         });
-    }
 
-    $('#row_client').on('changed.bs.select', fill_assessments);
-
-    $('#row_add_open').click(function () {
-
-        if (sheet === null) {
-            return;
-        }
-
-        if (sheet.clients.length === 0) {
-            toastr.error('Add a client before logging time');
-            return;
-        }
-
-        mark_full_clients();
-        $('#row_client').selectpicker('val', '');
-        fill_assessments();
-        $('#row_modal').modal('show');
-    });
-
-    $('#row_add').click(function () {
-
-        var client_id = parseInt($('#row_client').val(), 10) || 0;
-        var assessment_id = parseInt($('#row_assessment').val(), 10) || 0;
-
-        if (client_id === 0) {
-            $('#row_client').closest('.bootstrap-select').find('.form-control').addClass('is-invalid');
-            toastr.error('Choose a client');
-            return;
-        }
-
-        $('#row_client').closest('.bootstrap-select').find('.form-control').removeClass('is-invalid');
-
-        var key = client_id + '-' + assessment_id;
-
-        if (find_row(key) !== null) {
-            toastr.error('That line is already on this week');
-            return;
-        }
-
-        {
-            rows.push({
-                client_id: client_id,
-                client_name: $('#row_client option:selected').text(),
-                assessment_id: assessment_id,
-                assessment_name: assessment_id > 0 ? $('#row_assessment option:selected').text() : '',
-                cells: {}
-            });
-            render();
-        }
-
-        $('#row_modal').modal('hide');
+        render();
+        fill_pick();
 
         setTimeout(function () {
-            $('#timesheet_rows tr[data-row="' + key + '"] .timesheet__cell').not('[readonly]').first().focus();
+            $('#timesheet_rows tr[data-row="' + value + '"] .timesheet__cell').not('[readonly]').first().focus();
         }, 200);
     });
 

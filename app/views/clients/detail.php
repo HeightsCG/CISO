@@ -320,7 +320,6 @@ $(document).ready(function () {
 
     var client_id = <?php echo (int) $this->client['id']; ?>;
     var CONTACTS = <?php echo json_encode($this->contacts, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-    var FREE_DOMAINS = <?php echo json_encode(EmailRules::FREE_DOMAINS, JSON_HEX_TAG); ?>;
     var EMAIL_FORMAT = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
     var editing = '';
     var company_name = <?php echo json_encode(html_entity_decode((string) $this->client['company_name'], ENT_QUOTES, 'UTF-8'), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
@@ -502,9 +501,6 @@ $(document).ready(function () {
         if (email !== '' && !EMAIL_FORMAT.test(email)) {
             $('#contact_edit_email').addClass('is-invalid');
             problem = 'Enter a valid email address.';
-        } else if (email !== '' && FREE_DOMAINS.indexOf(email.split('@').pop().toLowerCase()) !== -1) {
-            $('#contact_edit_email').addClass('is-invalid');
-            problem = 'Use a business email address, not a free provider.';
         } else if (number !== '' && !phone.isValidNumber()) {
             $('#contact_edit_phone').addClass('is-invalid');
             problem = 'Enter a valid phone number.';

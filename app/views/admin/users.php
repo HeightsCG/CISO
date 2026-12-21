@@ -123,12 +123,12 @@
             </div>
             <div class="modal-footer">
                 <span class="me-auto modal-footer__aux">
-                    <button type="button" id="open_impersonate" class="btn btn--secondary"><i class="fa-regular fa-user-secret"></i> Sign In As</button>
-                    <button type="button" id="open_reset" class="btn btn--secondary"><i class="fa-regular fa-key"></i> Reset</button>
-                    <button type="button" class="btn btn--destructive" id="open_delete"><i class="fa-regular fa-trash"></i> Delete</button>
+                    <button type="button" id="open_impersonate" class="btn btn--secondary">Sign In As</button>
+                    <button type="button" id="open_reset" class="btn btn--secondary">Reset</button>
+                    <button type="button" class="btn btn--destructive" id="open_delete">Delete</button>
                 </span>
-                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal"><i class="fa-regular fa-xmark"></i> Cancel</button>
-                <button type="button" id="save" class="btn btn--primary"><i class="fa-regular fa-floppy-disk"></i> Save</button>
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="save" class="btn btn--primary">Save</button>
             </div>
         </div>
     </div>

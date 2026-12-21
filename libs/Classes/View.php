@@ -89,6 +89,11 @@ class View {
         require Main::lib_path().'/Layout/demo.php';
     }
 
+    public function pay_page(): void
+    {
+        require Main::lib_path().'/Layout/pay.php';
+    }
+
     public function compliance_index(): void
     {
         require Main::lib_path().'/Layout/compliance_index.php';

@@ -4962,7 +4962,7 @@ table.data.lines .num .form-control {
    the date that falls out of it. The count is fixed, so the track count is too -
    a four-column grid wrapped the last cell onto a row of its own. */
 .masthead--form {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .masthead--form label {
@@ -4986,6 +4986,16 @@ table.data.ledger tfoot .ledger__foot-total td {
 
 .masthead__cell:last-child {
     border-right: 0;
+}
+
+.masthead__cell--edit {
+    position: relative;
+}
+
+.masthead__edit {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
 }
 
 /* The due date is derived rather than typed, so it sits on a tinted ground and
@@ -5069,8 +5079,6 @@ table.data.ledger tbody tr:hover td:first-child {
 table.data.ledger th.idx      { width: 44px; }
 table.data.ledger th.quantity { width: 96px; }
 table.data.ledger th.unit     { width: 132px; }
-table.data.ledger th.discount { width: 168px; }
-table.data.ledger th.discount-amount { width: 108px; }
 table.data.ledger th.subtotal { width: 132px; }
 table.data.ledger th.amount   { width: 112px; }
 table.data.ledger th.actions  { width: 48px; }
@@ -5088,6 +5096,27 @@ table.data.ledger td.idx {
     text-align: right;
     font-size: var(--fs-meta);
     font-variant-numeric: tabular-nums;
+}
+
+.lines__handle {
+    cursor: grab;
+}
+
+.lines__grip {
+    display: none;
+    color: var(--text-muted);
+}
+
+#line_rows tr:hover .lines__grip {
+    display: inline-block;
+}
+
+#line_rows tr:hover .lines__num {
+    display: none;
+}
+
+#line_rows .lines__ghost {
+    opacity: 0.4;
 }
 
 /* Right-set so the decimal points stack down the column. Centred figures of
@@ -5113,21 +5142,6 @@ table.data.ledger td.num .form-control {
 table.data.ledger th.num,
 table.data.ledger td.lines__row-amount {
     padding-right: var(--space-6);
-}
-
-/* The two discount columns are centred: one holds a control rather than a figure,
-   and the amount beside it reads as that control's answer, so the pair is set
-   apart from the money columns that have to stack on a decimal. */
-table.data.ledger th.discount,
-table.data.ledger th.discount-amount,
-table.data.ledger td[data-cell="discount_amount"] {
-    text-align: center;
-    padding-right: var(--space-3);
-}
-
-table.data.ledger td.num .input-group {
-    max-width: 148px;
-    margin: 0 auto;
 }
 
 /* Quantity and unit amount are set centred. Padding is matched on both sides so
@@ -5287,9 +5301,13 @@ table.data.ledger [data-action="remove_line"]:focus-visible {
     color: var(--text-primary);
 }
 
-/* Direct child only: the tab bar puts its own buttons inside this head, and a
-   bare element selector here was styling them as Add Line controls. */
-.lines__head > button {
+.lines__actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.lines__head > button,
+.lines__actions > button {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -5305,7 +5323,8 @@ table.data.ledger [data-action="remove_line"]:focus-visible {
     cursor: pointer;
 }
 
-.lines__head > button:hover {
+.lines__head > button:hover,
+.lines__actions > button:hover {
     background: var(--surface-sunken);
     border-color: var(--border-strong);
 }
@@ -5465,49 +5484,6 @@ table.data.ledger tfoot .ledger__foot-total .ledger__amount {
 .masthead__segmented {
     display: flex;
     width: 100%;
-}
-
-#schedule_modal .modal-header {
-    align-items: flex-start;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-5) var(--space-4);
-    border-bottom: 0;
-}
-
-#schedule_modal .modal-body {
-    padding: 0 var(--space-5);
-}
-
-#schedule_modal [hidden] {
-    display: none;
-}
-
-#schedule_summary_text {
-    margin: var(--space-2) 0 0;
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border);
-    line-height: 1.55;
-    color: var(--text-primary);
-}
-
-#schedule_modal .modal-footer {
-    justify-content: flex-end;
-    gap: var(--space-2);
-    padding: var(--space-5);
-    border-top: 0;
-}
-
-@media (max-width: 620px) {
-
-    #schedule_modal .modal-dialog {
-        max-width: none;
-        margin: var(--space-4);
-    }
-
-    #schedule_modal .modal-footer {
-        flex-direction: column-reverse;
-        align-items: stretch;
-    }
 }
 
 /* A plan that is coming but not yet in force states when, in place of the
@@ -5791,21 +5767,6 @@ table.data.ledger tfoot .ledger__foot-total .ledger__amount {
     .upsell__art {
         justify-content: flex-start;
     }
-}
-
-.masthead__link {
-    margin-top: var(--space-1);
-    padding: 0;
-    border: 0;
-    background: none;
-    font-family: inherit;
-    font-size: var(--fs-meta);
-    color: var(--accent);
-    cursor: pointer;
-}
-
-.masthead__link:hover {
-    text-decoration: underline;
 }
 
 .field__note {
@@ -12045,6 +12006,10 @@ a.land__nav-cta:hover {
     background-color: var(--surface-inset);
 }
 
+.timesheet__pick {
+    width: 320px;
+}
+
 .timesheet__toolbar {
     justify-content: flex-start;
     gap: var(--space-2);
@@ -12186,12 +12151,13 @@ body.app table.data.timesheet tfoot td {
     display: none;
 }
 
-.timesheet__body {
+.timesheet__body,
+.listpage__body--empty {
     display: flex;
     flex-direction: column;
 }
 
-.timesheet__body > .timesheet__empty {
+.emptyset {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
@@ -12202,11 +12168,11 @@ body.app table.data.timesheet tfoot td {
     text-align: center;
 }
 
-.timesheet__body > .timesheet__empty[hidden] {
+.emptyset[hidden] {
     display: none;
 }
 
-.timesheet__empty-icon {
+.emptyset__icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -12219,14 +12185,14 @@ body.app table.data.timesheet tfoot td {
     border-radius: 50%;
 }
 
-.timesheet__empty-title {
+.emptyset__title {
     margin: 0;
     font-size: var(--fs-body);
     font-weight: var(--fw-semibold);
     color: var(--text-primary);
 }
 
-.timesheet__empty-text {
+.emptyset__text {
     margin: 0;
     font-size: var(--fs-meta);
     color: var(--text-muted);
@@ -12265,4 +12231,59 @@ body.app .shell__topbar .dropdown-menu {
     font-size: 20px;
     letter-spacing: 0.4em;
     text-align: center;
+}
+
+body.paypage {
+    min-height: 100vh;
+    padding: var(--space-6);
+}
+
+.paypage__page {
+    margin: 0 auto;
+}
+
+.paypage__footer {
+    margin: var(--space-4) 0 0;
+    color: var(--text-secondary);
+}
+
+.paypage__brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding-bottom: var(--space-5);
+    margin-bottom: var(--space-6);
+    border-bottom: 3px solid var(--brand);
+}
+
+.paypage__logo {
+    display: block;
+    max-height: 56px;
+    max-width: 280px;
+    object-fit: contain;
+}
+
+.paypage__firm {
+    font-size: 22px;
+    font-weight: var(--fw-semibold);
+    color: var(--brand);
+}
+
+.paypage__contact {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: var(--fs-meta);
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.paypage__contact strong {
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+}
+
+.paypage .ledger__foot-total .ledger__amount {
+    color: var(--brand);
 }

@@ -153,11 +153,11 @@
             </div>
             <div class="modal-footer">
                 <span class="me-auto modal-footer__aux">
-                    <button type="button" id="open_reset" class="btn btn--secondary"><i class="fa-regular fa-key"></i> Reset</button>
-                    <button type="button" class="btn btn--destructive" id="open_delete"><i class="fa-regular fa-trash"></i> Delete</button>
+                    <button type="button" id="open_reset" class="btn btn--secondary">Reset</button>
+                    <button type="button" class="btn btn--destructive" id="open_delete">Delete</button>
                 </span>
-                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal"><i class="fa-regular fa-xmark"></i> Cancel</button>
-                <button type="button" id="save" class="btn btn--primary"><i class="fa-regular fa-floppy-disk"></i> Save</button>
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="save" class="btn btn--primary">Save</button>
             </div>
         </div>
     </div>
@@ -287,7 +287,7 @@ $(document).ready(function () {
 
         var data = table.row(this).data();
 
-        if (!data || parseInt(data[13], 10) === 1) {
+        if (!data || (parseInt(data[13], 10) === 1 && parseInt(data[0], 10) !== current_user_id)) {
             return;
         }
 

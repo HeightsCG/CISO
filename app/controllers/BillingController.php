@@ -145,7 +145,6 @@ class BillingController extends Controller {
         }
 
         $this->view->invoice = null;
-        $this->view->client = null;
         $this->view->client_id = 0;
         $this->view->items = array();
         $this->view->invoice_in_modal = true;
@@ -208,7 +207,7 @@ class BillingController extends Controller {
 
         $invoice = $this->invoices_model->get_invoice(Main::get_param('id'), Session::get('company_id'));
 
-        if (!is_array($invoice) || count($invoice) !== 1 || in_array($invoice[0]['invoice_status'], array('Draft', 'Finalizing'), true)) {
+        if (!is_array($invoice) || count($invoice) !== 1 || $invoice[0]['invoice_status'] === 'Finalizing') {
             Errors::page_not_found();
             return;
         }

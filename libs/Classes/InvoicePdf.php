@@ -57,8 +57,7 @@ class InvoicePdf {
             .'.due .k{font-size:7.5pt;font-weight:bold;letter-spacing:1.2pt;text-transform:uppercase;opacity:0.85}'
             .'.due .amount{font-weight:bold;font-size:22pt;line-height:1.1;margin-top:3pt}'
             .'.due .date{font-weight:bold;font-size:13pt;margin-top:3pt}'
-            .'.due a.pay{display:inline-block;background:#ffffff;color:'.$brand.';font-weight:bold;font-size:10pt;padding:8pt 18pt;text-decoration:none}'
-            .'.lines th{font-size:7.5pt;font-weight:bold;letter-spacing:1.2pt;text-transform:uppercase;color:#7a8794;text-align:left;padding:0 6pt 6pt 6pt;border-bottom:1pt solid #1d2733}'
+                        .'.lines th{font-size:7.5pt;font-weight:bold;letter-spacing:1.2pt;text-transform:uppercase;color:#7a8794;text-align:left;padding:0 6pt 6pt 6pt;border-bottom:1pt solid #1d2733}'
             .'.lines td{padding:7pt 6pt;border-bottom:0.5pt solid #d6dce3}'
             .'.lines .n{text-align:right;white-space:nowrap}'
             .'.lines .idx{color:#7a8794;width:16pt}'
@@ -99,45 +98,27 @@ class InvoicePdf {
                 $e(self::plain($invoice['client_address_2'] ?? '')),
                 $e(self::place($invoice['client_city'] ?? '', $invoice['client_state'] ?? '', $invoice['client_postal_code'] ?? '')),
                 $e(self::plain($invoice['client_country'] ?? '')),
-                $e(self::plain($invoice['client_billing_email'] !== '' ? $invoice['client_billing_email'] : $invoice['client_contact_email']))
+                $e(self::plain($invoice['send_to_email']))
             )).'</div></td>'
             .'<td><div class="label">Details</div><table class="facts">'.self::facts($invoice, $e).'</table></td>'
             .'</tr></table>';
 
         $html .= self::due_band($invoice, $money, $currency, $e);
 
-        $has_discount = false;
-
-        foreach ($items as $item) {
-            if ((int) $item['discount_cents'] > 0) {
-                $has_discount = true;
-            }
-        }
-
         $html .= '<table class="lines"><thead><tr>'
             .'<th class="idx"></th>'
             .'<th>Description</th>'
             .'<th class="n">Qty</th>'
             .'<th class="n">Unit price</th>'
-            .($has_discount ? '<th class="n">Discount</th>' : '')
             .'<th class="n">Amount</th>'
             .'</tr></thead><tbody>';
 
         foreach ($items as $index => $item) {
-            $discount = '';
-
-            if ((int) $item['discount_cents'] > 0) {
-                $discount = $item['discount_type'] === 'Percent'
-                    ? Money::format_percent($item['discount_percent_bp']).'%'
-                    : $money($item['discount_cents']);
-            }
-
             $html .= '<tr>'
                 .'<td class="idx">'.($index + 1).'</td>'
                 .'<td class="desc">'.$e(self::plain($item['item_description'])).'</td>'
                 .'<td class="n">'.$e(Money::format_quantity($item['quantity_milli'])).'</td>'
                 .'<td class="n">'.$e($money($item['unit_amount_cents'])).'</td>'
-                .($has_discount ? '<td class="n">'.$e($discount).'</td>' : '')
                 .'<td class="n">'.$e($money($item['amount_cents'])).'</td>'
                 .'</tr>';
         }
@@ -163,15 +144,15 @@ class InvoicePdf {
 
         $footer = trim(self::plain($invoice['invoice_footer']));
 
-        if ($footer !== '' || ($status === 'Open' && $invoice['hosted_invoice_url'] !== '')) {
+        if ($footer !== '' || ($status === 'Open' && (string) ($invoice['pay_token'] ?? '') !== '')) {
             $html .= '<div class="notes"><div class="label">Notes</div>';
 
             if ($footer !== '') {
                 $html .= '<p>'.$e($footer).'</p>';
             }
 
-            if ($status === 'Open' && $invoice['hosted_invoice_url'] !== '') {
-                $html .= '<p class="muted">Pay securely online by card or bank transfer at <a href="'.$e($invoice['hosted_invoice_url']).'" style="color:'.$brand.'">the payment page</a>. Please quote '.$e($number).' with any payment or question.</p>';
+            if ($status === 'Open' && (string) ($invoice['pay_token'] ?? '') !== '') {
+                $html .= '<p class="muted">Pay securely online by card or bank transfer at <a href="'.$e(Main::canonical_base().'/pay/invoice/token/'.$invoice['pay_token']).'" style="color:'.$brand.'">the payment page</a>. Please quote '.$e($number).' with any payment or question.</p>';
             }
 
             $html .= '</div>';
@@ -247,6 +228,7 @@ class InvoicePdf {
     private static function stamp(string $status): string
     {
         $stamps = array(
+            'Draft'         => '#6B7280',
             'Paid'          => '#15803D',
             'Void'          => '#6B7280',
             'Uncollectible' => '#B91C1C'
@@ -298,14 +280,9 @@ class InvoicePdf {
                 .'</tr></table>';
         }
 
-        $pay = ($status === 'Open' && $invoice['hosted_invoice_url'] !== '')
-            ? '<td style="text-align:right"><a class="pay" href="'.$e($invoice['hosted_invoice_url']).'">Pay online</a></td>'
-            : '';
-
         return '<table class="due"><tr>'
             .'<td><div class="k">Amount due</div><div class="amount">'.$e($money($invoice['amount_due_cents'])).' '.$e($currency).'</div></td>'
             .($invoice['due_date'] === null ? '' : '<td><div class="k">Due by</div><div class="date">'.$e(date('F j, Y', strtotime($invoice['due_date']))).'</div></td>')
-            .$pay
             .'</tr></table>';
     }
 
