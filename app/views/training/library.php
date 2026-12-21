@@ -15,6 +15,10 @@
                     <?php } ?>
                     <li><button type="button" class="dropdown-item" id="do_export_selection"><i class="fa-regular fa-file-export"></i> Export Selection</button></li>
                     <li><a class="dropdown-item" href="/training/library_sample"><i class="fa-regular fa-file-arrow-down"></i> Download Blank Sample</a></li>
+                    <?php if ($this->can_load_starter) { ?>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button type="button" class="dropdown-item" id="do_load_starter"><i class="fa-regular fa-box-open-full"></i> Load Starter Content</button></li>
+                    <?php } ?>
                 </ul>
             </div>
         </div>
@@ -345,6 +349,21 @@ $(document).ready(function () {
             return;
         }
         window.location.href = '/training/library_export/ids/' + ids.join('-');
+    });
+
+    $('#do_load_starter').on('click', function () {
+        set_loading('#do_load_starter', true);
+        ApiDataSvc.apiCall('post', 'training_library_load_starter', {}, function (data) {
+            set_loading('#do_load_starter', false);
+            var obj = JSON.parse(data);
+            if (!obj.success) {
+                toastr.error(obj.message);
+                return;
+            }
+            toastr.success(obj.message);
+            loaded_options = false;
+            load();
+        });
     });
 
     $('#do_module_add_open').on('click', function () {

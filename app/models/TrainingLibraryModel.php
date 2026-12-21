@@ -742,6 +742,59 @@ class TrainingLibraryModel extends Model
         return $result;
     }
 
+    const STARTER_FILES = array(
+        'training-core.json',
+        'training-modules-g.json',
+        'training-modules-h.json'
+    );
+
+    /**
+     * Imports the bundled starter modules into the firm. Only keys the firm
+     * does not have yet are added (as Draft, Needs Review), so running it again
+     * changes nothing and never overwrites a module someone has edited.
+     * Returns array('errors' => [...], 'created' => int, 'skipped' => int).
+     */
+    public function load_starter(int $company_id, int $user_id): array
+    {
+        $out = array(
+            'errors' => array(),
+            'created' => 0,
+            'skipped' => 0
+        );
+
+        foreach (self::STARTER_FILES as $file) {
+            list($doc, $error) = TrainingImport::parse((string) file_get_contents(dirname(__DIR__, 2).'/libs/data/'.$file));
+
+            if ($doc === null) {
+                $out['errors'][] = $file.': '.$error;
+                continue;
+            }
+
+            $missing = array();
+            foreach ($doc['modules'] ?? array() as $m) {
+                if (is_array($m) && is_string($m['key'] ?? null) && $this->find_by_key($company_id, $m['key']) === null) {
+                    $m['review_status'] = 'Needs Review';
+                    $missing[] = $m;
+                } else {
+                    $out['skipped']++;
+                }
+            }
+
+            if (count($missing) === 0) {
+                continue;
+            }
+
+            $doc['modules'] = $missing;
+            $result = $this->import_document($company_id, $user_id, $doc, 'Starter Content: '.$file);
+            foreach ($result['errors'] as $message) {
+                $out['errors'][] = $file.': '.$message;
+            }
+            $out['created'] += $result['created'];
+        }
+
+        return $out;
+    }
+
     public function template_by_key(int $company_id, string $key)
     {
         $where = array(

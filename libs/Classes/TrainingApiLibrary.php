@@ -286,6 +286,30 @@ trait TrainingApiLibrary
         ));
     }
 
+    /** Firm admins: adds the bundled starter modules the firm does not have yet, as Draft and Needs Review. */
+    public function training_library_load_starterAction()
+    {
+        if (!TrainingAccess::api_allows('library.publish')) {
+            return;
+        }
+
+        $result = $this->library_model()->load_starter(TrainingAccess::firm_id(), TrainingAccess::user_id());
+
+        if (count($result['errors']) > 0) {
+            echo json_encode(array(
+                'success' => false,
+                'message' => 'The starter content could not be loaded.',
+                'errors' => $result['errors']
+            ));
+            return;
+        }
+
+        $this->t_ok($result['created'] > 0 ? 'Added '.$result['created'].' starter modules as drafts' : 'The starter content is already in the library', array(
+            'created' => $result['created'],
+            'skipped' => $result['skipped']
+        ));
+    }
+
     /** Step 1: reads an uploaded .json file or pasted JSON, validates it and returns a preview. Writes nothing. */
     public function training_import_previewAction()
     {

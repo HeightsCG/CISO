@@ -27,6 +27,7 @@ trait TrainingPagesLibrary
         $this->view->title = 'Content Library';
         $this->view->program_types = $this->training_model->program_types(TrainingAccess::firm_id());
         $this->view->can_edit = TrainingAccess::can('library.edit');
+        $this->view->can_load_starter = TrainingAccess::can('library.publish');
         $this->view->render();
     }
 

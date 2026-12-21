@@ -49,6 +49,26 @@ if (!class_exists('TrainingLibraryTestKit')) {
             return 'zz-libtest-'.substr(bin2hex(random_bytes(4)), 0, 8);
         }
 
+        /** A separate firm for import checks, created once and kept (additive only). */
+        public static function import_firm_id(): int
+        {
+            $db = new Database();
+            $q = $db->prepare("SELECT id FROM companies WHERE company_name = 'Example Import Firm' and parent_company_id = 0 and deleted = 0");
+            $q->execute();
+            $id = (int) $q->fetchColumn();
+            if ($id > 0) {
+                return $id;
+            }
+            $now = TrainingModel::now();
+            $q = $db->prepare("INSERT INTO companies (parent_company_id, company_name, timezone, stripe_requirements, logo_path, email_domain, created_by, updated_by, date_created, date_updated, deleted)
+                               VALUES (0, 'Example Import Firm', 'America/New_York', '', '', 'example.com', 0, 0, :a, :b, 0)");
+            $q->execute(array(
+                'a' => $now,
+                'b' => $now
+            ));
+            return (int) $db->lastInsertId();
+        }
+
         public static function count(string $sql, array $params): int
         {
             $db = new Database();
@@ -320,6 +340,37 @@ return array(
         }
         Assert::same($rows_before, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_modules WHERE company_id = :c', array('c' => $firm)), 'no duplicates');
         Assert::same($versions_before, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_module_versions WHERE company_id = :c', array('c' => $firm)), 'no new versions');
+    },
+    'starter content arrives in a fresh firm as Draft and Needs Review, once' => function () {
+        if (!TrainingTestKit::db_ready('library starter content')) {
+            return;
+        }
+        $firm = TrainingLibraryTestKit::import_firm_id();
+        Assert::true($firm !== TrainingTestKit::firm_id(), 'separate firm');
+        $model = new TrainingLibraryModel();
+        $first = $model->load_starter($firm, 0);
+        Assert::same(array(), $first['errors'], 'loads');
+        Assert::same(37, $first['created'] + $first['skipped'], 'every module handled');
+
+        foreach (TrainingLibraryTestKit::CONTENT_FILES as $file) {
+            foreach (TrainingLibraryTestKit::doc($file)['modules'] as $m) {
+                $row = $model->find_by_key($firm, $m['key']);
+                Assert::true($row !== null && $row['client_program_id'] === null, 'library row '.$m['key']);
+                Assert::true(json_decode($row['draft_content'], true) === $m, 'draft matches file '.$m['key']);
+                Assert::same('Draft', $row['module_status'], 'unpublished '.$m['key']);
+                Assert::same(null, $row['published_version_id'], 'no version '.$m['key']);
+                Assert::same('Needs Review', $row['review_status'], 'needs review '.$m['key']);
+            }
+        }
+        Assert::same(37, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_modules WHERE company_id = :c', array('c' => $firm)), '37 rows');
+
+        $history = TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_history WHERE company_id = :c', array('c' => $firm));
+        $again = $model->load_starter($firm, 0);
+        Assert::same(0, $again['created'], 'nothing new');
+        Assert::same(37, $again['skipped'], 'all skipped');
+        Assert::same(37, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_modules WHERE company_id = :c', array('c' => $firm)), 'no duplicates');
+        Assert::same($history, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_history WHERE company_id = :c', array('c' => $firm)), 'no history on re-run');
+        Assert::same(array(), array_intersect(array_column($model->list_modules(TrainingTestKit::firm_id()), 'id'), array_column($model->list_modules($firm), 'id')), 'firms do not share rows');
     },
     'import preview writes nothing' => function () {
         if (!TrainingTestKit::db_ready('library import preview')) {
@@ -598,6 +649,8 @@ return array(
             ."out['staff_publish'] = s.api('training_module_publish', {'module_id': mid})\n"
             ."out['staff_list'] = s.api('training_library_list', {}).get('success')\n"
             ."out['staff_page'] = s.get('/training/module/id/%d' % mid)[0]\n"
+            ."out['staff_starter'] = bool(s.api('training_library_load_starter', {}).get('success'))\n"
+            ."out['admin_starter'] = Client('training-admin').api('training_library_load_starter', {})\n"
             ."l = Client('training-learner')\n"
             ."r = l.api('training_library_list', {})\n"
             ."out['learner_list'] = bool(r.get('success'))\n"
@@ -617,6 +670,9 @@ return array(
         Assert::same('You do not have access to this.', $result['staff_publish']['message'], 'refusal message');
         Assert::same(true, $result['staff_list'], 'staff can list');
         Assert::same(200, $result['staff_page'], 'staff can open module');
+        Assert::same(false, $result['staff_starter'], 'staff cannot load starter content');
+        Assert::same(true, $result['admin_starter']['success'], 'admin loads starter content');
+        Assert::same(0, $result['admin_starter']['created'], 'starter already present, nothing added');
         Assert::same(false, $result['learner_list'], 'learner list refused');
         Assert::same(false, $result['learner_publish'], 'learner publish refused');
         Assert::same(false, $result['learner_import'], 'learner import refused');
