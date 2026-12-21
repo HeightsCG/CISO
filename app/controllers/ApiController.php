@@ -987,6 +987,64 @@ class ApiController extends Controller {
         exit;
     }
 
+    private function portal_assessment_access(int $assessment_id, bool $read = false)
+    {
+        $client_id = $this->portal_client_id($read);
+
+        if ($client_id === 0 || $assessment_id <= 0) {
+            return null;
+        }
+
+        $assessment = $this->assessments_model->client_assessment($assessment_id, $client_id, Session::get('company_id'));
+
+        return (is_array($assessment) && count($assessment) === 1) ? $assessment[0] : null;
+    }
+
+    private function portal_allows(int $assessment_id, array $flags, bool $read = false): bool
+    {
+        $assessment = $this->portal_assessment_access($assessment_id, $read);
+
+        if ($assessment === null) {
+            return false;
+        }
+
+        foreach ($flags as $flag) {
+            if ((int) ($assessment[$flag] ?? 0) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function portal_vault_allows(array $flags, bool $read = false): bool
+    {
+        $client_id = $this->portal_client_id($read);
+
+        if ($client_id === 0) {
+            return false;
+        }
+
+        $access = $this->assessments_model->client_vault_access($client_id, Session::get('company_id'));
+
+        foreach ($flags as $flag) {
+            if ((int) ($access[$flag] ?? 0) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function portal_refuse(string $message): void
+    {
+        echo json_encode(array(
+            'success' => false,
+            'message' => $message
+        ));
+        exit;
+    }
+
     private function portal_client_id(bool $read = false): int
     {
         if (Session::get('user_type') === 'portal') {
@@ -1018,7 +1076,9 @@ class ApiController extends Controller {
             exit;
         }
 
-        $data = $this->assessments_model->client_assessments($client_id, Session::get('company_id'));
+        $data = array_values(array_filter($this->assessments_model->client_assessments($client_id, Session::get('company_id')), function ($row) {
+            return (int) $row['client_can_open'] === 1;
+        }));
         echo json_encode($data);
     }
 
@@ -1026,7 +1086,7 @@ class ApiController extends Controller {
 
         $client_id = $this->portal_client_id(true);
 
-        if ($client_id === 0) {
+        if ($client_id === 0 || !$this->portal_vault_allows(array('client_view_vault', 'client_manage_evidence', 'client_edit_poam'), true)) {
             echo json_encode(array());
             exit;
         }
@@ -1039,7 +1099,7 @@ class ApiController extends Controller {
 
         $client_id = $this->portal_client_id(true);
 
-        if ($client_id === 0) {
+        if ($client_id === 0 || !$this->portal_vault_allows(array('client_view_vault', 'client_manage_evidence', 'client_edit_poam'), true)) {
             echo json_encode(array());
             exit;
         }
@@ -1062,7 +1122,7 @@ class ApiController extends Controller {
 
         $evidence = $this->portal_evidence_row((int) ($this->post['evidence_id'] ?? 0), true);
 
-        if ($evidence === null) {
+        if ($evidence === null || !$this->portal_vault_allows(array('client_open_files'), true)) {
             $response['message'] = 'That evidence could not be found';
             echo json_encode($response);
             exit;
@@ -1113,7 +1173,9 @@ class ApiController extends Controller {
 
     public function portal_item_evidenceAction(){
 
-        if ($this->portal_item_row((int) ($this->post['item_id'] ?? 0), true) === null) {
+        $item = $this->portal_item_row((int) ($this->post['item_id'] ?? 0), true);
+
+        if ($item === null || !$this->portal_allows((int) $item['assessment_id'], array('client_view_controls'), true)) {
             echo json_encode(array());
             exit;
         }
@@ -1137,7 +1199,7 @@ class ApiController extends Controller {
         $item = $this->portal_item_row((int) ($this->post['item_id'] ?? 0));
         $evidence = $this->portal_evidence_row((int) ($this->post['evidence_id'] ?? 0));
 
-        if ($item === null || $evidence === null) {
+        if ($item === null || $evidence === null || !$this->portal_allows((int) $item['assessment_id'], array('client_manage_evidence'))) {
             $response['message'] = 'That evidence could not be attached to this control';
             echo json_encode($response);
             exit;
@@ -1171,7 +1233,7 @@ class ApiController extends Controller {
         $item = $this->portal_item_row((int) ($this->post['item_id'] ?? 0));
         $evidence = $this->portal_evidence_row((int) ($this->post['evidence_id'] ?? 0));
 
-        if ($item === null || $evidence === null) {
+        if ($item === null || $evidence === null || !$this->portal_allows((int) $item['assessment_id'], array('client_manage_evidence'))) {
             $response['message'] = 'That attachment could not be found';
             echo json_encode($response);
             exit;
@@ -1204,7 +1266,7 @@ class ApiController extends Controller {
 
         $evidence = $this->portal_evidence_row((int) ($this->post['evidence_id'] ?? 0));
 
-        if ($evidence === null) {
+        if ($evidence === null || !$this->portal_vault_allows(array('client_manage_evidence'))) {
             $response['message'] = 'That evidence could not be found';
             echo json_encode($response);
             exit;
@@ -1271,6 +1333,10 @@ class ApiController extends Controller {
             exit;
         }
 
+        if (!$this->portal_vault_allows(array('client_manage_evidence', 'client_edit_poam'))) {
+            $this->portal_refuse('Uploading evidence is not turned on for you');
+        }
+
         $this->post['client_id'] = (int) Session::get('client_id');
         $this->upload_evidenceAction();
     }
@@ -1279,7 +1345,7 @@ class ApiController extends Controller {
 
         $client_id = $this->portal_client_id(true);
 
-        if ($client_id === 0) {
+        if ($client_id === 0 || !$this->portal_allows((int) ($this->post['assessment_id'] ?? 0), array('client_view_controls', 'client_view_dashboard'), true)) {
             echo json_encode(array());
             exit;
         }
@@ -1291,6 +1357,35 @@ class ApiController extends Controller {
         );
 
         echo json_encode($data);
+    }
+
+    public function portal_assessment_scoreAction(){
+
+        $assessment = $this->portal_assessment_access((int) ($this->post['assessment_id'] ?? 0), true);
+
+        if ($assessment === null || (int) $assessment['client_view_dashboard'] !== 1) {
+            $this->portal_refuse('That assessment could not be found');
+        }
+
+        $full = $this->assessments_model->get_assessment((int) $assessment['id'], Session::get('company_id'));
+        $review = $this->assessment_review($full[0]);
+
+        echo json_encode(array(
+            'success' => true,
+            'score' => $review['score']
+        ));
+    }
+
+    /** The client records results on their own assessment when its access settings allow it; save_item does the rest. */
+    public function portal_save_itemAction(){
+
+        $item = $this->portal_item_row((int) ($this->post['item_id'] ?? 0));
+
+        if ($item === null || !$this->portal_allows((int) $item['assessment_id'], array('client_edit_results'))) {
+            $this->portal_refuse('That control could not be found');
+        }
+
+        $this->save_itemAction();
     }
 
     public function load_client_assessmentsAction(){
@@ -3379,6 +3474,44 @@ class ApiController extends Controller {
 
         $response['success'] = true;
         $response['message'] = 'Assessment details saved';
+        echo json_encode($response);
+    }
+
+    public function save_client_accessAction(){
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
+
+        if (Session::get('user_type') !== 'staff' || !$this->owns_assessment($assessment_id)) {
+            $response['message'] = 'That assessment could not be found';
+            echo json_encode($response);
+            exit;
+        }
+
+        $flag = function (string $key): int {
+            return ($this->post[$key] ?? '') === '1' ? 1 : 0;
+        };
+
+        $this->assessments_model->save_client_access(
+            $assessment_id,
+            Session::get('company_id'),
+            $flag('client_view_dashboard'),
+            $flag('client_view_controls'),
+            $flag('client_view_vault'),
+            $flag('client_view_poam'),
+            $flag('client_edit_results'),
+            $flag('client_add_comments'),
+            $flag('client_manage_evidence'),
+            $flag('client_edit_poam'),
+            Session::get('user_id')
+        );
+
+        $response['success'] = true;
+        $response['message'] = 'Client access saved';
         echo json_encode($response);
     }
 
@@ -7370,6 +7503,10 @@ class ApiController extends Controller {
         $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
         $this->refuse_unless_poam_portal($assessment_id);
 
+        if (!$this->portal_allows($assessment_id, array('client_view_poam', 'client_view_dashboard'), true)) {
+            $this->poam_fail('That assessment could not be found');
+        }
+
         echo json_encode($this->poam_register($assessment_id, true));
         exit;
     }
@@ -7774,6 +7911,10 @@ class ApiController extends Controller {
             $this->poam_fail('That item could not be found');
         }
 
+        if (!$this->portal_allows((int) $rows[0]['assessment_id'], array($read ? 'client_view_poam' : 'client_edit_poam'), $read)) {
+            $this->poam_fail($read ? 'That item could not be found' : 'Changing POA&M items is not turned on for you');
+        }
+
         return $rows[0];
     }
 
@@ -7875,7 +8016,7 @@ class ApiController extends Controller {
     {
         $item = $this->portal_item_row($item_id, $read);
 
-        if ($item === null) {
+        if ($item === null || !$this->portal_allows((int) $item['assessment_id'], array($read ? 'client_view_controls' : 'client_add_comments'), $read)) {
             $this->comment_fail('That control could not be found');
         }
 

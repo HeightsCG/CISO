@@ -89,8 +89,17 @@ class PortalController extends Controller {
             return;
         }
 
+        if ((int) $assessment[0]['client_view_dashboard'] + (int) $assessment[0]['client_view_controls'] + (int) $assessment[0]['client_view_vault'] + (int) $assessment[0]['client_view_poam'] === 0) {
+            Errors::page_not_found();
+            return;
+        }
+
+        $definition = FrameworkLibrary::get((string) $assessment[0]['framework_key']);
+
         $this->view->client = $client;
         $this->view->assessment = $assessment[0];
+        $this->view->features = FrameworkLibrary::assessment_features((string) $assessment[0]['framework_key']);
+        $this->view->terminology = $definition['terminology'] ?? array();
         $this->view->render();
     }
 

@@ -321,6 +321,80 @@
                         </button>
                         <?php } ?>
                     </section>
+                    <section class="card prefs__group">
+                        <header class="card__head">
+                            <h2 class="card__title">Client Can See</h2>
+                        </header>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_view_dashboard">Dashboard</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_dashboard" data-flag="client_view_dashboard"<?php echo (int) $this->assessment['client_view_dashboard'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_view_controls">Controls</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_controls" data-flag="client_view_controls"<?php echo (int) $this->assessment['client_view_controls'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_view_vault">Evidence Vault</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_vault" data-flag="client_view_vault"<?php echo (int) $this->assessment['client_view_vault'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_view_poam">POA&amp;M</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_poam" data-flag="client_view_poam"<?php echo (int) $this->assessment['client_view_poam'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="card prefs__group">
+                        <header class="card__head">
+                            <h2 class="card__title">Client Can Do</h2>
+                        </header>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_edit_results">Update Results</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_edit_results" data-flag="client_edit_results"<?php echo (int) $this->assessment['client_edit_results'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_add_comments">Add Comments</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_add_comments" data-flag="client_add_comments"<?php echo (int) $this->assessment['client_add_comments'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_manage_evidence">Manage Evidence</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_manage_evidence" data-flag="client_manage_evidence"<?php echo (int) $this->assessment['client_manage_evidence'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row prefs__row access-row">
+                            <label class="col-md-4 prefs__label" for="client_edit_poam">Update POA&amp;M</label>
+                            <div class="col-md-8 prefs__control">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_edit_poam" data-flag="client_edit_poam"<?php echo (int) $this->assessment['client_edit_poam'] === 1 ? ' checked' : ''; ?>>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
                     <div class="prefs__actions">
                         <button type="button" class="btn btn--destructive" id="do_assessment_delete_open"><i class="fa-regular fa-trash"></i> Delete Assessment</button>
                     </div>
@@ -2741,11 +2815,31 @@ $(document).ready(function () {
 
     $('#details_form').on('change', 'input, select, textarea', function () {
 
-        if ($(this).closest('.edit-field').length > 0) {
+        if ($(this).closest('.edit-field, .access-row').length > 0) {
             return;
         }
 
         save_details();
+    });
+
+    $('#details_form').on('change', '.access__flag', function () {
+
+        var values = {
+            assessment_id: assessment_id
+        };
+
+        $('#details_form .access__flag').each(function () {
+            values[$(this).attr('data-flag')] = $(this).is(':checked') ? '1' : '0';
+        });
+
+        ApiDataSvc.apiCall('post', 'save_client_access', values, function (data) {
+
+            var obj = JSON.parse(data);
+
+            if (!obj.success) {
+                toastr.error(obj.message);
+            }
+        });
     });
 
     $('#do_assessment_delete_open').click(function () {

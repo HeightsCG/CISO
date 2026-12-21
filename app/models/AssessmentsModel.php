@@ -59,6 +59,7 @@ class AssessmentsModel extends Model {
                     a.version,
                     a.start_date,
                     a.end_date,
+                    GREATEST(a.client_view_dashboard, a.client_view_controls, a.client_view_vault, a.client_view_poam) AS client_can_open,
                     IFNULL(DATE_FORMAT(a.start_date, df.sql_format), '') AS start_date_display,
                     IFNULL(DATE_FORMAT(a.end_date, df.sql_format), '') AS end_date_display,
                     a.date_created,
