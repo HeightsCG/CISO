@@ -65,6 +65,8 @@ return array(
             'portal_delete_evidenceAction',
             'portal_upload_evidenceAction',
             'portal_itemsAction',
+            'portal_assessment_scoreAction',
+            'portal_save_itemAction',
             'portal_invoicesAction',
             'portal_invoice_urlAction',
             'portal_poam_listAction',
