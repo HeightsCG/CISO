@@ -367,6 +367,10 @@ if (!class_exists('DirectoryFakeTransport')) {
 
             self::$created[] = array($connection_id, $client_id);
 
+            if ($provider === 'Microsoft' && !array_key_exists('consented_tenant', $connection_changes)) {
+                $connection_changes['consented_tenant'] = $tenant;
+            }
+
             if (count($connection_changes) > 0) {
                 $db->update('training_directory_connections', $connection_changes, 'id = :id', array('id' => $connection_id));
             }
@@ -476,6 +480,94 @@ if (!class_exists('DirectoryFakeTransport')) {
             $row = self::connection($cid);
             DT::same('Connected', $row['connection_status']);
             DT::true(strpos((string) $row['access_token_enc'], $fake->issued[0]) === false, 'encrypted');
+        }
+
+        /** Approval binds a connection to its tenant: refused without it, state must match, changes clear it. */
+        public static function tenant_binding(): void
+        {
+            list($firm, $client_id, $cid, $program_id, $fake, $sync, $tag) = self::setup('Microsoft', 5, array('consented_tenant' => null));
+            $model = new TrainingDirectoryModel();
+            $row = self::connection($cid);
+            $tenant = (string) $row['tenant_ref'];
+
+            list($ok, $message) = $sync->check($firm, $cid, 0);
+            DT::true(!$ok && strpos($message, 'not approved') !== false, 'check refused without consent: '.$message);
+            list($ok, $message) = $sync->run($firm, $cid, 0);
+            DT::true(!$ok && strpos($message, 'not approved') !== false, 'sync refused without consent');
+            DT::same(0, count($fake->requests), 'nothing was read from the directory');
+
+            $tenant_id = '11111111-2222-3333-4444-'.substr(bin2hex(random_bytes(6)), 0, 12);
+            list($error) = $model->record_consent($firm, str_repeat('a', 64), $tenant_id, 0);
+            DT::true($error !== '', 'wrong state rejected');
+            list($error) = $model->record_consent($firm + 1000000, (string) $row['state_token'], $tenant_id, 0);
+            DT::true($error !== '', 'state of another firm rejected');
+            DT::same(null, self::connection($cid)['consented_tenant']);
+
+            list($error, $consented_id) = $model->record_consent($firm, (string) $row['state_token'], $tenant_id, 0);
+            DT::same('', $error);
+            DT::same($cid, $consented_id);
+            $after = self::connection($cid);
+            DT::same($tenant, $after['consented_tenant']);
+            DT::true($after['state_token'] !== $row['state_token'], 'state used once');
+            list($error) = $model->record_consent($firm, (string) $row['state_token'], $tenant_id, 0);
+            DT::true($error !== '', 'state cannot be replayed');
+
+            list($ok, $message) = $sync->check($firm, $cid, 0);
+            DT::true($ok, $message);
+
+            $model->save_settings($firm, self::connection($cid), 'other-'.$tag.'.onmicrosoft.com', '', 'Everyone', array(), $program_id, true, array(), array(), 0);
+            $changed = self::connection($cid);
+            DT::same(null, $changed['consented_tenant'], 'changing tenant clears consent');
+            DT::same('Pending Approval', $changed['connection_status']);
+            list($ok, $message) = $sync->check($firm, $cid, 0);
+            DT::true(!$ok, 'check refused after tenant change');
+
+            $guid = '99999999-8888-7777-6666-'.substr(bin2hex(random_bytes(6)), 0, 12);
+            $model->save_settings($firm, self::connection($cid), $guid, '', 'Everyone', array(), $program_id, true, array(), array(), 0);
+            list($error) = $model->record_consent($firm, (string) self::connection($cid)['state_token'], $tenant_id, 0);
+            DT::true($error !== '', 'consent from a different tenant ID rejected');
+            DT::same(null, self::connection($cid)['consented_tenant']);
+        }
+
+        /** No two live connections in any firm read one directory; Google admin must be in the domain. */
+        public static function tenant_unique(): void
+        {
+            list($firm, $client_id, $cid, $program_id, $fake, $sync, $tag) = self::setup('Google');
+            $model = new TrainingDirectoryModel();
+            $tenant = (string) self::connection($cid)['tenant_ref'];
+            DT::true(TrainingDirectoryModel::consented(self::connection($cid)), 'google consent from matching admin domain');
+
+            $now = TrainingModel::now();
+            $other_firm = (int) self::one('SELECT COALESCE(MAX(id), 0) + 1000000 AS n FROM companies', array())['n'];
+            $other = (int) self::db()->insert('training_directory_connections', array(
+                'company_id' => $other_firm,
+                'client_id' => 0,
+                'provider' => 'Microsoft',
+                'tenant_ref' => 'shared-'.$tag.'.onmicrosoft.com',
+                'connection_status' => 'Connected',
+                'state_token' => bin2hex(random_bytes(32)),
+                'include_groups' => '[]',
+                'excluded_ids' => '{}',
+                'date_created' => $now,
+                'date_updated' => $now
+            ));
+            self::$created[] = array($other, 0);
+
+            DT::true($model->tenant_in_use('Google', strtoupper($tenant), 0), 'same Google domain in use');
+            DT::true($model->tenant_in_use('Microsoft', 'shared-'.$tag.'.onmicrosoft.com', 0), 'another firm holds this tenant');
+            DT::true(!$model->tenant_in_use('Microsoft', 'shared-'.$tag.'.onmicrosoft.com', $other), 'own row does not count');
+            DT::true(!$model->tenant_in_use('Microsoft', 'free-'.$tag.'.onmicrosoft.com', 0));
+            self::db()->update('training_directory_connections', array('connection_status' => 'Disconnected'), 'id = :id', array('id' => $other));
+            DT::true(!$model->tenant_in_use('Microsoft', 'shared-'.$tag.'.onmicrosoft.com', 0), 'disconnected frees the tenant');
+
+            DT::true(TrainingDirectoryModel::admin_domain_matches('example.com', 'Admin@Example.com'));
+            DT::true(!TrainingDirectoryModel::admin_domain_matches('example.com', 'admin@evil.example.com'));
+            DT::true(!TrainingDirectoryModel::admin_domain_matches('example.com', 'admin@example.com.evil.net'));
+            $mismatch = $model->create_connection($firm, $client_id, 'Google', 'gmismatch-'.$tag.'.example.com', 'admin@elsewhere.example.org', $program_id, 0);
+            self::$created[] = array($mismatch, 0);
+            DT::true(!TrainingDirectoryModel::consented(self::connection($mismatch)), 'google admin outside the domain is not approved');
+            list($ok, $message) = $sync->check($firm, $mismatch, 0);
+            DT::true(!$ok, 'google check refused for a mismatched admin');
         }
 
         /** Add, change, disable, delete and return, for one provider. */
@@ -818,6 +910,14 @@ return array(
         } finally {
             DirectoryTestKit::cleanup();
         }
+    },
+
+    'directory approval binds the tenant: state, refusal, change clears it' => function () {
+        DirectoryTestKit::scenario('tenant_binding', 'Microsoft');
+    },
+
+    'one live connection per directory across firms; google admin domain' => function () {
+        DirectoryTestKit::scenario('tenant_unique', 'Google');
     },
 
     'microsoft: add, change, disable, delete, return' => function () {

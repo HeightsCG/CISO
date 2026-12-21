@@ -160,6 +160,11 @@ class TrainingResultsModel extends Model
 
         $program = $this->training->get_program((int) $certificate['program_id'], $company_id);
         $title = trim((string) ($program['title'] ?? ''));
+
+        if ($title === '') {
+            $title = trim($this->program_type_name($company_id, (int) ($program['program_type_id'] ?? 0)).' Training');
+        }
+
         $certificate_id = 0;
 
         for ($try = 0; $try < 5 && $certificate_id === 0; $try++) {
@@ -172,7 +177,7 @@ class TrainingResultsModel extends Model
                     'learner_id' => (int) $certificate['learner_id'],
                     'assignment_id' => (int) $certificate['id'],
                     'certificate_number' => self::new_certificate_number($now),
-                    'certificate_title' => mb_substr($title === '' ? 'Security Awareness Training' : $title, 0, 250),
+                    'certificate_title' => mb_substr($title, 0, 250),
                     'period_label' => self::period_label((int) $certificate['month_number'], (int) $certificate['cycle_number']),
                     'issued_at' => $now
                 ));
@@ -201,6 +206,17 @@ class TrainingResultsModel extends Model
         ), 0);
 
         return true;
+    }
+
+    private function program_type_name(int $company_id, int $type_id): string
+    {
+        foreach ($this->training->program_types($company_id) as $type) {
+            if ((int) $type['id'] === $type_id) {
+                return (string) $type['type_name'];
+            }
+        }
+
+        return '';
     }
 
     public static function new_certificate_number(string $now): string
@@ -735,7 +751,8 @@ class TrainingResultsModel extends Model
                 FROM training_quiz_attempts
                 WHERE company_id = :company_id and learner_id = :learner_id
                 ORDER BY id";
-        $attempts = self::fold(parent::select($sql, $where), 'Attempt', function (array $original, array $correction) {
+        $attempt_rows = parent::select($sql, $where);
+        $attempts = self::fold($attempt_rows, 'Attempt', function (array $original, array $correction) {
             $original['effective_score'] = $correction['score'];
             $original['effective_passed'] = (int) $correction['passed'];
             return $original;
@@ -757,6 +774,8 @@ class TrainingResultsModel extends Model
             return $row;
         });
 
+        $attempts = self::mark_allowable($assignments, $attempt_rows, $attempts);
+
         foreach (array(&$completions, &$attempts, &$signoffs) as &$list) {
             foreach ($list as &$row) {
                 $row['training'] = $titles[(int) $row['assignment_id']] ?? '';
@@ -777,6 +796,80 @@ class TrainingResultsModel extends Model
             'signoffs' => $signoffs,
             'certificates' => parent::select($sql, $where)
         );
+    }
+
+    /**
+     * Marks the latest attempt of each quiz that is not passed, on an open
+     * assignment, as one a firm admin may allow another attempt after
+     * (can_allow), and counts the extra attempts already allowed
+     * (Correction rows that correct no attempt).
+     */
+    private static function mark_allowable(array $assignments, array $rows, array $attempts): array
+    {
+        $open = array();
+        $grants = array();
+        $passed = array();
+        $latest = array();
+
+        foreach ($assignments as $assignment) {
+            $open[(int) $assignment['id']] = in_array($assignment['assignment_status'], array('Assigned', 'In Progress'), true);
+        }
+
+        foreach ($rows as $row) {
+            if ($row['entry_type'] === 'Correction' && $row['corrects_id'] === null) {
+                $key = (int) $row['assignment_id'].':'.(int) $row['item_index'];
+                $grants[$key] = ($grants[$key] ?? 0) + 1;
+            }
+        }
+
+        foreach ($attempts as $i => $attempt) {
+            $key = (int) $attempt['assignment_id'].':'.(int) $attempt['item_index'];
+            $passed[$key] = ($passed[$key] ?? false) || (int) $attempt['effective_passed'] === 1;
+            if (!isset($latest[$key]) || (int) $attempt['attempt_number'] > (int) $attempts[$latest[$key]]['attempt_number']) {
+                $latest[$key] = $i;
+            }
+        }
+
+        foreach ($attempts as $i => $attempt) {
+            $key = (int) $attempt['assignment_id'].':'.(int) $attempt['item_index'];
+            $attempts[$i]['extra_attempts'] = $grants[$key] ?? 0;
+            $attempts[$i]['can_allow'] = $latest[$key] === $i && !$passed[$key] && ($open[(int) $attempt['assignment_id']] ?? false);
+        }
+
+        return $attempts;
+    }
+
+    /**
+     * Allows a learner one more attempt at a quiz they have not passed, on an
+     * open assignment, by appending a Correction row. Returns array(error, id).
+     */
+    public function allow_quiz_attempt(int $company_id, int $assignment_id, int $item_index, string $reason, int $by): array
+    {
+        $assignment = $this->get_assignment($company_id, $assignment_id);
+
+        if ($assignment === null) {
+            return array('Record not found.', 0);
+        }
+
+        if (!in_array($assignment['assignment_status'], array('Assigned', 'In Progress'), true)) {
+            return array('This training is no longer open, so no attempt can be added.', 0);
+        }
+
+        $version = $this->training->get_version((int) $assignment['module_version_id'], $company_id);
+        $module = $version === null ? null : TrainingPlayer::decode((string) $version['content']);
+
+        if ($module === null || ($module['items'][$item_index]['type'] ?? '') !== 'quiz') {
+            return array('That quiz was not found.', 0);
+        }
+
+        $learners = new TrainingLearnersModel();
+        $standing = $learners->quiz_standing($company_id, $assignment_id, $item_index);
+
+        if ($standing['passed']) {
+            return array('The learner has already passed this quiz.', 0);
+        }
+
+        return $learners->allow_quiz_attempt($company_id, $assignment, $item_index, $reason, $by);
     }
 
     /**
@@ -922,6 +1015,10 @@ class TrainingResultsModel extends Model
             'score' => $score,
             'reason' => $reason
         ), $by);
+
+        if ($assignment !== null && $score >= (float) $original['passing_score']) {
+            (new TrainingLearnersModel())->finish_after_quiz_pass($company_id, $assignment, (int) $original['item_index'], $by);
+        }
 
         return array('', $id);
     }

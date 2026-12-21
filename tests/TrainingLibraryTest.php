@@ -313,8 +313,11 @@ return array(
                 $keys[] = $m['key'];
                 $row = $model->find_by_key($firm, $m['key']);
                 Assert::true($row !== null && $row['client_program_id'] === null && (int) $row['deleted'] === 0, 'library row '.$m['key']);
-                Assert::true(json_decode($row['draft_content'], true) === $m, 'draft matches file '.$m['key']);
-                Assert::same($m['review_status'], $row['review_status'], 'review status '.$m['key']);
+                $draft = json_decode($row['draft_content'], true);
+                $expected = $m;
+                $expected['review_status'] = $draft['review_status'];
+                Assert::true($draft === $expected, 'draft matches file apart from review status '.$m['key']);
+                Assert::same($draft['review_status'], $row['review_status'], 'review status kept in step '.$m['key']);
                 if (isset($result['module_ids'][$m['key']]) && $result['created'] > 0 && $row['published_version_id'] === null) {
                     Assert::same('Draft', $row['module_status'], 'unpublished '.$m['key']);
                 }
@@ -356,7 +359,9 @@ return array(
             foreach (TrainingLibraryTestKit::doc($file)['modules'] as $m) {
                 $row = $model->find_by_key($firm, $m['key']);
                 Assert::true($row !== null && $row['client_program_id'] === null, 'library row '.$m['key']);
-                Assert::true(json_decode($row['draft_content'], true) === $m, 'draft matches file '.$m['key']);
+                $expected = $m;
+                $expected['review_status'] = 'Needs Review';
+                Assert::true(json_decode($row['draft_content'], true) === $expected, 'draft matches file '.$m['key']);
                 Assert::same('Draft', $row['module_status'], 'unpublished '.$m['key']);
                 Assert::same(null, $row['published_version_id'], 'no version '.$m['key']);
                 Assert::same('Needs Review', $row['review_status'], 'needs review '.$m['key']);
@@ -371,6 +376,36 @@ return array(
         Assert::same(37, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_modules WHERE company_id = :c', array('c' => $firm)), 'no duplicates');
         Assert::same($history, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_history WHERE company_id = :c', array('c' => $firm)), 'no history on re-run');
         Assert::same(array(), array_intersect(array_column($model->list_modules(TrainingTestKit::firm_id()), 'id'), array_column($model->list_modules($firm), 'id')), 'firms do not share rows');
+    },
+    'imported modules always need review, new or changed, whatever the file says' => function () {
+        if (!TrainingTestKit::db_ready('library import review')) {
+            return;
+        }
+        $firm = TrainingTestKit::firm_id();
+        $model = new TrainingLibraryModel();
+        $key = TrainingLibraryTestKit::prefix().'-r';
+        $m = TrainingLibraryTestKit::test_module($key);
+        $m['review_status'] = 'Reviewed';
+
+        $first = $model->import_document($firm, 0, TrainingLibraryTestKit::modules_doc(array($m)), 'test');
+        Assert::same(1, $first['created'], 'created');
+        $id = $first['module_ids'][$key];
+        Assert::same('Needs Review', $model->get_module($firm, $id)['review_status'], 'a file saying Reviewed still needs review');
+
+        $published = $model->publish($firm, 0, $id, 'Reviewed here', true);
+        Assert::same(array(), $published['errors'], 'publish ok');
+        Assert::same('Reviewed', $model->get_module($firm, $id)['review_status'], 'reviewed in the firm');
+
+        $same = $model->import_document($firm, 0, TrainingLibraryTestKit::modules_doc(array($m)), 'test');
+        Assert::same(1, $same['unchanged'], 'same content is unchanged');
+        Assert::same('Reviewed', $model->get_module($firm, $id)['review_status'], 'review kept when nothing changed');
+
+        $m['summary'] = 'Changed by a later file.';
+        $changed = $model->import_document($firm, 0, TrainingLibraryTestKit::modules_doc(array($m)), 'test');
+        Assert::same(1, $changed['updated'], 'changed content replaces the draft');
+        $row = $model->get_module($firm, $id);
+        Assert::same('Needs Review', $row['review_status'], 'changed content needs review again');
+        Assert::same('Needs Review', json_decode($row['draft_content'], true)['review_status'], 'draft says so too');
     },
     'import preview writes nothing' => function () {
         if (!TrainingTestKit::db_ready('library import preview')) {

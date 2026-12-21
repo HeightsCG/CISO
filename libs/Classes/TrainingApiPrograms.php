@@ -270,11 +270,15 @@ trait TrainingApiPrograms
         $slots = $model->get_slots($company_id, (int) $program['id']);
         $client = $this->training_model()->get_client((int) $program['client_id'], $company_id);
         $topics = array();
+        $type_topics = array();
         $standards = array();
 
         foreach ($model->library_modules($company_id) as $module) {
             foreach ($module['topics'] as $t) {
                 $topics[$t] = true;
+                if ((int) $module['program_type_id'] === (int) $program['program_type_id']) {
+                    $type_topics[$t] = true;
+                }
             }
             foreach ($module['standards'] as $s) {
                 $standards[$s] = true;
@@ -282,6 +286,7 @@ trait TrainingApiPrograms
         }
 
         ksort($topics);
+        ksort($type_topics);
         ksort($standards);
         $program['client_name'] = (int) $program['client_id'] === 0 ? 'Own Team' : (string) ($client['company_name'] ?? '');
 
@@ -297,6 +302,7 @@ trait TrainingApiPrograms
             'can_launch' => TrainingAccess::can('program.launch'),
             'types' => $this->training_model()->program_types($company_id),
             'topics' => array_keys($topics),
+            'type_topics' => array_keys($type_topics),
             'standards' => array_keys($standards),
             'today' => $model->today($company_id)
         ));

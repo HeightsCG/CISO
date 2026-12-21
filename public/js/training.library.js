@@ -152,7 +152,8 @@ var TrainingModuleEditor = (function () {
             content: null,
             errors: [],
             program_types: [],
-            standard_choices: []
+            standard_choices: [],
+            policy_choices: []
         };
         var editing = {
             index: -1,
@@ -322,6 +323,7 @@ var TrainingModuleEditor = (function () {
                 }
                 state.program_types = obj.program_types;
                 state.standard_choices = obj.standard_choices || [];
+                state.policy_choices = obj.policy_choices || [];
                 render_versions(obj.versions);
                 render_all(obj);
             });
@@ -366,6 +368,9 @@ var TrainingModuleEditor = (function () {
             if (d.type === 'lesson') {
                 html += '<div class="row">' + field('ie_body', 'Lesson Text', textarea('ie_body', d.body, 14, 30000) + '<small class="form-text">Leave a blank line between paragraphs. Start a line with a hyphen and a space for a bullet.</small>') + '</div>';
             } else if (d.type === 'signoff') {
+                html += '<div class="row">' + field('ie_policy_name', 'Policy', select('ie_policy_name', [['', 'No Policy Named']].concat(state.policy_choices.map(function (p) {
+                    return [p, p];
+                })), d.policy_name || '')) + '</div>';
                 html += '<div class="row">' + field('ie_policy', 'Policy Statement', textarea('ie_policy', d.policy_text, 5, 5000)) + '</div>';
             } else if (d.type === 'quiz') {
                 html += quiz_html(d);
@@ -520,6 +525,12 @@ var TrainingModuleEditor = (function () {
             }
             if (d.type === 'signoff') {
                 d.policy_text = val('ie_policy').trim();
+                var policy_name = val('ie_policy_name');
+                if (policy_name) {
+                    d.policy_name = policy_name;
+                } else {
+                    delete d.policy_name;
+                }
                 return;
             }
             if (d.type === 'quiz') {

@@ -330,6 +330,41 @@ return array(
         Assert::same(null, $model->get_learner($id, $firm + 100000), 'another firm cannot read the learner');
         Assert::same(0, count($model->list_learners($firm + 100000, $alpha)), 'another firm lists nothing');
     },
+    'a new set-password link after the password is set needs a firm admin and a reason' => function () {
+        if (!TrainingTestKit::db_ready('learner invite guard')) {
+            return;
+        }
+        $firm = TrainingTestKit::firm_id();
+        $alpha = TrainingTestKit::client_id('Alpha');
+        $model = new TrainingLearnersModel();
+        $email = 'lt-invite-'.bin2hex(random_bytes(3)).'@example.com';
+        $fields = array('first_name' => 'Ivy', 'last_name' => 'Invite', 'email' => $email, 'department' => '', 'job_title' => '', 'manager_learner_id' => 0, 'is_manager' => false);
+        list($error, $id) = $model->save_learner($firm, $alpha, 0, $fields, 'Manual', 0);
+        Assert::same('', $error, 'added');
+        list($error, $raw) = $model->new_invite($firm, $id, false, '', 0);
+        Assert::true($error === '' && strlen($raw) === 64, 'staff may resend while the password is not set');
+        $user_id = (int) $model->get_learner($id, $firm)['user_id'];
+        LearnersTestKit::db()->update('user_accounts', array('reset_pw' => 0, 'reset_token' => null), 'user_id = :uid', array('uid' => $user_id));
+
+        list($error, $raw) = $model->new_invite($firm, $id, false, 'Lost access', 0);
+        Assert::true($error !== '' && $raw === '', 'staff refused once a password is set');
+        Assert::same(null, LearnersTestKit::one('SELECT reset_token FROM user_accounts WHERE user_id = :u', array('u' => $user_id))['reset_token'], 'no token issued');
+        Assert::same('', $model->issue_invite_token($firm, $user_id, false, 0), 'model refuses a token for a set password');
+        list($error) = $model->new_invite($firm, $id, true, '  ', 0);
+        Assert::true(strpos($error, 'reason') !== false, 'admin needs a reason');
+        list($error, $raw) = $model->new_invite($firm, $id, true, 'Learner lost their phone', 0);
+        Assert::true($error === '' && strlen($raw) === 64, 'admin with a reason gets a link');
+        $history = LearnersTestKit::one("SELECT details FROM training_history WHERE entity_type = 'learner' and entity_id = :id and history_action = 'Invite Created' ORDER BY id DESC LIMIT 1", array('id' => $id));
+        $details = json_decode($history['details'], true);
+        Assert::same('Learner lost their phone', $details['reason'] ?? '', 'reason kept in history');
+        Assert::true(strpos($history['details'], $raw) === false, 'token not in history');
+
+        list($error, $url) = (new TrainingMailer())->invite($firm, $id, true, 'Second request', 0);
+        Assert::same('', $error, 'mailer invite');
+        $mail = LearnersTestKit::one("SELECT details FROM training_history WHERE entity_type = 'learner' and entity_id = :id and history_action LIKE 'Invite Email%' ORDER BY id DESC LIMIT 1", array('id' => $id));
+        Assert::true(strpos($mail['details'], '/account/reset/token/') === false && strpos($mail['details'], '"body"') === false, 'invite email history holds no body or link');
+        Assert::same('[Set Password Link]', TrainingMailer::redact($url, $url), 'redact replaces the link');
+    },
     'csv preview writes nothing, flags rows, and re-import updates' => function () {
         if (!TrainingTestKit::db_ready('csv import')) {
             return;

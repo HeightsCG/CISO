@@ -33,6 +33,8 @@ class TrainingScheduler
 
     private $slot_cache = array();
 
+    private $client_cache = array();
+
     private $counts = array();
 
     private $results = null;
@@ -103,6 +105,7 @@ class TrainingScheduler
     {
         $this->settings_cache = array();
         $this->slot_cache = array();
+        $this->client_cache = array();
         $this->counts = array(
             'activated' => 0,
             'steps' => 0,
@@ -115,15 +118,21 @@ class TrainingScheduler
         $month = $local->format('Y-m');
 
         foreach ($this->schedule->programs_with_status($company_id, array('Scheduled')) as $program) {
+            if (!$this->client_on($company_id, (int) $program['client_id'])) {
+                continue;
+            }
             $this->activate_if_started($company_id, $program, $local);
         }
 
         foreach ($this->schedule->programs_with_status($company_id, array('Active')) as $program) {
+            if (!$this->client_on($company_id, (int) $program['client_id'])) {
+                continue;
+            }
             $this->renewal_notice($company_id, $program, $local);
         }
 
         foreach ($this->schedule->programs_with_status($company_id, array('Active')) as $program) {
-            if (!$this->run_due($company_id, $program, $local)) {
+            if (!$this->client_on($company_id, (int) $program['client_id']) || !$this->run_due($company_id, $program, $local)) {
                 continue;
             }
             foreach ($this->schedule->program_enrollments($company_id, (int) $program['id']) as $enrollment) {
@@ -141,6 +150,24 @@ class TrainingScheduler
         $this->send_emails($company_id, $local);
 
         return $this->counts;
+    }
+
+    /**
+     * Whether training is on for the client (the firm's own team always is).
+     * With it off, nothing new is assigned and no email is sent; work already
+     * assigned stays viewable.
+     */
+    private function client_on(int $company_id, int $client_id): bool
+    {
+        if ($client_id <= 0) {
+            return true;
+        }
+
+        if (!isset($this->client_cache[$client_id])) {
+            $this->client_cache[$client_id] = $this->training->client_training_enabled($company_id, $client_id);
+        }
+
+        return $this->client_cache[$client_id];
     }
 
     /* ---------- Clock helpers ---------- */
@@ -823,6 +850,9 @@ class TrainingScheduler
         $now = self::db_time($local);
 
         foreach ($this->schedule->email_candidates($company_id) as $learner) {
+            if (!$this->client_on($company_id, (int) $learner['client_id'])) {
+                continue;
+            }
             if ($this->schedule->has_email_log($company_id, (int) $learner['id'], $month)) {
                 continue;
             }

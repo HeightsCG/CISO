@@ -64,9 +64,11 @@ trait TrainingPagesLearners
         $this->view->programs = $model->programs_for_client($firm, $client_id);
         $this->view->managers = $model->manager_choices($firm, $client_id, (int) $learner['id']);
         $this->view->history = $this->training_model->load_history($firm, 'learner', (int) $learner['id']);
+        $this->view->invite_needs_reason = (int) $learner['account_reset_pw'] !== 1;
         $this->view->can_invite = (int) $learner['user_id'] > 0
             && (int) $learner['account_role_id'] === TrainingAccess::LEARNER_ROLE_ID
-            && $learner['learner_status'] !== 'Removed';
+            && $learner['learner_status'] !== 'Removed'
+            && ((int) $learner['account_reset_pw'] === 1 || TrainingAccess::is_firm_admin());
         $this->view->now = TrainingModel::now();
         $this->view->crumb_title = trim($learner['first_name'].' '.$learner['last_name']);
         $this->view->render();
@@ -192,14 +194,12 @@ trait TrainingPagesLearners
                     continue;
                 }
                 $attempts = $model->quiz_attempts($firm, $assignment_id, $index);
+                $standing = $model->quiz_standing($firm, $assignment_id, $index);
                 $best = null;
-                $passed = false;
+                $passed = $standing['passed'];
                 foreach ($attempts as $attempt) {
                     if ($best === null || (float) $attempt['score'] > $best) {
                         $best = (float) $attempt['score'];
-                    }
-                    if ((int) $attempt['passed'] === 1) {
-                        $passed = true;
                     }
                 }
                 $review = array();
@@ -211,7 +211,7 @@ trait TrainingPagesLearners
                         );
                     }
                 }
-                $left = 1 + $retake_limit - count($attempts);
+                $left = 1 + $retake_limit + $standing['grants'] - count($attempts);
                 $quizzes[$index] = array(
                     'attempts' => count($attempts),
                     'attempts_left' => max(0, $left),
@@ -220,7 +220,7 @@ trait TrainingPagesLearners
                     'review' => $review,
                     'exhausted' => !$passed && $left <= 0,
                     'contact_message' => (!$passed && $left <= 0)
-                        ? TrainingModel::fill_merge_fields('You have used every attempt for this quiz. Please contact {{REPORTING_CONTACT}} for help.', $this->training_model->merge_values($firm, (int) $assignment['learner_client_id'], $program_id))[0]
+                        ? $model->quiz_contact_message($firm, (int) $assignment['learner_client_id'], $program_id)
                         : ''
                 );
             }

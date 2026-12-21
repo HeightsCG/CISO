@@ -84,7 +84,7 @@ class TrainingImport
         'lesson' => array('type', 'title', 'required', 'body'),
         'exercise' => array('type', 'title', 'required', 'exercise_type', 'instructions', 'data'),
         'quiz' => array('type', 'title', 'required', 'questions'),
-        'signoff' => array('type', 'title', 'required', 'policy_text')
+        'signoff' => array('type', 'title', 'required', 'policy_text', 'policy_name')
     );
 
     const DATA_KEYS = array(
@@ -263,6 +263,7 @@ class TrainingImport
             self::text($e, $item, 'body', 'body', 30000, true);
         } elseif ($type === 'signoff') {
             self::text($e, $item, 'policy_text', 'policy text', 5000, true);
+            self::text($e, $item, 'policy_name', 'policy name', 200, false);
         } elseif ($type === 'quiz') {
             self::validate_quiz($e, $item, $lesson_count);
         } else {

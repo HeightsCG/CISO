@@ -114,7 +114,7 @@ class TrainingMailer
             return '';
         }
 
-        $raw = $this->learners_model()->issue_invite_token($company_id, $user_id, 0);
+        $raw = $this->learners_model()->issue_invite_token($company_id, $user_id, false, 0);
 
         return $raw === '' ? '' : TrainingLearnersModel::invite_url($raw);
     }
@@ -215,7 +215,7 @@ class TrainingMailer
             'calendar_month' => $calendar_month,
             'to_email' => (string) $learner['email'],
             'subject' => mb_substr($subject, 0, 300),
-            'body' => $body,
+            'body' => self::redact($body, $password_url),
             'assignment_ids' => json_encode($ids),
             'delivery_status' => 'Logged',
             'delivery_note' => self::live_enabled() ? '' : 'Logged only. Training email is not live here.',
@@ -239,7 +239,7 @@ class TrainingMailer
      * (C's new_invite), logged in the learner's history and delivered only
      * when live. Returns array(error, invite_url).
      */
-    public function invite(int $company_id, int $learner_id, int $by): array
+    public function invite(int $company_id, int $learner_id, bool $is_firm_admin, string $reason, int $by): array
     {
         $learners = $this->learners_model();
         $learner = $learners->get_learner($learner_id, $company_id);
@@ -248,7 +248,7 @@ class TrainingMailer
             return array('Learner not found.', '');
         }
 
-        list($error, $raw) = $learners->new_invite($company_id, $learner_id, $by);
+        list($error, $raw) = $learners->new_invite($company_id, $learner_id, $is_firm_admin, $reason, $by);
 
         if ($error !== '') {
             return array($error, '');
@@ -263,7 +263,7 @@ class TrainingMailer
             'brand_color' => $brand['color'],
             'firm_name' => self::h($firm_name),
             'message' => '<p style="margin:0 0 16px 0;font-family:\'Helvetica Neue\',Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#1B2631;">Hello '.self::h((string) $learner['first_name']).',</p>'
-                .'<p style="margin:0 0 16px 0;font-family:\'Helvetica Neue\',Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#1B2631;">'.self::h($firm_name).' has set up security training for you. Choose a password to sign in.</p>'
+                .'<p style="margin:0 0 16px 0;font-family:\'Helvetica Neue\',Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#1B2631;">'.self::h($firm_name).' has set up training for you. Choose a password to sign in.</p>'
                 .'<p style="margin:0 0 16px 0;"><a href="'.self::h($url).'" style="display:inline-block;padding:10px 20px;background-color:'.$brand['color'].';color:#FFFFFF;font-family:\'Helvetica Neue\',Helvetica,Arial,sans-serif;font-size:15px;font-weight:600;text-decoration:none;border-radius:999px;">Set Your Password</a></p>',
             'password' => ''
         ));
@@ -273,11 +273,20 @@ class TrainingMailer
         $this->training->history($company_id, (int) $learner['client_id'], 'learner', $learner_id, 'Invite Email '.($live ? ($sent ? 'Sent' : 'Failed') : 'Logged'), array(
             'to_email' => (string) $learner['email'],
             'subject' => $subject,
-            'body' => $body,
             'delivery_status' => $live ? ($sent ? 'Sent' : 'Failed') : 'Logged'
         ), $by);
 
         return array('', $url);
+    }
+
+    /** The message as stored: the set-password link (a live sign-in secret) is replaced with a label. */
+    public static function redact(string $body, string $password_url): string
+    {
+        if ($password_url === '') {
+            return $body;
+        }
+
+        return str_replace(array(self::h($password_url), $password_url), '[Set Password Link]', $body);
     }
 
     /** Hands a message to the app's mail service. Reached only when live_enabled() is true. */

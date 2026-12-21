@@ -390,7 +390,7 @@ $(document).ready(function () {
     }
 
     function render_signoff(item) {
-        var html = '<div class="player__policy" tabindex="0" aria-label="Policy text">' + paragraphs(item.policy_text) + "</div>";
+        var html = (item.policy_name ? "<p><strong>" + esc(item.policy_name) + "</strong></p>" : "") + '<div class="player__policy" tabindex="0" aria-label="Policy text">' + paragraphs(item.policy_text) + "</div>";
         var signed = P.signoffs[at];
 
         if (signed) {

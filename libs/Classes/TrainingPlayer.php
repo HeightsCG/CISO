@@ -92,6 +92,7 @@ class TrainingPlayer
                 $view['question_count'] = count($item['questions'] ?? array());
             } elseif ($type === 'signoff') {
                 $view['policy_text'] = (string) ($item['policy_text'] ?? '');
+                $view['policy_name'] = trim((string) ($item['policy_name'] ?? ''));
             }
 
             $out[] = $view;

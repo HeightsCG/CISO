@@ -323,7 +323,16 @@ if (!class_exists('ResultsTestKit')) {
         /** Spreadsheet formula guard, written here independently of TrainingExport. */
         public static function guard(string $value): string
         {
-            return ($value !== '' && strpos("=+-@\t\r", $value[0]) !== false) ? "'".$value : $value;
+            if ($value === '') {
+                return $value;
+            }
+            if (strpos("\t\r", $value[0]) !== false) {
+                return "'".$value;
+            }
+            $rest = preg_replace('/^[\s\x{00A0}\x{3000}]+/u', '', $value);
+            $first = $rest === '' ? '' : mb_substr($rest, 0, 1, 'UTF-8');
+
+            return in_array($first, array('=', '+', '-', '@', '|', "\u{FF1D}", "\u{FF0B}", "\u{FF0D}", "\u{FF20}"), true) ? "'".$value : $value;
         }
 
         public static function cell($value): string
@@ -848,6 +857,13 @@ return array(
         foreach (array('', 'Plain', 'a=b', '1-2', "'quoted") as $fine) {
             Assert::same($fine, TrainingExport::safe($fine), 'unchanged '.json_encode($fine));
         }
+        foreach (array(" =1+1", "\n=HYPERLINK(\"x\")", "  \n @cmd", "\u{FF1D}1+1", "\u{FF0B}1", "\u{FF0D}1", "\u{FF20}SUM(A1)", "|cmd", " \u{FF1D}x", "\u{3000}=x") as $risky) {
+            Assert::same("'".$risky, TrainingExport::safe($risky), 'guarded after whitespace or full width '.json_encode($risky));
+            Assert::same("'".$risky, TrainingExport::csv_value($risky), 'CSV guarded '.json_encode($risky));
+        }
+        foreach (array('   ', ' Plain', "\nline", 'x|y') as $fine) {
+            Assert::same($fine, TrainingExport::safe($fine), 'unchanged '.json_encode($fine));
+        }
         Assert::same(7, TrainingExport::xlsx_value('item_index', 7), 'integers stay numbers');
         Assert::same(85.5, TrainingExport::xlsx_value('score', '85.50'), 'scores become numbers in XLSX');
         Assert::same('85.50', TrainingExport::csv_value('85.50'), 'scores stay exact in CSV');
@@ -1223,6 +1239,74 @@ PY
         Assert::same('Record not found.', $error, 'another firm cannot correct it');
         list($error) = $results->correct_quiz_attempt($firm, (int) $attempt['id'], 101, 'x', 0);
         Assert::same('Enter a score from 0 to 100.', $error, 'score range enforced');
+    },
+    'another attempt can be allowed with a reason, and a passing correction completes the training' => function () {
+        if (!TrainingTestKit::db_ready('results allow attempt')) {
+            return;
+        }
+        $k = 'ResultsTestKit';
+        $firm = TrainingTestKit::firm_id();
+        $client = TrainingTestKit::client_id('Alpha');
+        list($module_id, $version_id) = $k::module($firm);
+        $program = $k::program($firm, $client, 'Results Allow Attempt '.$k::tag());
+        $k::db()->write_setting($firm, 'Program', $program, 'retake_limit', 1, 0);
+        $slot = $k::slot($firm, $program, 1, 'Module', $module_id, 1);
+        $learner = $k::learner($firm, $client, 'Retry');
+        $enrollment = $k::enroll($firm, $client, $program, $learner);
+        $assignment_id = $k::assign($firm, $client, $program, $enrollment, $learner, $slot, $module_id, $version_id, 'Module', 1, date('Y-m-d H:i:s', strtotime('+20 days')));
+        $assignment = $k::assignment($assignment_id);
+        $first = $k::attempt($firm, $assignment, array(), 0, TrainingModel::now(), 1);
+        $second = $k::attempt($firm, $assignment, array(), 1, TrainingModel::now(), 2);
+        $learners = new TrainingLearnersModel();
+        $results = new TrainingResultsModel();
+
+        $standing = $learners->quiz_standing($firm, $assignment_id, 1);
+        Assert::same(array(2, 0, false, 2), array($standing['used'], $standing['grants'], $standing['passed'], $standing['last_number']), 'two attempts used, none allowed extra');
+        Assert::same(0, $learners->add_quiz_attempt($firm, $assignment, 1, 2, array(), array(), array(
+            'correct_count' => 3,
+            'question_count' => 3,
+            'score' => 100,
+            'passing_score' => 60,
+            'passed' => true
+        ), 0), 'a second attempt 2 is refused by the unique key');
+
+        $attempts = array_column($results->learner_records($firm, $learner)['attempts'], null, 'id');
+        Assert::true($attempts[$second]['can_allow'] && !$attempts[$first]['can_allow'], 'only the latest attempt offers Allow Another Attempt');
+
+        list($error) = $results->allow_quiz_attempt($firm, $assignment_id, 0, 'Not a quiz', 0);
+        Assert::same('That quiz was not found.', $error, 'only quiz items');
+        list($error) = $results->allow_quiz_attempt($k::other_firm(), $assignment_id, 1, 'x', 0);
+        Assert::same('Record not found.', $error, 'another firm cannot allow it');
+        list($error, $grant) = $results->allow_quiz_attempt($firm, $assignment_id, 1, 'Learner was interrupted', 5);
+        Assert::same('', $error, 'attempt allowed');
+        $row = $k::one('SELECT * FROM training_quiz_attempts WHERE id = :id', array(
+            'id' => $grant
+        ));
+        Assert::same(array('Correction', null, 'Learner was interrupted', 5), array($row['entry_type'], $row['corrects_id'], $row['reason'], (int) $row['created_by']), 'grant is an appended correction');
+        $standing = $learners->quiz_standing($firm, $assignment_id, 1);
+        Assert::same(1, $standing['grants'], 'one extra attempt');
+        Assert::same(3, 1 + 1 + $standing['grants'], 'allowance is retake limit plus grants');
+        $attempts = array_column($results->learner_records($firm, $learner)['attempts'], null, 'id');
+        Assert::same(1, $attempts[$second]['extra_attempts'], 'extra attempts shown');
+        Assert::same(array($first, $second), array_keys($attempts), 'grant is not listed as an attempt');
+        Assert::same(array(), $results->effective_best_scores($firm, array($assignment_id)), 'grant changes no score');
+
+        $learners->save_progress($firm, $assignment, 0, 'Done', array());
+        $learners->save_progress($firm, $assignment, 2, 'Done', array());
+        list($error) = $results->correct_quiz_attempt($firm, $second, 90, 'Question two was marked wrong in error', 5);
+        Assert::same('', $error, 'score corrected');
+        $standing = $learners->quiz_standing($firm, $assignment_id, 1);
+        Assert::true($standing['passed'], 'a passing correction counts as a pass');
+        $after = $k::assignment($assignment_id);
+        Assert::same('Completed', $after['assignment_status'], 'passing correction completes the training');
+        Assert::same('90.00', (string) $after['best_score'], 'best score from the correction');
+        Assert::same(1, (int) $k::one("SELECT COUNT(*) AS n FROM training_completions WHERE assignment_id = :a and entry_type = 'Completion'", array(
+            'a' => $assignment_id
+        ))['n'], 'one completion row');
+        $progress = $learners->progress($firm, $assignment_id);
+        Assert::same('Done', $progress[1]['item_state'], 'quiz step marked done');
+        list($error) = $results->allow_quiz_attempt($firm, $assignment_id, 1, 'Again', 0);
+        Assert::same('This training is no longer open, so no attempt can be added.', $error, 'no grant once complete');
     },
     'corrections, certificates and team over HTTP: only the right people' => function () {
         if (!TrainingTestKit::db_ready('results http') || !ResultsTestKit::server_up()) {

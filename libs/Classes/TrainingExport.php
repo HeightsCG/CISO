@@ -12,8 +12,13 @@ class TrainingExport
         '+',
         '-',
         '@',
+        '|',
         "\t",
-        "\r"
+        "\r",
+        "\u{FF1D}",
+        "\u{FF0B}",
+        "\u{FF0D}",
+        "\u{FF20}"
     );
 
     const DECIMAL_COLUMNS = array(
@@ -24,10 +29,31 @@ class TrainingExport
 
     const BOM = "\xEF\xBB\xBF";
 
-    /** Neutralises a value a spreadsheet would run as a formula. */
+    /**
+     * Neutralises a value a spreadsheet would run as a formula: one that
+     * starts with a formula character (ASCII or full width), a pipe, a tab or
+     * a carriage return, also after leading spaces or line breaks.
+     */
     public static function safe(string $value): string
     {
-        if ($value !== '' && in_array($value[0], self::FORMULA_STARTS, true)) {
+        if ($value === '') {
+            return $value;
+        }
+
+        if ($value[0] === "\t" || $value[0] === "\r") {
+            return "'".$value;
+        }
+
+        $trimmed = preg_replace('/^[\s\x{00A0}\x{3000}]+/u', '', $value);
+        $trimmed = $trimmed === null ? ltrim($value) : $trimmed;
+
+        if ($trimmed === '') {
+            return $value;
+        }
+
+        $first = mb_substr($trimmed, 0, 1, 'UTF-8');
+
+        if (in_array($first, self::FORMULA_STARTS, true)) {
             return "'".$value;
         }
 

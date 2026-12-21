@@ -584,7 +584,7 @@ class TrainingLibraryModel extends Model
                     $message = 'The key "'.$key.'" is already used by a removed module or a client customization.';
                     $row_errors[] = $message;
                     $errors[] = 'Module '.$key.': '.$message;
-                } elseif (is_array($m) && TrainingImport::encode($this->import_content($m)) === (string) $existing['draft_content']) {
+                } elseif (is_array($m) && self::same_content($this->import_content($m), (string) $existing['draft_content'])) {
                     $action = 'Unchanged';
                 } else {
                     $action = 'New Draft';
@@ -651,13 +651,30 @@ class TrainingLibraryModel extends Model
     }
 
     /** The MODULE object as stored: review_status defaults to Needs Review. */
+    /** An imported module always needs review, whatever the file says: a person reviews it in this firm. */
     private function import_content(array $m): array
     {
-        if (!isset($m['review_status'])) {
-            $m['review_status'] = 'Needs Review';
-        }
+        $m['review_status'] = 'Needs Review';
 
         return $m;
+    }
+
+    /** Whether the stored draft holds the same content as the import, apart from its review status. */
+    private static function same_content(array $content, string $stored): bool
+    {
+        if (TrainingImport::encode($content) === $stored) {
+            return true;
+        }
+
+        $draft = json_decode($stored, true);
+
+        if (!is_array($draft)) {
+            return false;
+        }
+
+        $draft['review_status'] = $content['review_status'];
+
+        return TrainingImport::encode($draft) === TrainingImport::encode($content);
     }
 
     /**
@@ -706,7 +723,7 @@ class TrainingLibraryModel extends Model
                 $id = (int) $existing['id'];
                 $result['module_ids'][$key] = $id;
 
-                if (TrainingImport::encode($content) === (string) $existing['draft_content']) {
+                if (self::same_content($content, (string) $existing['draft_content'])) {
                     $result['unchanged']++;
                     continue;
                 }

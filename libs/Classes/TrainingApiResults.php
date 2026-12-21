@@ -134,6 +134,37 @@ trait TrainingApiResults
         ));
     }
 
+    /** Grants one more attempt at a quiz the learner has not passed (a Correction row with the reason). */
+    public function training_results_allow_attemptAction()
+    {
+        if (!TrainingAccess::api_allows('records.correct')) {
+            return;
+        }
+
+        $reason = $this->t_input('reason');
+
+        if ($reason === '') {
+            $this->t_fail('Enter the reason for allowing another attempt.');
+            return;
+        }
+
+        if (mb_strlen($reason) > 1000) {
+            $this->t_fail('Keep the reason under 1,000 characters.');
+            return;
+        }
+
+        $result = $this->results_model()->allow_quiz_attempt(TrainingAccess::firm_id(), $this->t_int('assignment_id'), $this->t_int('item_index'), $reason, TrainingAccess::user_id());
+
+        if ($result[0] !== '') {
+            $this->t_fail($result[0]);
+            return;
+        }
+
+        $this->t_ok('Another attempt allowed.', array(
+            'correction_id' => $result[1]
+        ));
+    }
+
     public function learn_team_loadAction()
     {
         $firm = TrainingAccess::firm_id();

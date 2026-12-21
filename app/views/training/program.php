@@ -193,7 +193,8 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label for="tp_write_topic">Topic</label>
-                                <select class="form-select" id="tp_write_topic" data-style="form-control" data-container="body" data-live-search="true"></select>
+                                <input type="text" class="form-control" id="tp_write_topic" list="tp_write_topics" maxlength="60" autocomplete="off">
+                                <datalist id="tp_write_topics"></datalist>
                             </div>
                         </div>
                     </div>

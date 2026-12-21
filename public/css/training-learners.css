@@ -365,3 +365,21 @@
         width: 100%;
     }
 }
+
+@media (max-width: 600px) {
+    .mytraining__body table.data th:nth-child(2),
+    .mytraining__body table.data td:nth-child(2) {
+        display: none;
+    }
+
+    .mytraining__body table.data {
+        width: 100%;
+        table-layout: auto;
+    }
+
+    .mytraining__body table.data th,
+    .mytraining__body table.data td {
+        padding-left: var(--space-3);
+        padding-right: var(--space-3);
+    }
+}

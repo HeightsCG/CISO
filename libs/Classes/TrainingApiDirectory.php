@@ -302,6 +302,10 @@ trait TrainingApiDirectory
                 $this->t_fail('Enter the client admin email that Google access acts as.');
                 return;
             }
+            if (!TrainingDirectoryModel::admin_domain_matches($tenant, $admin_email)) {
+                $this->t_fail('The client admin email must be in the Workspace domain '.$tenant.'.');
+                return;
+            }
         } else {
             $admin_email = '';
         }
@@ -313,6 +317,11 @@ trait TrainingApiDirectory
 
         if ($this->directory_model()->client_connection($firm, $client_id) !== null) {
             $this->t_fail('This client already has a directory connection.');
+            return;
+        }
+
+        if ($this->directory_model()->tenant_in_use($provider, $tenant, 0)) {
+            $this->t_fail('Another connection already reads this directory. Each directory can have only one connection.');
             return;
         }
 
@@ -357,6 +366,19 @@ trait TrainingApiDirectory
             $admin_email = '';
         } elseif ($admin_email !== '' && (!filter_var($admin_email, FILTER_VALIDATE_EMAIL) || mb_strlen($admin_email) > 255)) {
             $this->t_fail('Enter a valid client admin email.');
+            return;
+        }
+
+        if ($connection['provider'] === 'Google') {
+            $check_email = $admin_email !== '' ? $admin_email : $this->directory_model()->admin_email($connection);
+            if (!TrainingDirectoryModel::admin_domain_matches($tenant, $check_email)) {
+                $this->t_fail('The client admin email must be in the Workspace domain '.$tenant.'.');
+                return;
+            }
+        }
+
+        if ($tenant !== strtolower((string) $connection['tenant_ref']) && $this->directory_model()->tenant_in_use((string) $connection['provider'], $tenant, (int) $connection['id'])) {
+            $this->t_fail('Another connection already reads this directory. Each directory can have only one connection.');
             return;
         }
 
@@ -407,7 +429,9 @@ trait TrainingApiDirectory
 
         $this->directory_model()->save_settings(TrainingAccess::firm_id(), $connection, $tenant, $admin_email, $include_mode, array_values($groups), $program_id, $this->t_input('exclude_service') === '1', $ids, $patterns, TrainingAccess::user_id());
 
-        $this->t_ok('Settings saved.');
+        $reapprove = $tenant !== (string) $connection['tenant_ref'] || $admin_email !== '';
+
+        $this->t_ok($reapprove ? 'Settings saved. The directory changed, so the connection needs approval again.' : 'Settings saved.');
     }
 
     public function training_directory_checkAction()

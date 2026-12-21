@@ -135,22 +135,6 @@ trait TrainingApiLearners
         $this->t_ok($messages[$status]);
     }
 
-    public function training_learners_inviteAction()
-    {
-        if (!TrainingAccess::api_allows('learners.manage')) {
-            return;
-        }
-
-        list($error, $raw) = $this->learners_model()->new_invite(TrainingAccess::firm_id(), $this->t_int('learner_id'), TrainingAccess::user_id());
-
-        if ($error !== '') {
-            $this->t_fail($error);
-            return;
-        }
-
-        $this->t_ok('New invite link made', $this->invite_extra($raw));
-    }
-
     public function training_learners_enrollAction()
     {
         if (!TrainingAccess::api_allows('learners.manage')) {
@@ -602,20 +586,15 @@ trait TrainingApiLearners
     private function quiz_gate(array $context, array $current)
     {
         $firm = TrainingAccess::firm_id();
-        $attempts = $this->learners_model()->quiz_attempts($firm, (int) $context['assignment']['id'], $context['item_index']);
+        $standing = $this->learners_model()->quiz_standing($firm, (int) $context['assignment']['id'], $context['item_index']);
 
-        foreach ($attempts as $attempt) {
-            if ((int) $attempt['passed'] === 1) {
-                return array(
-                    'message' => 'You have already passed this quiz.'
-                );
-            }
+        if ($standing['passed']) {
+            return array(
+                'message' => 'You have already passed this quiz.'
+            );
         }
 
-        $settings = $this->training_model()->settings_values($firm, $context['program_id']);
-        $allowed = 1 + max(0, (int) ($settings['retake_limit'] ?? 0));
-
-        if (count($attempts) >= $allowed) {
+        if ($standing['used'] >= $this->quiz_allowed($context, $standing)) {
             return array(
                 'message' => $this->contact_message($context)
             );
@@ -632,11 +611,17 @@ trait TrainingApiLearners
         return null;
     }
 
+    /** Attempts allowed: the first, the Retake Limit setting, and each extra attempt a firm admin allowed. */
+    private function quiz_allowed(array $context, array $standing): int
+    {
+        $settings = $this->training_model()->settings_values(TrainingAccess::firm_id(), $context['program_id']);
+
+        return 1 + max(0, (int) ($settings['retake_limit'] ?? 0)) + (int) $standing['grants'];
+    }
+
     private function contact_message(array $context): string
     {
-        $values = $this->training_model()->merge_values(TrainingAccess::firm_id(), (int) ($context['assignment']['learner_client_id'] ?? 0), $context['program_id']);
-
-        return TrainingModel::fill_merge_fields('You have used every attempt for this quiz. Please contact {{REPORTING_CONTACT}} for help.', $values)[0];
+        return $this->learners_model()->quiz_contact_message(TrainingAccess::firm_id(), (int) ($context['assignment']['learner_client_id'] ?? 0), $context['program_id']);
     }
 
     public function learn_quiz_submitAction()
@@ -693,17 +678,21 @@ trait TrainingApiLearners
             return;
         }
 
-        $attempts = $this->learners_model()->quiz_attempts($firm, (int) $context['assignment']['id'], $context['item_index']);
-        $number = count($attempts) + 1;
+        $standing = $this->learners_model()->quiz_standing($firm, (int) $context['assignment']['id'], $context['item_index']);
+        $number = $standing['last_number'] + 1;
         $clean_answers = array();
 
         foreach ($result['questions'] as $question) {
             $clean_answers[(string) $question['id']] = $question['chosen'];
         }
 
-        $this->learners_model()->add_quiz_attempt($firm, $context['assignment'], $context['item_index'], $number, $order, $clean_answers, $result, TrainingAccess::user_id());
+        if ($this->learners_model()->add_quiz_attempt($firm, $context['assignment'], $context['item_index'], $number, $order, $clean_answers, $result, TrainingAccess::user_id()) === 0) {
+            $this->t_fail('This attempt was already submitted. Reload the page to see your result.');
+            return;
+        }
+
         unset($current['data']['order']);
-        $left = 1 + $retake_limit - $number;
+        $left = $this->quiz_allowed($context, $standing) - $number;
 
         if ($result['passed']) {
             $current['data']['review'] = array();

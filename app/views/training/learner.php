@@ -13,7 +13,7 @@
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
                     <li><button type="button" class="dropdown-item" id="do_edit_open"><i class="fa-regular fa-pen"></i> Edit Details</button></li>
                     <?php if ($this->can_invite) { ?>
-                    <li><button type="button" class="dropdown-item" id="do_invite"><i class="fa-regular fa-link"></i> New Invite Link</button></li>
+                    <li><button type="button" class="dropdown-item" id="<?php echo $this->invite_needs_reason ? 'do_invite_open' : 'do_invite'; ?>"><i class="fa-regular fa-envelope"></i> Send New Invite</button></li>
                     <?php } ?>
                     <?php if ($this->learner['learner_status'] === 'Active') { ?>
                     <li><button type="button" class="dropdown-item do_status" data-status="Paused"><i class="fa-regular fa-pause"></i> Pause Learner</button></li>
@@ -178,6 +178,30 @@
     </div>
 </div>
 
+<?php if ($this->can_invite && $this->invite_needs_reason) { ?>
+<div class="modal fade" data-bs-backdrop="static" id="invite_modal" tabindex="-1" aria-labelledby="invite_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="invite_modal_title">Send New Invite</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This learner already set a password. A new invite lets whoever opens it choose a new one.</p>
+                <div class="form-group">
+                    <label for="invite_reason">Reason</label>
+                    <input type="text" class="form-control" id="invite_reason" maxlength="1000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_invite" class="btn btn--primary">Send Invite</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php } ?>
+
 <div class="modal fade" data-bs-backdrop="static" id="enroll_modal" tabindex="-1" aria-labelledby="enroll_modal_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -268,12 +292,26 @@ $(document).ready(function () {
         set_status('Removed', $('#remove_reason').val().trim(), '#do_remove');
     });
 
+    $('#do_invite_open').click(function () {
+        $('#invite_reason').val('').removeClass('is-invalid');
+        modal('invite_modal').show();
+    });
+
     $('#do_invite').click(function () {
+
+        var reason = $('#invite_reason').length ? $('#invite_reason').val().trim() : '';
+
+        if ($('#invite_reason').length && reason === '') {
+            $('#invite_reason').addClass('is-invalid');
+            toastr.error('Enter the reason for a new invite.');
+            return;
+        }
 
         set_loading('#do_invite', true);
 
-        ApiDataSvc.apiCall('post', 'training_learners_invite', {
-            learner_id: learner.id
+        ApiDataSvc.apiCall('post', 'training_schedule_invite', {
+            learner_id: learner.id,
+            reason: reason
         }, function (data) {
 
             var obj = JSON.parse(data);
@@ -283,6 +321,10 @@ $(document).ready(function () {
             if (!obj.success) {
                 toastr.error(obj.message);
                 return;
+            }
+
+            if ($('#invite_modal').length) {
+                modal('invite_modal').hide();
             }
 
             if (obj.invite_url) {

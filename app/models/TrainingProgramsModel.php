@@ -725,7 +725,7 @@ class TrainingProgramsModel extends Model
         return array(
             'key' => $key,
             'title' => $title,
-            'program_type' => $type_name === '' ? 'Security Awareness' : $type_name,
+            'program_type' => $type_name,
             'module_role' => $role,
             'topics' => array($topic),
             'level' => 'Foundational',
@@ -770,6 +770,10 @@ class TrainingProgramsModel extends Model
             if ((int) $type['id'] === (int) $program['program_type_id']) {
                 $type_name = $type['type_name'];
             }
+        }
+
+        if ($type_name === '') {
+            throw new RuntimeException('Choose a program type for this program in Program Details first.');
         }
 
         $key = $this->unique_key($company_id, 'program-'.$program['id'].'-'.$title);

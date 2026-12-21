@@ -773,6 +773,18 @@ $(document).ready(function () {
         });
     });
 
+    var consent_notice = <?php echo json_encode($this->consent_notice, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+    if (consent_notice[0] === 'success') {
+        toastr.success(consent_notice[1]);
+    } else if (consent_notice[0] === 'error') {
+        toastr.error(consent_notice[1]);
+    }
+
+    if (consent_notice[0] !== '') {
+        history.replaceState(null, '', '/training/directory');
+    }
+
     load();
 });
 </script>

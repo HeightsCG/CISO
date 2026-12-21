@@ -11,8 +11,6 @@ $(document).ready(function () {
     var CAN_EDIT = String(root.data('can-edit')) === '1';
     var CAN_LAUNCH = String(root.data('can-launch')) === '1';
 
-    var TOPICS = ['phishing', 'social engineering', 'passwords and authentication', 'account security', 'incident reporting', 'acceptable use', 'insider threat', 'data handling', 'privacy', 'physical security', 'remote work', 'mobile devices', 'artificial intelligence', 'fraud and payments', 'business continuity', 'third parties', 'malware', 'web browsing', 'social media', 'removable media', 'travel', 'misinformation', 'legal and contracts', 'data breach response', 'access control', 'records retention', 'home and family', 'collaboration tools'];
-
     var STATUS_TONE = {
         'Draft': 'status--info',
         'Scheduled': '',
@@ -34,6 +32,7 @@ $(document).ready(function () {
         editable: false,
         types: [],
         topics: [],
+        type_topics: [],
         standards: [],
         enrolled: 0
     };
@@ -149,6 +148,7 @@ $(document).ready(function () {
             S.editable = obj.editable && CAN_EDIT;
             S.types = obj.types;
             S.topics = obj.topics;
+            S.type_topics = obj.type_topics;
             S.standards = obj.standards;
             S.enrolled = num(obj.enrolled);
             render();
@@ -594,7 +594,7 @@ $(document).ready(function () {
             program_id: PROGRAM_ID,
             month: m,
             slot_kind: 'Certificate'
-        }, null, function (obj) {
+        }, this, function (obj) {
             if (!obj.success) {
                 toastr.error(obj.message);
                 return;
@@ -725,8 +725,9 @@ $(document).ready(function () {
         $('#tp_write_title').text('Write New Module for ' + month_name(write_month));
         $('#tp_write_name').val('').removeClass('is-invalid');
         $('#tp_write_kind').val('Module');
-        $('#tp_write_topic').html(TOPICS.map(function (t) {
-            return '<option value="' + esc(t) + '">' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</option>';
+        $('#tp_write_topic').val('').removeClass('is-invalid');
+        $('#tp_write_topics').html((S.type_topics.length > 0 ? S.type_topics : S.topics).map(function (t) {
+            return '<option value="' + esc(t) + '"></option>';
         }).join(''));
         $('#tp_write_form').prop('hidden', false);
         $('#tp_write_done').prop('hidden', true);
@@ -747,12 +748,18 @@ $(document).ready(function () {
             toastr.error('Enter a title.');
             return;
         }
+        var topic = $('#tp_write_topic').val().trim().toLowerCase().replace(/\s+/g, ' ');
+        if (topic === '') {
+            $('#tp_write_topic').addClass('is-invalid').trigger('focus');
+            toastr.error('Choose or type a topic.');
+            return;
+        }
         api('training_program_module_write', {
             program_id: PROGRAM_ID,
             month: write_month,
             slot_kind: $('#tp_write_kind').val(),
             title: name,
-            topic: $('#tp_write_topic').val()
+            topic: topic
         }, '#tp_write_save', function (obj) {
             if (!obj.success) {
                 toastr.error(obj.message);
@@ -913,7 +920,7 @@ $(document).ready(function () {
     $('#tp_fill_open').on('click', function () {
         api('training_program_fill_suggest', {
             program_id: PROGRAM_ID
-        }, null, function (obj) {
+        }, '#tp_fill_open', function (obj) {
             if (!obj.success) {
                 toastr.error(obj.message);
                 return;
@@ -975,7 +982,7 @@ $(document).ready(function () {
         api('training_program_yearly', {
             program_id: PROGRAM_ID,
             slot_kind: 'Certificate'
-        }, null, function (obj) {
+        }, '#tp_yearly_cert', function (obj) {
             if (!obj.success) {
                 toastr.error(obj.message);
                 return;

@@ -231,17 +231,27 @@ class TrainingLearnersModel extends Model
      * accounts of this firm: staff and portal accounts keep their own passwords.
      * Returns the raw token, or '' when the account is not a Learner account.
      */
-    public function issue_invite_token(int $company_id, int $user_id, int $by): string
+    /**
+     * A new set-password token for a Learner-role account. An account that
+     * already set its password gets one only when $replace_password is true
+     * (a firm admin with a recorded reason); otherwise ''.
+     */
+    public function issue_invite_token(int $company_id, int $user_id, bool $replace_password, int $by): string
     {
         $where = array(
             'user_id' => $user_id,
             'company_id' => $company_id,
             'role_id' => TrainingAccess::LEARNER_ROLE_ID
         );
-        $sql = "SELECT user_id FROM user_accounts
+        $sql = "SELECT user_id, reset_pw FROM user_accounts
                 WHERE user_id = :user_id and company_id = :company_id and role_id = :role_id and user_type = 'staff' and deleted = 0";
+        $rows = parent::select($sql, $where);
 
-        if (count(parent::select($sql, $where)) !== 1) {
+        if (count($rows) !== 1) {
+            return '';
+        }
+
+        if ((int) $rows[0]['reset_pw'] !== 1 && !$replace_password) {
             return '';
         }
 
@@ -362,7 +372,7 @@ class TrainingLearnersModel extends Model
 
         if ($create_account) {
             $user_id = $this->create_learner_account($company_id, $first, $last, $email, $by);
-            $invite = $this->issue_invite_token($company_id, $user_id, $by);
+            $invite = $this->issue_invite_token($company_id, $user_id, false, $by);
         }
 
         $data = array(
@@ -413,7 +423,12 @@ class TrainingLearnersModel extends Model
         return array('', $id, $invite, $existing === null);
     }
 
-    public function new_invite(int $company_id, int $learner_id, int $by): array
+    /**
+     * A new set-password link for a learner's Learner account. Once the
+     * learner has set a password, only a firm admin may replace it, with a
+     * reason that is kept in the learner's history. Returns array(error, raw token).
+     */
+    public function new_invite(int $company_id, int $learner_id, bool $is_firm_admin, string $reason, int $by): array
     {
         $learner = $this->get_learner($learner_id, $company_id);
 
@@ -421,16 +436,42 @@ class TrainingLearnersModel extends Model
             return array('Learner not found.', '');
         }
 
-        $raw = $this->issue_invite_token($company_id, (int) $learner['user_id'], $by);
+        if ((int) $learner['account_role_id'] !== TrainingAccess::LEARNER_ROLE_ID) {
+            return array('This learner signs in with their existing account, so no invite is needed.', '');
+        }
+
+        $password_set = (int) $learner['account_reset_pw'] !== 1;
+        $reason = trim($reason);
+
+        if ($password_set && !$is_firm_admin) {
+            return array('This learner already set a password. Only a firm admin can send a new set-password link.', '');
+        }
+
+        if ($password_set && $reason === '') {
+            return array('This learner already set a password. Enter the reason for sending a new set-password link.', '');
+        }
+
+        if (mb_strlen($reason) > 1000) {
+            return array('Keep the reason under 1,000 characters.', '');
+        }
+
+        $raw = $this->issue_invite_token($company_id, (int) $learner['user_id'], $password_set, $by);
 
         if ($raw === '') {
             return array('This learner signs in with their existing account, so no invite is needed.', '');
         }
 
-        $this->training->history($company_id, (int) $learner['client_id'], 'learner', $learner_id, 'Invite Created', array(
+        $details = array(
             'user_id' => (int) $learner['user_id'],
             'expires_days' => self::INVITE_DAYS
-        ), $by);
+        );
+
+        if ($password_set) {
+            $details['password_already_set'] = true;
+            $details['reason'] = $reason;
+        }
+
+        $this->training->history($company_id, (int) $learner['client_id'], 'learner', $learner_id, 'Invite Created', $details, $by);
 
         return array('', $raw);
     }
@@ -1059,6 +1100,177 @@ class TrainingLearnersModel extends Model
         return parent::select($sql, $where);
     }
 
+    /**
+     * Where a learner stands on one quiz, with corrections applied: attempts
+     * used, extra attempts a firm admin allowed (Correction rows that correct
+     * no attempt), whether any attempt counts as passed (an attempt's latest
+     * score correction decides), and the last attempt number.
+     */
+    public function quiz_standing(int $company_id, int $assignment_id, int $item_index): array
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'assignment_id' => $assignment_id,
+            'item_index' => $item_index
+        );
+        $sql = "SELECT id, entry_type, corrects_id, attempt_number, score, passed
+                FROM training_quiz_attempts
+                WHERE company_id = :company_id and assignment_id = :assignment_id and item_index = :item_index
+                ORDER BY id";
+        $attempts = array();
+        $grants = 0;
+
+        foreach (parent::select($sql, $where) as $row) {
+            if ($row['entry_type'] === 'Attempt') {
+                $attempts[(int) $row['id']] = $row;
+            } elseif ($row['corrects_id'] === null) {
+                $grants++;
+            } elseif (isset($attempts[(int) $row['corrects_id']])) {
+                $attempts[(int) $row['corrects_id']]['score'] = $row['score'];
+                $attempts[(int) $row['corrects_id']]['passed'] = $row['passed'];
+            }
+        }
+
+        $passed = false;
+        $last = 0;
+
+        foreach ($attempts as $attempt) {
+            $passed = $passed || (int) $attempt['passed'] === 1;
+            $last = max($last, (int) $attempt['attempt_number']);
+        }
+
+        return array(
+            'used' => count($attempts),
+            'grants' => $grants,
+            'passed' => $passed,
+            'last_number' => $last
+        );
+    }
+
+    /** What a learner who used every quiz attempt is told; never a placeholder when no contact is set. */
+    public function quiz_contact_message(int $company_id, int $client_id, int $program_id): string
+    {
+        $values = $this->training->merge_values($company_id, $client_id, $program_id);
+        $contact = trim((string) ($values['REPORTING_CONTACT'] ?? ''));
+
+        if ($contact === '') {
+            $contact = 'your administrator';
+        }
+
+        return 'You have used every attempt for this quiz. Please contact '.$contact.' for help.';
+    }
+
+    /** Best passing score across the assignment's quizzes, each attempt at its latest correction; null when none passed. */
+    private function effective_best_score(int $company_id, int $assignment_id)
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'assignment_id' => $assignment_id
+        );
+        $sql = "SELECT id, entry_type, corrects_id, score, passed
+                FROM training_quiz_attempts
+                WHERE company_id = :company_id and assignment_id = :assignment_id
+                ORDER BY id";
+        $attempts = array();
+
+        foreach (parent::select($sql, $where) as $row) {
+            if ($row['entry_type'] === 'Attempt') {
+                $attempts[(int) $row['id']] = $row;
+            } elseif ($row['corrects_id'] !== null && isset($attempts[(int) $row['corrects_id']])) {
+                $attempts[(int) $row['corrects_id']]['score'] = $row['score'];
+                $attempts[(int) $row['corrects_id']]['passed'] = $row['passed'];
+            }
+        }
+
+        $best = null;
+
+        foreach ($attempts as $attempt) {
+            if ((int) $attempt['passed'] === 1 && ($best === null || (float) $attempt['score'] > (float) $best)) {
+                $best = $attempt['score'];
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Appends a Correction row that allows one more attempt at a quiz. It
+     * corrects no attempt (corrects_id NULL, attempt_number 0), so it never
+     * changes a score. Returns array(error, id).
+     */
+    public function allow_quiz_attempt(int $company_id, array $assignment, int $item_index, string $reason, int $by): array
+    {
+        $data = array(
+            'company_id' => $company_id,
+            'assignment_id' => (int) $assignment['id'],
+            'learner_id' => (int) $assignment['learner_id'],
+            'module_version_id' => (int) $assignment['module_version_id'],
+            'item_index' => $item_index,
+            'attempt_number' => 0,
+            'question_order' => '[]',
+            'answers' => '{}',
+            'correct_count' => 0,
+            'question_count' => 0,
+            'score' => 0,
+            'passing_score' => 0,
+            'passed' => 0,
+            'entry_type' => 'Correction',
+            'corrects_id' => null,
+            'reason' => $reason,
+            'created_by' => $by,
+            'date_created' => TrainingModel::now()
+        );
+        $id = (int) parent::insert('training_quiz_attempts', $data);
+        $this->training->history($company_id, (int) $assignment['client_id'], 'assignment', (int) $assignment['id'], 'Quiz Attempt Allowed', array(
+            'item_index' => $item_index,
+            'correction_id' => $id,
+            'reason' => $reason
+        ), $by);
+
+        return array('', $id);
+    }
+
+    /**
+     * After a correction gives a quiz a passing score: marks that quiz step
+     * Done and completes the assignment when every required step is done.
+     * Returns true when this call completed it.
+     */
+    public function finish_after_quiz_pass(int $company_id, array $assignment, int $item_index, int $by): bool
+    {
+        if (!in_array($assignment['assignment_status'], array('Assigned', 'In Progress'), true)) {
+            return false;
+        }
+
+        $progress = $this->progress($company_id, (int) $assignment['id']);
+        $data = $progress[$item_index]['data'] ?? array();
+        unset($data['order']);
+        $data['review'] = array();
+        $this->save_progress($company_id, $assignment, $item_index, 'Done', $data);
+
+        $version = $this->training->get_version((int) $assignment['module_version_id'], $company_id);
+        $module = $version === null ? null : TrainingPlayer::decode((string) $version['content']);
+
+        if ($module === null) {
+            return false;
+        }
+
+        $states = array();
+
+        foreach ($this->progress($company_id, (int) $assignment['id']) as $index => $row) {
+            $states[$index] = $row['item_state'];
+        }
+
+        if (!TrainingPlayer::all_required_done($module, $states)) {
+            return false;
+        }
+
+        return $this->complete_assignment($company_id, $assignment, $by);
+    }
+
+    /**
+     * Appends one quiz attempt. Returns 0 when that attempt number is already
+     * recorded (two submits at once): the unique key allows only one.
+     */
     public function add_quiz_attempt(int $company_id, array $assignment, int $item_index, int $attempt_number, array $order, array $answers, array $result, int $by): int
     {
         $data = array(
@@ -1080,7 +1292,14 @@ class TrainingLearnersModel extends Model
             'date_created' => TrainingModel::now()
         );
 
-        return (int) parent::insert('training_quiz_attempts', $data);
+        try {
+            return (int) parent::insert('training_quiz_attempts', $data);
+        } catch (PDOException $e) {
+            if ((string) $e->getCode() === '23000') {
+                return 0;
+            }
+            throw $e;
+        }
     }
 
     public function add_signoff(int $company_id, array $assignment, int $item_index, string $policy_text, string $signed_name, string $ip, int $by): int
@@ -1148,13 +1367,7 @@ class TrainingLearnersModel extends Model
      */
     public function complete_assignment(int $company_id, array $assignment, int $by): bool
     {
-        $where = array(
-            'company_id' => $company_id,
-            'assignment_id' => (int) $assignment['id']
-        );
-        $sql = "SELECT MAX(score) AS best FROM training_quiz_attempts
-                WHERE company_id = :company_id and assignment_id = :assignment_id and entry_type = 'Attempt' and passed = 1";
-        $best = parent::select($sql, $where)[0]['best'];
+        $best = $this->effective_best_score($company_id, (int) $assignment['id']);
         $now = TrainingModel::now();
         $data = array(
             'assignment_status' => 'Completed',

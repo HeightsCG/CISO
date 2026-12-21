@@ -166,6 +166,7 @@ class TrainingDirectoryModel extends Model
             'client_id' => $client_id,
             'provider' => $provider,
             'tenant_ref' => $tenant_ref,
+            'consented_tenant' => $provider === 'Google' && self::admin_domain_matches($tenant_ref, $admin_email) ? $tenant_ref : null,
             'connection_status' => 'Pending Approval',
             'state_token' => bin2hex(random_bytes(32)),
             'access_token_enc' => null,
@@ -244,6 +245,17 @@ class TrainingDirectoryModel extends Model
         if ($tenant_ref !== (string) $connection['tenant_ref'] || $admin_email !== '') {
             $data['access_token_enc'] = null;
             $data['token_expires_at'] = null;
+            $data['consented_tenant'] = null;
+            $data['state_token'] = bin2hex(random_bytes(32));
+            $data['connection_status'] = 'Pending Approval';
+            $changed[] = 'approval_cleared';
+
+            if ($connection['provider'] === 'Google') {
+                $email = $admin_email !== '' ? $admin_email : $this->admin_email($connection);
+                if (self::admin_domain_matches($tenant_ref, $email)) {
+                    $data['consented_tenant'] = $tenant_ref;
+                }
+            }
         }
 
         $where = array(
@@ -258,6 +270,114 @@ class TrainingDirectoryModel extends Model
             'program_id' => $program_id,
             'exclusions' => count($ids) + count($patterns)
         ), $by);
+    }
+
+    /** Whether the Google admin email belongs to the Workspace domain the connection reads. */
+    public static function admin_domain_matches(string $domain, string $admin_email): bool
+    {
+        $at = strrpos($admin_email, '@');
+
+        if ($at === false || $domain === '') {
+            return false;
+        }
+
+        return strtolower(substr($admin_email, $at + 1)) === strtolower($domain);
+    }
+
+    /**
+     * Whether the directory owner approved this connection for its current
+     * tenant: Microsoft records the tenant its admin consent returned for this
+     * connection's state; Google records the domain when the admin email is
+     * inside it. Changing the tenant or admin email clears it.
+     */
+    public static function consented(array $connection): bool
+    {
+        $consented = strtolower((string) ($connection['consented_tenant'] ?? ''));
+
+        return $consented !== '' && $consented === strtolower((string) $connection['tenant_ref']);
+    }
+
+    /**
+     * Whether another live connection, in any firm, already reads this
+     * directory. One directory may feed only one connection.
+     */
+    public function tenant_in_use(string $provider, string $tenant_ref, int $except_id): bool
+    {
+        $where = array(
+            'provider' => $provider,
+            'tenant_ref' => strtolower($tenant_ref),
+            'consented' => strtolower($tenant_ref),
+            'except_id' => $except_id
+        );
+        $sql = "SELECT id FROM training_directory_connections
+                WHERE provider = :provider and (LOWER(tenant_ref) = :tenant_ref or LOWER(COALESCE(consented_tenant, '')) = :consented)
+                  and deleted = 0 and connection_status <> 'Disconnected' and id <> :except_id
+                LIMIT 1";
+
+        return count(parent::select($sql, $where)) > 0;
+    }
+
+    /**
+     * Records a Microsoft admin consent that came back to the directory page.
+     * The state must be the one issued for a live Microsoft connection of this
+     * firm; when the connection names a tenant ID the returned tenant must be
+     * that ID. The state is replaced so a consent link works once. Returns
+     * array(error, connection id).
+     */
+    public function record_consent(int $company_id, string $state, string $tenant, int $by): array
+    {
+        if (!preg_match('/^[0-9a-f]{64}$/', $state)) {
+            return array('This approval link is not valid. Copy a new link from the connection.', 0);
+        }
+
+        $where = array(
+            'company_id' => $company_id,
+            'state_token' => $state
+        );
+        $sql = "SELECT * FROM training_directory_connections
+                WHERE company_id = :company_id and state_token = :state_token and provider = 'Microsoft'
+                  and deleted = 0 and connection_status <> 'Disconnected'";
+        $rows = parent::select($sql, $where);
+
+        if (count($rows) !== 1 || !hash_equals((string) $rows[0]['state_token'], $state)) {
+            return array('This approval does not match a connection of this firm. Copy a new link from the connection.', 0);
+        }
+
+        $connection = $rows[0];
+        $tenant = strtolower(trim($tenant));
+        $tenant_ref = strtolower((string) $connection['tenant_ref']);
+
+        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $tenant)) {
+            return array('Microsoft did not say which tenant approved the connection.', 0);
+        }
+
+        $tenant_is_id = preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $tenant_ref) === 1;
+
+        if ($tenant_is_id && $tenant !== $tenant_ref) {
+            return array('The approval came from a different tenant than this connection names. Nothing was changed.', 0);
+        }
+
+        if ($this->tenant_in_use('Microsoft', $tenant, (int) $connection['id']) || $this->tenant_in_use('Microsoft', $tenant_ref, (int) $connection['id'])) {
+            return array('Another connection already reads this directory. Nothing was changed.', 0);
+        }
+
+        $data = array(
+            'consented_tenant' => $tenant_ref,
+            'state_token' => bin2hex(random_bytes(32)),
+            'updated_by' => $by,
+            'date_updated' => TrainingModel::now()
+        );
+        $update_where = array(
+            'id' => (int) $connection['id'],
+            'company_id' => $company_id
+        );
+        parent::update('training_directory_connections', $data, 'id = :id and company_id = :company_id', $update_where);
+        $this->training->history($company_id, (int) $connection['client_id'], 'directory_connection', (int) $connection['id'], 'Admin Consent Recorded', array(
+            'tenant' => $tenant_ref,
+            'tenant_id' => $tenant
+        ), $by);
+
+        return array('', (int) $connection['id']);
     }
 
     public function admin_email(array $connection): string

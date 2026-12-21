@@ -22,6 +22,8 @@ class TrainingDirectorySync
 {
     const REMOVED_PREFIX = 'Directory sync: ';
 
+    const NOT_APPROVED = 'The client administrator has not approved this connection for this directory yet. Complete the client approval, then check again.';
+
     const DIRECTORY_SOURCES = array(
         'Microsoft',
         'Google'
@@ -168,6 +170,10 @@ class TrainingDirectorySync
             return array(false, 'This connection is disconnected.');
         }
 
+        if (!TrainingDirectoryModel::consented($connection)) {
+            return array(false, self::NOT_APPROVED);
+        }
+
         $provider = null;
 
         try {
@@ -195,6 +201,10 @@ class TrainingDirectorySync
 
         if ($connection === null) {
             return array('Connection not found.', array());
+        }
+
+        if ($connection['connection_status'] === 'Disconnected' || !TrainingDirectoryModel::consented($connection)) {
+            return array(self::NOT_APPROVED, array());
         }
 
         $provider = null;
@@ -228,6 +238,10 @@ class TrainingDirectorySync
 
         if ($connection['connection_status'] === 'Disconnected') {
             return array(false, 'This connection is disconnected.', array());
+        }
+
+        if (!TrainingDirectoryModel::consented($connection)) {
+            return array(false, self::NOT_APPROVED, array());
         }
 
         $run = 'S'.date('YmdHis').'-'.bin2hex(random_bytes(4));

@@ -142,21 +142,31 @@ trait TrainingApiSchedule
         $this->t_ok('Renewal started. Waiting learners continue at the next scheduled run.');
     }
 
-    /** A new password link for a learner, logged and emailed only when training email is live. */
+    /**
+     * A new set-password link for a learner, emailed when training email is
+     * live and logged otherwise. The link itself goes back to the browser only
+     * outside production. A learner who already set a password gets a new
+     * link only from a firm admin with a reason.
+     */
     public function training_schedule_inviteAction()
     {
         if (!TrainingAccess::api_allows('learners.manage')) {
             return;
         }
 
-        list($error, $url) = (new TrainingMailer())->invite(TrainingAccess::firm_id(), $this->t_int('learner_id'), TrainingAccess::user_id());
+        list($error, $url) = (new TrainingMailer())->invite(TrainingAccess::firm_id(), $this->t_int('learner_id'), TrainingAccess::is_firm_admin(), $this->t_input('reason'), TrainingAccess::user_id());
 
         if ($error !== '') {
             $this->t_fail($error);
             return;
         }
 
-        $this->t_ok(TrainingMailer::live_enabled() ? 'Invite sent' : 'Invite logged. Email is not live here, so share the link yourself.', array(
+        if (Main::get_environment() === 'production') {
+            $this->t_ok(TrainingMailer::live_enabled() ? 'Invite sent.' : 'Invite logged. Training email is not live, so it was not sent.');
+            return;
+        }
+
+        $this->t_ok(TrainingMailer::live_enabled() ? 'Invite sent.' : 'Invite logged. Email is not live here, so share the link yourself.', array(
             'invite_url' => $url
         ));
     }

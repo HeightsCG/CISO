@@ -87,8 +87,17 @@ trait TrainingApiLibrary
             }
         }
 
+        $policy_choices = is_array($settings['policies'] ?? null) ? $settings['policies'] : array();
+        foreach (is_array($content['items'] ?? null) ? $content['items'] : array() as $item) {
+            $name = is_array($item) ? trim((string) ($item['policy_name'] ?? '')) : '';
+            if ($name !== '' && !in_array($name, $policy_choices, true)) {
+                $policy_choices[] = $name;
+            }
+        }
+
         $this->t_ok('ok', array(
             'standard_choices' => array_values($standard_choices),
+            'policy_choices' => array_values($policy_choices),
             'module' => $module,
             'content' => $content,
             'errors' => TrainingImport::validate_module($content),

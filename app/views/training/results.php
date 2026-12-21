@@ -167,6 +167,32 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" data-bs-backdrop="static" id="allow_modal" tabindex="-1" aria-labelledby="allow_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="allow_modal_title">Allow Another Attempt</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="panel__note" id="allow_summary"></p>
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label for="allow_reason">Reason</label>
+                            <textarea id="allow_reason" class="form-control" rows="3" maxlength="1000"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn--primary" id="do_allow">Allow Attempt</button>
+            </div>
+        </div>
+    </div>
+</div>
 <?php } ?>
 
 <div class="modal fade" data-bs-backdrop="static" id="export_modal" tabindex="-1" aria-labelledby="export_modal_title" aria-hidden="true">
@@ -407,6 +433,10 @@ $(document).ready(function () {
         return can_correct ? '<button type="button" class="btn btn--secondary btn--sm do_correct_open" data-type="' + type + '" data-id="' + parseInt(id, 10) + '">Correct</button>' : '';
     }
 
+    function allow_button(q) {
+        return can_correct && q.can_allow ? '<button type="button" class="btn btn--secondary btn--sm do_allow_open" data-id="' + parseInt(q.id, 10) + '">Allow Another Attempt</button> ' : '';
+    }
+
     function corrections_note(list) {
         if (!list || list.length === 0) {
             return '';
@@ -435,7 +465,8 @@ $(document).ready(function () {
         body = '';
         for (i = 0; i < r.attempts.length; i++) {
             var q = r.attempts[i];
-            body += '<tr><td>' + esc(q.training) + '<span class="listpage__sub">Attempt ' + parseInt(q.attempt_number, 10) + '</span>' + corrections_note(q.corrections) + '</td><td>' + esc(day(q.date_created)) + '</td><td class="num">' + pct(parseFloat(q.effective_score)) + '</td><td>' + status_cell(parseInt(q.effective_passed, 10) === 1 ? 'Passed' : 'Not Passed') + '</td><td class="num">' + correct_button('quiz', q.id) + '</td></tr>';
+            var extra = parseInt(q.extra_attempts, 10) || 0;
+            body += '<tr><td>' + esc(q.training) + '<span class="listpage__sub">Attempt ' + parseInt(q.attempt_number, 10) + (q.can_allow && extra > 0 ? ', ' + extra + ' extra ' + (extra === 1 ? 'attempt' : 'attempts') + ' allowed' : '') + '</span>' + corrections_note(q.corrections) + '</td><td>' + esc(day(q.date_created)) + '</td><td class="num">' + pct(parseFloat(q.effective_score)) + '</td><td>' + status_cell(parseInt(q.effective_passed, 10) === 1 ? 'Passed' : 'Not Passed') + '</td><td class="num">' + allow_button(q) + correct_button('quiz', q.id) + '</td></tr>';
         }
         $('#rec_quiz').html(r.attempts.length === 0 ? '<p class="tiles__empty">No quiz attempts.</p>' : table('<th scope="col">Training</th><th scope="col">Date</th><th scope="col" class="num">Score</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Actions</span></th>', body));
 
@@ -577,6 +608,47 @@ $(document).ready(function () {
             modal('correct_modal').hide();
             open_learner(learner.id, false);
             load(true);
+        });
+    });
+
+    var allowing = null;
+
+    $(document).on('click', '.do_allow_open', function () {
+        var row = find_record('quiz', parseInt($(this).data('id'), 10));
+        if (!row) {
+            return;
+        }
+        allowing = row;
+        $('#allow_summary').text(row.training + ', ' + row.attempt_number + (parseInt(row.attempt_number, 10) === 1 ? ' attempt' : ' attempts') + ' so far. The learner gets one more attempt at this quiz. Every attempt is kept.');
+        $('#allow_reason').val('').removeClass('is-invalid');
+        modal('allow_modal').show();
+    });
+
+    $('#do_allow').on('click', function () {
+        var reason = $('#allow_reason').val().trim();
+        $('#allow_reason').toggleClass('is-invalid', reason === '');
+        if (reason === '') {
+            toastr.error('Enter the reason for allowing another attempt.');
+            return;
+        }
+        if (!allowing) {
+            return;
+        }
+        set_loading('#do_allow', true);
+        ApiDataSvc.apiCall('post', 'training_results_allow_attempt', {
+            assignment_id: allowing.assignment_id,
+            item_index: allowing.item_index,
+            reason: reason
+        }, function (data) {
+            set_loading('#do_allow', false);
+            var obj = JSON.parse(data);
+            if (!obj.success) {
+                toastr.error(obj.message);
+                return;
+            }
+            toastr.success(obj.message);
+            modal('allow_modal').hide();
+            open_learner(learner.id, false);
         });
     });
 

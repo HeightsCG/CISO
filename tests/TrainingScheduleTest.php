@@ -974,6 +974,51 @@ return array(
         Assert::same(12, (int) $rows[0]['month_number'], 'line 921');
     },
 
+    'turning a client off stops new work and email; existing work stays; stored email has no password link' => function () use ($ready) {
+        if (!$ready('schedule client off')) {
+            return;
+        }
+        $firm = TrainingScheduleFixture::make_firm('Client Off');
+        $tm = TrainingScheduleFixture::db();
+        list($onboarding, $modules) = TrainingScheduleFixture::make_modules($firm, 4);
+        $client = TrainingScheduleFixture::make_client($firm, 'Schedule Client Off');
+        $program = TrainingScheduleFixture::make_program($firm, $client, 'Sched Client Off', 3, '2027-02-01', 'End', 'Launch Automatically', $onboarding, $modules);
+        list($error, $a) = TrainingScheduleFixture::lm()->save_learner($firm, $client, 0, array(
+            'first_name' => 'Casey',
+            'last_name' => 'Off',
+            'email' => 'casey.off.'.bin2hex(random_bytes(3)).'@example.com',
+            'department' => '',
+            'job_title' => '',
+            'manager_learner_id' => 0,
+            'is_manager' => false
+        ), 'Manual', 0);
+        Assert::same('', $error, 'learner with a sign-in made');
+        TrainingScheduleFixture::enroll($firm, $program, array($a));
+        $s = new TrainingScheduler();
+        $zone = new DateTimeZone('America/New_York');
+
+        $r = $s->run_firm($firm, new DateTimeImmutable('2027-02-02 12:00', $zone));
+        Assert::same(1, $r['steps'], 'client on: month assigned');
+        Assert::same(1, $r['emails'], 'client on: email logged');
+        $email = $tm->select('SELECT body FROM training_email_log WHERE company_id = :c and learner_id = :l', array(
+            'c' => $firm,
+            'l' => $a
+        ))[0];
+        Assert::true(strpos($email['body'], '[Set Password Link]') !== false, 'stored email names the link');
+        Assert::true(strpos($email['body'], '/account/reset/token/') === false, 'stored email holds no set-password token');
+        $before = count(TrainingScheduleFixture::steps($firm, $a));
+
+        $tm->set_client_training_enabled($firm, $client, false, 0);
+        $r = $s->run_firm($firm, new DateTimeImmutable('2027-03-02 12:00', $zone));
+        Assert::same(0, $r['steps'] + $r['assignments'] + $r['emails'], 'client off: nothing new, no email');
+        Assert::same($before, count(TrainingScheduleFixture::steps($firm, $a)), 'existing work kept');
+        Assert::true(!isset(TrainingScheduleFixture::emails($firm, $a)['2027-03']), 'no March email');
+
+        $tm->set_client_training_enabled($firm, $client, true, 0);
+        $r = $s->run_firm($firm, new DateTimeImmutable('2027-03-03 12:00', $zone));
+        Assert::same(1, $r['steps'], 'client on again: continues');
+    },
+
     'test firms are retired so the real worker skips them' => function () use ($ready) {
         if (!$ready('schedule retire')) {
             return;
