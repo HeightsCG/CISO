@@ -6,9 +6,12 @@
             <p class="headline__sub"><?php if (count($this->overdue) > 0) { ?><span class="status status--critical"></span><?php echo count($this->overdue); ?> Overdue<?php } elseif (count($this->current) > 0) { ?><span class="status status--info"></span><?php echo count($this->current); ?> To Do<?php } else { ?><span class="status status--ok"></span>All Caught Up<?php } ?></p>
             <?php } ?>
         </div>
-        <?php if ($this->is_manager) { ?>
+        <?php if ($this->has_record) { ?>
         <div class="headline__actions">
+            <?php if ($this->is_manager) { ?>
             <a class="btn btn--secondary btn--pill" href="/training/team"><i class="fa-regular fa-users" aria-hidden="true"></i> My Team</a>
+            <?php } ?>
+            <a class="btn btn--secondary btn--pill" href="/training/certificate"><i class="fa-regular fa-award" aria-hidden="true"></i> My Certificates</a>
         </div>
         <?php } ?>
     </header>

@@ -129,6 +129,17 @@ $(document).ready(function () {
                     <i class="fa-thin fa-graduation-cap"></i>
                     <span>Training</span>
                 </a>
+                <?php if ($this->controller == 'training' && !TrainingAccess::is_learner_page(Main::method_name())) { ?>
+                <div class="shell__sub" aria-label="Training">
+                    <a class="shell__sublink<?php echo in_array($this->method, array('index', 'program'), true) ? ' is-active' : ''; ?>" href="/training"<?php echo in_array($this->method, array('index', 'program'), true) ? ' aria-current="page"' : ''; ?>>Programs</a>
+                    <a class="shell__sublink<?php echo in_array($this->method, array('templates'), true) ? ' is-active' : ''; ?>" href="/training/templates"<?php echo in_array($this->method, array('templates'), true) ? ' aria-current="page"' : ''; ?>>Templates</a>
+                    <a class="shell__sublink<?php echo in_array($this->method, array('library', 'module', 'module_preview'), true) ? ' is-active' : ''; ?>" href="/training/library"<?php echo in_array($this->method, array('library', 'module', 'module_preview'), true) ? ' aria-current="page"' : ''; ?>>Library</a>
+                    <a class="shell__sublink<?php echo in_array($this->method, array('learners', 'learner'), true) ? ' is-active' : ''; ?>" href="/training/learners"<?php echo in_array($this->method, array('learners', 'learner'), true) ? ' aria-current="page"' : ''; ?>>Learners</a>
+                    <a class="shell__sublink<?php echo in_array($this->method, array('results'), true) ? ' is-active' : ''; ?>" href="/training/results"<?php echo in_array($this->method, array('results'), true) ? ' aria-current="page"' : ''; ?>>Results</a>
+                    <a class="shell__sublink<?php echo in_array($this->method, array('directory'), true) ? ' is-active' : ''; ?>" href="/training/directory"<?php echo in_array($this->method, array('directory'), true) ? ' aria-current="page"' : ''; ?>>Directory Sync</a>
+                    <a class="shell__sublink<?php echo in_array($this->method, array('emails'), true) ? ' is-active' : ''; ?>" href="/training/emails"<?php echo in_array($this->method, array('emails'), true) ? ' aria-current="page"' : ''; ?>>Email Log</a>
+                </div>
+                <?php } ?>
                 <?php if (TrainingAccess::has_learner_record()) { ?>
                 <a class="shell__link<?php echo ($this->controller == 'training' && TrainingAccess::is_learner_page(Main::method_name())) ? ' is-active' : ''; ?>" href="/training/my">
                     <i class="fa-thin fa-user-graduate"></i>

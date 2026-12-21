@@ -8,6 +8,7 @@
  */
 if (!defined('TRAINING_TEST_KIT')) {
     define('TRAINING_TEST_KIT', 1);
+    ini_set('memory_limit', '512M');
 
     spl_autoload_register(function ($class) {
         foreach (array(

@@ -50,6 +50,17 @@ return array(
             Assert::true(!preg_match('/^\s*(DROP|TRUNCATE|RENAME|ALTER|DELETE|UPDATE|REPLACE)\b/i', $statement), 'destructive statement: '.substr(trim($statement), 0, 60));
         }
     },
+    'later training migrations only change training tables' => function () {
+        foreach (glob(ROOT.'/sql/2026-12-21-training-*.sql') as $file) {
+            $code = preg_replace('/^\s*--.*$/m', '', file_get_contents($file));
+            foreach (preg_split('/;\s*(\r?\n|$)/', $code) as $statement) {
+                if (trim($statement) === '') {
+                    continue;
+                }
+                Assert::true((bool) preg_match('/^\s*(ALTER TABLE|UPDATE|CREATE TABLE IF NOT EXISTS)\s+training_/i', $statement), basename($file).': '.substr(trim($statement), 0, 60));
+            }
+        }
+    },
     'encryption round trip when configured' => function () {
         if (!TrainingTestKit::db_ready('encryption round trip') || !TrainingCrypto::configured()) {
             return;

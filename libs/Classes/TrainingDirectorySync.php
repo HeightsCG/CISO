@@ -240,7 +240,7 @@ class TrainingDirectorySync
         } catch (Throwable $e) {
             $message = self::safe_message($e);
             $this->keep_token($company_id, $connection_id, $provider);
-            $this->model->add_change($company_id, $client_id, $connection_id, $run, 0, '', 'Update', 'Failed', array(
+            $this->model->add_change($company_id, $client_id, $connection_id, $run, 0, '', 'Sync', 'Failed', array(
                 'event' => 'Sync Failed',
                 'error' => $message
             ));

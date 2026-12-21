@@ -584,13 +584,13 @@ if (!class_exists('DirectoryFakeTransport')) {
             $row = self::connection($cid);
             DT::same('Failed', $row['last_sync_status']);
             DT::true($row['last_error'] !== '', 'error recorded');
-            DT::same(1, self::changes($cid, 'Update', 'Failed'));
+            DT::same(1, self::changes($cid, 'Sync', 'Failed'));
 
             $fake->reject_all_tokens = true;
             list($ok, $message) = $sync->run($firm, $cid, 0);
             DT::true(!$ok && strpos($message, 'again') !== false, '401 after a fresh token fails the run');
             DT::same('Active', self::learner($firm, $client_id, $p['id'])['learner_status']);
-            DT::same(2, self::changes($cid, 'Update', 'Failed'));
+            DT::same(2, self::changes($cid, 'Sync', 'Failed'));
 
             DT::true(!self::file_has_any('/Users/danielglauber/ciso-training-build/server.log', $fake->issued), 'no token in server.log');
 

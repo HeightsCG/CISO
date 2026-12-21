@@ -7,7 +7,7 @@
  * to the sync itself.
  *
  * Column use: tenant_ref holds the Microsoft tenant ID or domain, or the
- * Google Workspace domain. refresh_token_enc holds the encrypted Google admin
+ * Google Workspace domain. admin_subject_enc holds the encrypted Google admin
  * email (domain-wide delegation issues no refresh token). include_groups is a
  * JSON list of {id, name}; excluded_ids is JSON {ids: [], patterns: []}.
  */
@@ -38,7 +38,7 @@ class TrainingDirectoryModel extends Model
         );
         $sql = "SELECT c.id, c.client_id, c.provider, c.tenant_ref, c.connection_status, c.include_mode, c.include_groups,
                        c.excluded_ids, c.exclude_service_accounts, c.program_id, c.last_sync_at, c.last_sync_status, c.last_error,
-                       c.state_token, IF(c.refresh_token_enc IS NULL or c.refresh_token_enc = '', 0, 1) AS has_admin_email,
+                       c.state_token, IF(c.admin_subject_enc IS NULL or c.admin_subject_enc = '', 0, 1) AS has_admin_email,
                        COALESCE(co.company_name, '') AS client_name, COALESCE(p.title, '') AS program_title,
                        (SELECT COUNT(*) FROM training_learners l
                          WHERE l.company_id = c.company_id and l.directory_connection_id = c.id and l.learner_status <> 'Removed') AS learner_count,
@@ -169,7 +169,7 @@ class TrainingDirectoryModel extends Model
             'connection_status' => 'Pending Approval',
             'state_token' => bin2hex(random_bytes(32)),
             'access_token_enc' => null,
-            'refresh_token_enc' => $admin_email !== '' ? TrainingCrypto::encrypt($admin_email) : null,
+            'admin_subject_enc' => $admin_email !== '' ? TrainingCrypto::encrypt($admin_email) : null,
             'token_expires_at' => null,
             'include_mode' => 'Everyone',
             'include_groups' => '[]',
@@ -218,7 +218,7 @@ class TrainingDirectoryModel extends Model
         );
 
         if ($admin_email !== '') {
-            $data['refresh_token_enc'] = TrainingCrypto::encrypt($admin_email);
+            $data['admin_subject_enc'] = TrainingCrypto::encrypt($admin_email);
         }
 
         $changed = array();
@@ -262,7 +262,7 @@ class TrainingDirectoryModel extends Model
 
     public function admin_email(array $connection): string
     {
-        $stored = (string) ($connection['refresh_token_enc'] ?? '');
+        $stored = (string) ($connection['admin_subject_enc'] ?? '');
 
         if ($stored === '') {
             return '';
