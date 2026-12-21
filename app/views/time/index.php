@@ -51,7 +51,7 @@
                 <div class="row">
                     <div class="col-md-12 form-group">
                         <label for="row_assessment">Assessment</label>
-                        <select id="row_assessment" class="form-control" disabled></select>
+                        <select id="row_assessment" class="form-control" data-live-search="true" data-size="8" disabled></select>
                     </div>
                 </div>
             </div>

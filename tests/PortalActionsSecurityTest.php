@@ -43,6 +43,8 @@ return array(
         $bootstrap = (string) file_get_contents(ROOT.'/app/Bootstrap.php');
 
         Assert::true(strpos($bootstrap, "\$name === 'apicontroller' && strpos(\$method, 'portal_') === 0") !== false, 'portal_ actions are let through');
+        Assert::true(strpos($bootstrap, "\$name === 'apicontroller' && \$method === 'save_profileAction'") !== false, 'a client can save their own profile');
+        Assert::true(strpos($bootstrap, "'profilecontroller'") !== false, 'a client can open their own profile');
     }
 
 );

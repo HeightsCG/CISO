@@ -70,6 +70,42 @@ class NotificationsModel extends Model {
         return $this->send($to_array, 0, $subject, $message);
     }
 
+    /**
+     * Sent to the address an account is leaving, so the owner hears of the
+     * change even when someone else made it and now holds the new inbox.
+     */
+    public function send_email_changed($old_email, $first_name, $new_email)
+    {
+        $subject = 'Your ' . Main::site_name() . ' email address was changed';
+
+        $variables = array(
+            'first_name' => htmlspecialchars($first_name, ENT_QUOTES, 'UTF-8'),
+            'site_name' => htmlspecialchars(Main::site_name(), ENT_QUOTES, 'UTF-8'),
+            'new_email' => htmlspecialchars($new_email, ENT_QUOTES, 'UTF-8')
+        );
+
+        $message = $this->build_email(
+            'email_changed',
+            $subject,
+            'The email address on your account was changed.',
+            'Did not make this change? Someone may have access to your account. Contact your administrator straight away.',
+            $variables
+        );
+
+        if ($message === '') {
+            return false;
+        }
+
+        $to_array = array(
+            array(
+                'email' => $old_email,
+                'name' => $first_name
+            )
+        );
+
+        return $this->send($to_array, 0, $subject, $message);
+    }
+
     public function send_mfa_code($user_email, $first_name, $raw_code)
     {
         $subject = 'Your ' . Main::site_name() . ' sign-in code';

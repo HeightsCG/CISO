@@ -332,6 +332,11 @@ class Bootstrap
             return;
         }
 
+        /* save_profile only ever updates the Session user_id's own name, username and email. */
+        if ($name === 'apicontroller' && $method === 'save_profileAction') {
+            return;
+        }
+
         if ($name === 'apicontroller' && $method === 'end_impersonationAction' && (int) Session::get('impersonator_id') > 0) {
             return;
         }

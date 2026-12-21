@@ -213,6 +213,7 @@ class InvoicesModel extends Model {
                     id,
                     invoice_id,
                     service_id,
+                    time_entry_ids,
                     line_source,
                     item_description,
                     quantity_milli,
@@ -397,9 +398,9 @@ class InvoicesModel extends Model {
 
             $insert = $this->db->prepare(
                 "INSERT INTO invoice_items
-                    (invoice_id, service_id, line_source, item_description, quantity_milli, unit_amount_cents, discount_type, discount_percent_bp, discount_cents, amount_cents, sort_order, updated_by, date_created, date_updated)
+                    (invoice_id, service_id, time_entry_ids, line_source, item_description, quantity_milli, unit_amount_cents, discount_type, discount_percent_bp, discount_cents, amount_cents, sort_order, updated_by, date_created, date_updated)
                  VALUES
-                    (:invoice_id, :service_id, :line_source, :item_description, :quantity_milli, :unit_amount_cents, :discount_type, :discount_percent_bp, :discount_cents, :amount_cents, :sort_order, :updated_by, :date_created, :date_updated)"
+                    (:invoice_id, :service_id, :time_entry_ids, :line_source, :item_description, :quantity_milli, :unit_amount_cents, :discount_type, :discount_percent_bp, :discount_cents, :amount_cents, :sort_order, :updated_by, :date_created, :date_updated)"
             );
 
             $subtotal = 0;
@@ -421,6 +422,7 @@ class InvoicesModel extends Model {
                 $insert->execute(array(
                     'invoice_id'          => $invoice_id,
                     'service_id'          => (int) ($line['service_id'] ?? 0),
+                    'time_entry_ids'      => (string) ($line['time_entry_ids'] ?? ''),
                     'line_source'         => 'Local',
                     'item_description'    => $line['item_description'],
                     'quantity_milli'      => $line['quantity_milli'],

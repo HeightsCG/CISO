@@ -166,7 +166,9 @@
                     </dl>
                 </div>
             </div>
+            <?php if ((int) Session::get('role_id') === 1) { ?>
             <button type="button" class="btn btn--destructive w-100" id="do_delete_open"><i class="fa-regular fa-trash"></i> Delete Client</button>
+            <?php } ?>
         </div>
     </div>
 </div>
@@ -789,7 +791,7 @@ $(document).ready(function () {
         var filled = bill_lines;
 
         $('#bill_time_modal').one('hidden.bs.modal', function () {
-            $(document).trigger('invoice_editor_fill', [filled.lines, filled.entry_ids]);
+            $(document).trigger('invoice_editor_fill', [filled.lines]);
             bootstrap.Modal.getOrCreateInstance(document.getElementById('invoice_modal')).show();
         });
 

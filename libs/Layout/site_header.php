@@ -153,13 +153,13 @@ $(document).ready(function () {
                     <svg class="shell__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shell__user-menu">
-                    <?php if (Session::get('user_type') !== 'portal') { ?>
                     <li>
                         <a class="dropdown-item" href="/profile">
                             <i class="fa-thin fa-user"></i>
                             <span>My Profile</span>
                         </a>
                     </li>
+                    <?php if (Session::get('user_type') !== 'portal') { ?>
                     <?php if ((int) Session::get('role_id') === 1) { ?>
                     <li>
                         <a class="dropdown-item" href="/settings/users">

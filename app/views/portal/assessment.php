@@ -1412,7 +1412,7 @@ $(document).ready(function () {
                 html += '<li class="evidence__item" data-id="' + list[i].id + '">'
                     + '<div><a href="#" class="evidence__open" data-id="' + list[i].id + '">' + esc(list[i].evidence_title) + '</a>'
                     + '<span class="evidence__meta">' + esc(list[i].file_name) + ' · ' + size_label(list[i].file_size) + '</span></div>'
-                    + (access.client_manage_evidence
+                    + (access.client_manage_evidence && list[i].can_unlink
                         ? '<button type="button" class="btn btn--tertiary btn--sm" data-action="detach" data-id="' + list[i].id + '" aria-label="Detach ' + esc(list[i].evidence_title) + '"><i class="fa-regular fa-link-slash"></i></button>'
                         : '')
                     + '</li>';

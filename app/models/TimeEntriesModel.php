@@ -280,6 +280,41 @@ class TimeEntriesModel extends Model {
         return parent::update('time_entries', $data, 'id IN ('.implode(', ', $placeholders).') and company_id = :company_id and client_id = :client_id and invoice_id IS NULL and deleted = 0', $where);
     }
 
+    /**
+     * On a re-saved draft, frees the time on it that the save no longer lists:
+     * anything left over from another client, and, when the save names its
+     * time entries, anything not among them. An empty list keeps this client's
+     * time where it is, because the editor only sends ids when it was filled
+     * from unbilled time.
+     */
+    public function release_unlisted($invoice_id, $company_id, $client_id, array $keep_entry_ids, $updated_by)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $keep_entry_ids), function ($id) {
+            return $id > 0;
+        })));
+
+        $where = array(
+            'released_invoice_id' => $invoice_id,
+            'company_id' => $company_id,
+            'client_id' => $client_id
+        );
+        $placeholders = array();
+
+        foreach ($ids as $index => $id) {
+            $placeholders[] = ':keep_'.$index;
+            $where['keep_'.$index] = $id;
+        }
+
+        $unlisted = (count($placeholders) > 0 ? ' or id NOT IN ('.implode(', ', $placeholders).')' : '');
+
+        $data = array(
+            'invoice_id' => null,
+            'updated_by' => $updated_by,
+            'date_updated' => date('Y-m-d H:i:s')
+        );
+        return parent::update('time_entries', $data, 'invoice_id = :released_invoice_id and company_id = :company_id and (client_id != :client_id'.$unlisted.')', $where);
+    }
+
     /** Makes the time on an invoice unbilled again, when that invoice is deleted or voided. */
     public function release_invoice($invoice_id, $company_id, $updated_by)
     {

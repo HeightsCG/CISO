@@ -1,4 +1,3 @@
-<input type="hidden" id="time_entry_ids" value="">
     <div class="invoice-main">
 
         <div class="invoice-doc invoice-doc--header">

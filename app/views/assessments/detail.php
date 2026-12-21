@@ -321,9 +321,11 @@
                             </div>
                         </div>
                     </section>
+                    <?php if ((int) Session::get('role_id') === 1) { ?>
                     <div class="prefs__actions">
                         <button type="button" class="btn btn--destructive" id="do_assessment_delete_open"><i class="fa-regular fa-trash"></i> Delete Assessment</button>
                     </div>
+                    <?php } ?>
                 </div>
             </div>
         </div>

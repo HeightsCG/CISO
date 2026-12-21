@@ -73,28 +73,20 @@ class Controller {
         return getenv('APPLICATION_ENV');
     }
 
+    /**
+     * The connecting address only. Forwarding headers are written by the
+     * client, so trusting them would let anyone choose the address that rate
+     * limits and throttles count against.
+     */
     public function get_ip_address(): string
     {
-        $candidates = array(
-            $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '',
-            $_SERVER['HTTP_CLIENT_IP'] ?? '',
-            $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '',
-            $_SERVER['HTTP_X_REAL_IP'] ?? '',
-            $_SERVER['REMOTE_ADDR'] ?? '',
-        );
-        foreach ($candidates as $raw) {
-            $raw = trim((string) $raw);
-            if ($raw === '') {
-                continue;
-            }
-            if (strpos($raw, ',') !== false) {
-                $raw = trim(explode(',', $raw, 2)[0]);
-            }
-            if (filter_var($raw, FILTER_VALIDATE_IP) !== false) {
-                return $raw;
-            }
+        $raw = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+
+        if (filter_var($raw, FILTER_VALIDATE_IP) === false) {
+            return '';
         }
-        return '';
+
+        return $raw;
     }
 
     public function get_user_agent(): string

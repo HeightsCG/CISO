@@ -160,6 +160,7 @@
 $(document).ready(function () {
 
     var client_id = <?php echo (int) $this->vault_client_id; ?>;
+    var can_delete = <?php echo (int) Session::get('role_id') === 1 ? 'true' : 'false'; ?>;
     var evidence = [];
     var folders = [];
     var selected_folder = 0;
@@ -262,7 +263,7 @@ $(document).ready(function () {
             + '<ul class="dropdown-menu dropdown-menu-end">'
             + '<li><button type="button" class="dropdown-item" data-action="folder_add" data-id="' + folder_id + '">New Subfolder</button></li>'
             + '<li><button type="button" class="dropdown-item" data-action="folder_edit" data-id="' + folder_id + '">Rename</button></li>'
-            + '<li><button type="button" class="dropdown-item dropdown-item--danger" data-action="folder_delete" data-id="' + folder_id + '">Delete</button></li>'
+            + (can_delete ? '<li><button type="button" class="dropdown-item dropdown-item--danger" data-action="folder_delete" data-id="' + folder_id + '">Delete</button></li>' : '')
             + '</ul></span>';
     }
 
@@ -356,7 +357,7 @@ $(document).ready(function () {
                 + (parseInt(e.evidence_private, 10) === 1
                     ? '<i class="fa-regular fa-eye"></i> Share with client'
                     : '<i class="fa-regular fa-lock"></i> Mark private') + '</button></li>'
-                + '<li><button type="button" class="dropdown-item dropdown-item--danger" data-action="delete" data-id="' + e.id + '"><i class="fa-regular fa-trash-can"></i> Delete</button></li>'
+                + (can_delete ? '<li><button type="button" class="dropdown-item dropdown-item--danger" data-action="delete" data-id="' + e.id + '"><i class="fa-regular fa-trash-can"></i> Delete</button></li>' : '')
                 + '</ul></span></td></tr>';
         }
 

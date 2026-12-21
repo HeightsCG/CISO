@@ -71,6 +71,8 @@ class SettingsController extends Controller {
         /* A free account has one seat, so there is no roster to manage - the page
            states what more seats are for instead of listing a single row. */
         $this->view->users_allowed = Plans::room('users', 1)['allowed'];
+        $company = $this->companies_model->get_company(Session::get('company_id'));
+        $this->view->firm_name = is_array($company) && count($company) === 1 ? (string) $company[0]['company_name'] : '';
         $this->view->render();
     }
 

@@ -285,10 +285,14 @@ $(document).ready(function () {
         }
     }
 
-    function add_line(description, quantity, unit_amount, discount_value, discount_type) {
+    function row_entries(row) {
+        return $(row).attr('data-entries') || '';
+    }
+
+    function add_line(description, quantity, unit_amount, discount_value, discount_type, time_entry_ids) {
         var idx = next_idx;
         next_idx++;
-        var html = '<tr data-idx="' + idx + '">'
+        var html = '<tr data-idx="' + idx + '" data-entries="' + esc(time_entry_ids || '') + '">'
             + '<td class="idx" data-cell="idx"></td>'
             + '<td><input type="text" class="form-control form-control-lg" data-field="description" aria-label="Description" value="' + esc(description) + '"></td>'
             + '<td class="num"><input type="text" class="form-control form-control-lg" data-field="quantity" inputmode="decimal" aria-label="Quantity" value="' + esc(quantity) + '"></td>'
@@ -746,7 +750,8 @@ $(document).ready(function () {
                 quantity: quantity.val().trim(),
                 unit_amount: unit.val().trim(),
                 discount_type: (discount_unit === 'None' || discount_raw === '' || parseFloat(discount_raw.replace(/[,\s%$]/g, '')) === 0 ? 'None' : discount_unit),
-                discount_value: discount_raw
+                discount_value: discount_raw,
+                time_entry_ids: String(row_entries(this))
             });
         });
 
@@ -774,8 +779,7 @@ $(document).ready(function () {
             ends_mode: $('#ends_mode').val(),
             ends_after: $('#ends_after').val().trim(),
             ends_on: $('#ends_on').val(),
-            lines_json: JSON.stringify(lines),
-            time_entry_ids: $('#time_entry_ids').val()
+            lines_json: JSON.stringify(lines)
         };
 
         set_loading('#do_save', true);
@@ -828,18 +832,16 @@ $(document).ready(function () {
         });
     });
 
-    $(document).on('invoice_editor_fill', function (event, lines, entry_ids) {
+    $(document).on('invoice_editor_fill', function (event, lines) {
         $('#line_rows').empty();
         for (var i = 0; i < lines.length; i++) {
-            add_line(lines[i].item_description, lines[i].quantity, lines[i].unit_amount, '0', 'None');
+            add_line(lines[i].item_description, lines[i].quantity, lines[i].unit_amount, '0', 'None', lines[i].time_entry_ids);
         }
-        $('#time_entry_ids').val(entry_ids.join(','));
         recalculate();
     });
 
     $('#invoice_modal').on('hidden.bs.modal', function () {
-        if ($('#time_entry_ids').val() !== '') {
-            $('#time_entry_ids').val('');
+        if (invoice_id === 0 && $('#line_rows tr[data-entries!=""]').length > 0) {
             $('#line_rows').empty();
             recalculate();
         }
@@ -848,7 +850,7 @@ $(document).ready(function () {
     load_clients();
 
     <?php foreach ($this->items as $item) { ?>
-    add_line(<?php echo json_encode(html_entity_decode((string) $item['item_description'], ENT_QUOTES, 'UTF-8'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, "<?php echo Money::format_quantity($item['quantity_milli']); ?>", "<?php echo number_format($item['unit_amount_cents'] / 100, 2, '.', ''); ?>", "<?php echo ($item['discount_type'] === 'Percent' ? Money::format_percent($item['discount_percent_bp']) : ($item['discount_type'] === 'Amount' ? number_format($item['discount_cents'] / 100, 2, '.', '') : '0')); ?>", "<?php echo htmlspecialchars($item['discount_type'], ENT_QUOTES, 'UTF-8'); ?>");
+    add_line(<?php echo json_encode(html_entity_decode((string) $item['item_description'], ENT_QUOTES, 'UTF-8'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>, "<?php echo Money::format_quantity($item['quantity_milli']); ?>", "<?php echo number_format($item['unit_amount_cents'] / 100, 2, '.', ''); ?>", "<?php echo ($item['discount_type'] === 'Percent' ? Money::format_percent($item['discount_percent_bp']) : ($item['discount_type'] === 'Amount' ? number_format($item['discount_cents'] / 100, 2, '.', '') : '0')); ?>", "<?php echo htmlspecialchars($item['discount_type'], ENT_QUOTES, 'UTF-8'); ?>", "<?php echo htmlspecialchars((string) $item['time_entry_ids'], ENT_QUOTES, 'UTF-8'); ?>");
     <?php } ?>
 
     <?php if ($this->invoice !== null && $this->invoice['due_date'] !== null) { ?>

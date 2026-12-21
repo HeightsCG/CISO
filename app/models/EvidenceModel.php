@@ -435,6 +435,50 @@ class EvidenceModel extends Model {
         );
     }
 
+    /**
+     * The portal's unlink: a client takes off only a link they made themselves,
+     * never one an assessor or another client user put on the control.
+     */
+    public function portal_unlink_evidence($evidence_id, $item_id, $company_id, $created_by)
+    {
+        if ((int) $created_by <= 0) {
+            return 0;
+        }
+
+        $check = parent::select(
+            "SELECT el.id
+             FROM evidence_links el
+                JOIN evidence e ON e.id = el.evidence_id
+                JOIN assessment_items ai ON ai.id = el.assessment_item_id
+                JOIN assessments a ON a.id = ai.assessment_id
+             WHERE el.evidence_id = :evidence_id
+                and el.assessment_item_id = :item_id
+                and el.created_by = :created_by
+                and e.company_id = :company_id
+                and a.company_id = :company_id2",
+            array(
+                'evidence_id' => $evidence_id,
+                'item_id' => $item_id,
+                'created_by' => $created_by,
+                'company_id' => $company_id,
+                'company_id2' => $company_id
+            )
+        );
+
+        if (count($check) !== 1) {
+            return 0;
+        }
+
+        return parent::delete_all(
+            'evidence_links',
+            'id = :link_id and created_by = :created_by',
+            array(
+                'link_id' => (int) $check[0]['id'],
+                'created_by' => $created_by
+            )
+        );
+    }
+
 
     /* ------------------------------------------------------------- folders */
 
@@ -528,6 +572,7 @@ class EvidenceModel extends Model {
                     e.file_name,
                     e.file_size,
                     e.uploaded_by,
+                    el.created_by AS linked_by,
                     DATE_FORMAT(e.date_created, df.sql_format) AS date_created_display
                 FROM
                     evidence_links el
@@ -651,11 +696,12 @@ class EvidenceModel extends Model {
         return parent::insert('evidence_folders', $data);
     }
 
-    public function update_folder($folder_id, $company_id, $parent_id, $folder_name, $updated_by)
+    public function update_folder($folder_id, $company_id, $client_id, $parent_id, $folder_name, $updated_by)
     {
         $where = array(
             'id' => $folder_id,
-            'company_id' => $company_id
+            'company_id' => $company_id,
+            'client_id' => $client_id
         );
         $data = array(
             'parent_id' => $parent_id,
@@ -663,7 +709,7 @@ class EvidenceModel extends Model {
             'updated_by' => $updated_by,
             'date_updated' => date('Y-m-d H:i:s')
         );
-        return parent::update('evidence_folders', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('evidence_folders', $data, 'id = :id and company_id = :company_id and client_id = :client_id', $where);
     }
 
     /**

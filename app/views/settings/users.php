@@ -104,33 +104,34 @@
             <div class="modal-body">
                 <input type="hidden" id="user_id" value="0">
                 <div class="row mb-4">
+                    <div class="col-md-12 form-group">
+                        <label for="company_id">Company</label>
+                        <select class="form-control" id="company_id" data-live-search="true" data-size="10">
+                            <option value="c0"><?php echo htmlspecialchars($this->firm_name, ENT_QUOTES, 'UTF-8'); ?></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row mb-4">
                     <div class="col-md-6 form-group">
-                        <label for="first_name">First Name <abbr title="required">*</abbr></label>
+                        <label for="first_name">First Name</label>
                         <input type="text" class="form-control" id="first_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Jane">
                     </div>
                     <div class="col-md-6 form-group">
-                        <label for="last_name">Last Name <abbr title="required">*</abbr></label>
+                        <label for="last_name">Last Name</label>
                         <input type="text" class="form-control" id="last_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Meier">
                     </div>
                 </div>
                 <div class="row mb-4">
                     <div class="col-md-6 form-group">
-                        <label for="u_name">Username <abbr title="required">*</abbr></label>
+                        <label for="u_name">Username</label>
                         <input type="search" class="form-control" id="u_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" autocapitalize="none" spellcheck="false" placeholder="jmeier">
                     </div>
                     <div class="col-md-6 form-group">
-                        <label for="user_email">Email <abbr title="required">*</abbr></label>
+                        <label for="user_email">Email</label>
                         <input type="email" class="form-control" id="user_email" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" autocapitalize="none" spellcheck="false" placeholder="jane.meier@example.com">
                     </div>
                 </div>
                 <div class="row mb-4">
-                    <div class="col-md-6 form-group">
-                        <label for="user_type">Account Type</label>
-                        <select class="form-control" id="user_type">
-                            <option value="staff">Staff</option>
-                            <option value="portal">Client Portal</option>
-                        </select>
-                    </div>
                     <div class="col-md-6 form-group">
                         <label for="user_status">Status</label>
                         <select class="form-control" id="user_status">
@@ -138,29 +139,22 @@
                             <option value="Disabled">Disabled</option>
                         </select>
                     </div>
-                </div>
-                <div class="row mb-4" id="role_row">
                     <div class="col-md-6 form-group">
                         <label for="role_id">Role</label>
                         <select class="form-control" id="role_id"></select>
                     </div>
+                </div>
+                <div class="row mb-4">
                     <div class="col-md-6 form-group">
                         <label for="bill_rate">Bill Rate (per hour)</label>
                         <input type="text" class="form-control" id="bill_rate" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" inputmode="decimal">
                     </div>
                 </div>
-                <div class="row mb-4" id="client_row" hidden>
-                    <div class="col-md-12 form-group">
-                        <label for="client_id">Client <abbr title="required">*</abbr></label>
-                        <select class="form-control" id="client_id"></select>
-                        <p class="import__hint">They will see only this client's assessments and evidence.</p>
-                    </div>
-                </div>
             </div>
             <div class="modal-footer">
-                <span class="me-auto">
-                    <button type="button" id="open_reset" class="btn btn--secondary"><i class="fa-regular fa-key"></i> Password Reset</button>
-                    <button type="button" id="open_delete" class="btn btn--destructive"><i class="fa-regular fa-trash"></i></button>
+                <span class="me-auto modal-footer__aux">
+                    <button type="button" id="open_reset" class="btn btn--secondary"><i class="fa-regular fa-key"></i> Reset</button>
+                    <button type="button" class="btn btn--destructive" id="open_delete"><i class="fa-regular fa-trash"></i> Delete</button>
                 </span>
                 <button type="button" class="btn btn--secondary" data-bs-dismiss="modal"><i class="fa-regular fa-xmark"></i> Cancel</button>
                 <button type="button" id="save" class="btn btn--primary"><i class="fa-regular fa-floppy-disk"></i> Save</button>
@@ -303,9 +297,11 @@ $(document).ready(function () {
         $("#last_name").val(data[8]);
         $("#u_name").val(data[2]);
         $("#user_email").val(data[3]);
+        $("#company_id").val(data[10] === 'portal' ? "p" + data[11] : "c0");
+        $("#company_id option").each(function () {
+            $(this).prop("disabled", (String($(this).val()).charAt(0) === "p") !== (data[10] === 'portal'));
+        });
         $("#role_id").val(data[9]);
-        $("#user_type").val(data[10] === 'portal' ? 'portal' : 'staff').prop("disabled", true);
-        $("#client_id").val(data[11]);
         $("#bill_rate").val(rate_text(data[12]));
         sync_type();
         $("#user_status").val(data[6]);
@@ -321,9 +317,9 @@ $(document).ready(function () {
         $("#last_name").val("");
         $("#u_name").val("");
         $("#user_email").val("");
-        $("#role_id").prop("selectedIndex", 0);
-        $("#user_type").val("staff").prop("disabled", false);
-        $("#client_id").prop("selectedIndex", 0);
+        $("#company_id option").prop("disabled", false);
+        $("#company_id").val("c0");
+        $("#role_id").val($("#role_id option").not('[value="' + client_role_id + '"]').first().val());
         $("#bill_rate").val("");
         sync_type();
         $("#user_status").val("Active");
@@ -398,8 +394,8 @@ $(document).ready(function () {
             toDo: (parseInt($("#user_id").val(), 10) > 0 ? "update" : "add"),
             user_id: $("#user_id").val(),
             role_id: $("#role_id").val(),
-            user_type: $("#user_type").val(),
-            client_id: $("#client_id").val(),
+            user_type: portal_selected() ? "portal" : "staff",
+            client_id: portal_selected() ? String($("#company_id").val()).slice(1) : 0,
             first_name: $("#first_name").val(),
             last_name: $("#last_name").val(),
             u_name: $("#u_name").val(),
@@ -466,20 +462,33 @@ $(document).ready(function () {
         $(this).val(value === '' || isNaN(parseFloat(value)) ? '' : parseFloat(value).toFixed(2));
     });
 
-    function sync_type() {
-        var portal = $("#user_type").val() === 'portal';
-        $("#client_row").prop("hidden", !portal);
-        $("#role_row").prop("hidden", portal);
+    function portal_selected() {
+        return String($("#company_id").val() || "").charAt(0) === "p";
     }
 
-    $("#user_type").on("change", sync_type);
+    function sync_type() {
+        var portal = portal_selected();
+        if (portal) {
+            $("#role_id").val(String(client_role_id));
+            $("#bill_rate").val("");
+        } else if (parseInt($("#role_id").val(), 10) === client_role_id) {
+            $("#role_id").val($("#role_id option").not('[value="' + client_role_id + '"]').first().val());
+        }
+        $("#role_id option[value='" + client_role_id + "']").prop("disabled", !portal);
+        $("#role_id, #bill_rate").prop("disabled", portal);
+    }
+
+    $("#company_id").on("change", sync_type);
 
     function load_clients() {
         ApiDataSvc.apiCall('post', 'load_clients', {}, function (data) {
             var obj = JSON.parse(data);
-            $("#client_id").empty();
+            $("#company_id option").not('[value="c0"]').remove();
             for (var i = 0; i < obj.length; i++) {
-                $("#client_id").append($("<option>").attr("value", obj[i].id).text(obj[i].company_name));
+                $("#company_id").append($("<option>")
+                    .attr("value", "p" + obj[i].id)
+                    .attr("data-subtext", "Client")
+                    .text(obj[i].company_name));
             }
         });
     }
@@ -489,9 +498,7 @@ $(document).ready(function () {
             var obj = JSON.parse(data);
             $("#role_id").empty();
             for (var i = 0; i < obj.length; i++) {
-                if (parseInt(obj[i].id, 10) !== client_role_id) {
-                    $("#role_id").append($("<option>").attr("value", obj[i].id).text(obj[i].role_name));
-                }
+                $("#role_id").append($("<option>").attr("value", obj[i].id).text(obj[i].role_name));
             }
         });
     }

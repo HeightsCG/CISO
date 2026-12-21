@@ -18,6 +18,9 @@ class ApiController extends Controller {
     /** user_roles.id for Admin - the administrator of a single company. */
     const ADMIN_ROLE_ID = 1;
 
+    /** The same words whether or not the name has an account, so a refusal reveals nothing. */
+    const THROTTLE_MESSAGE = 'Too many attempts. Try again in 15 minutes.';
+
     public $user_model;
     public $notifications_model;
     public $companies_model;
@@ -68,9 +71,16 @@ class ApiController extends Controller {
             exit;
         }
 
+        if ($this->user_model->is_throttled('login', $this->get_ip_address(), $this->post['u_name'])) {
+            $response['message'] = self::THROTTLE_MESSAGE;
+            echo json_encode($response);
+            exit;
+        }
+
         $rows = $this->user_model->get_user_by_username($this->post['u_name']);
 
         if (empty($rows)) {
+            $this->user_model->add_throttle_failure('login', $this->get_ip_address(), $this->post['u_name']);
             $response['message'] = 'Username or password is incorrect';
             echo json_encode($response);
             exit;
@@ -96,6 +106,8 @@ class ApiController extends Controller {
         }
 
         if (!password_verify($this->post['p_word'], $user['p_word'])) {
+
+            $this->user_model->add_throttle_failure('login', $this->get_ip_address(), $this->post['u_name']);
 
             if ($lockout_enabled) {
                 $count = (int) ($user['failed_login_count'] ?? 0) + 1;
@@ -168,6 +180,8 @@ class ApiController extends Controller {
      */
     private function finish_login(array $user, array $company): void
     {
+        $this->user_model->clear_throttle_failures('login', $user['u_name']);
+
         $csrf_token = Session::get(CSRF::SESSION_KEY);
         $_SESSION = array();
         Session::set(CSRF::SESSION_KEY, $csrf_token);
@@ -339,6 +353,10 @@ class ApiController extends Controller {
             $this->mfa_abandon('Too many incorrect codes. Sign in again.');
         }
 
+        if ($this->user_model->is_throttled('login', $this->get_ip_address(), $user['u_name'])) {
+            $this->mfa_abandon(self::THROTTLE_MESSAGE);
+        }
+
         $code = preg_replace('/\D/', '', (string) ($this->post['code'] ?? ''));
         $mode = (string) Session::get('mfa_mode');
         $verified = false;
@@ -369,6 +387,7 @@ class ApiController extends Controller {
         }
 
         if (!$verified) {
+            $this->user_model->add_throttle_failure('login', $this->get_ip_address(), $user['u_name']);
             echo json_encode(array(
                 'success' => false,
                 'message' => 'That code is not right. Check it and try again.'
@@ -400,6 +419,14 @@ class ApiController extends Controller {
             echo json_encode($response);
             exit;
         }
+
+        if ($this->user_model->is_throttled('reset', $this->get_ip_address(), $this->post['reset_email'])) {
+            $response['message'] = self::THROTTLE_MESSAGE;
+            echo json_encode($response);
+            exit;
+        }
+
+        $this->user_model->add_throttle_failure('reset', $this->get_ip_address(), $this->post['reset_email']);
 
         $rows = $this->user_model->get_user_by_email($this->post['reset_email']);
 
@@ -776,6 +803,11 @@ class ApiController extends Controller {
             exit;
         }
 
+        $previous = array(
+            'user_email' => (string) Session::get('user_email'),
+            'first_name' => (string) Session::get('first_name')
+        );
+
         $this->user_model->update_profile(
             $user_id,
             $this->post['first_name'],
@@ -783,6 +815,8 @@ class ApiController extends Controller {
             $this->post['u_name'],
             $this->post['user_email']
         );
+
+        $this->notify_email_change($previous, (string) $this->post['user_email']);
 
         Session::set('first_name', $this->post['first_name']);
         Session::set('last_name', $this->post['last_name']);
@@ -1408,6 +1442,11 @@ class ApiController extends Controller {
             Session::get('company_id')
         );
 
+        foreach ($data as $index => $row) {
+            $data[$index]['can_unlink'] = ((int) $row['linked_by'] > 0 && (int) $row['linked_by'] === (int) Session::get('user_id'));
+            unset($data[$index]['linked_by']);
+        }
+
         echo json_encode($data);
     }
 
@@ -1461,10 +1500,10 @@ class ApiController extends Controller {
             exit;
         }
 
-        $rows = $this->evidence_model->unlink_evidence($evidence['id'], $item['id'], Session::get('company_id'));
+        $rows = $this->evidence_model->portal_unlink_evidence($evidence['id'], $item['id'], Session::get('company_id'), (int) Session::get('user_id'));
 
         if ($rows === 0) {
-            $response['message'] = 'That attachment could not be found';
+            $response['message'] = 'You can only detach evidence you attached';
             echo json_encode($response);
             exit;
         }
@@ -2389,6 +2428,7 @@ class ApiController extends Controller {
             if ($user_type !== 'staff' || array_key_exists('bill_rate', $this->post)) {
                 $this->user_model->set_bill_rate($this->post['user_id'], ($user_type === 'staff' ? $bill_rate : null));
             }
+            $this->notify_email_change($existing, $this->input('user_email'));
             $response['success'] = true;
             $response['message'] = 'User updated';
             echo json_encode($response);
@@ -2887,6 +2927,8 @@ class ApiController extends Controller {
                 $global_admin,
                 ($user_type === 'staff' ? $bill_rate : null)
             );
+
+            $this->notify_email_change($existing, $this->input('user_email'));
 
             $response['success'] = true;
             $response['message'] = 'User updated';
@@ -3880,17 +3922,11 @@ class ApiController extends Controller {
             }
         }
 
-        if (count($this->evidence_model->check_folder_name($client_id, $parent_id, $folder_name, $folder_id)) > 0) {
-            $response['message'] = 'A folder with that name is already here';
-            echo json_encode($response);
-            exit;
-        }
-
         if ($folder_id > 0) {
 
             $folder = $this->evidence_model->get_folder($folder_id, $company_id);
 
-            if (count($folder) !== 1) {
+            if (count($folder) !== 1 || (int) $folder[0]['client_id'] !== $client_id) {
                 $response['message'] = 'That folder could not be found';
                 echo json_encode($response);
                 exit;
@@ -3901,8 +3937,17 @@ class ApiController extends Controller {
                 echo json_encode($response);
                 exit;
             }
+        }
 
-            $this->evidence_model->update_folder($folder_id, $company_id, $parent_id, $folder_name, Session::get('user_id'));
+        if (count($this->evidence_model->check_folder_name($client_id, $parent_id, $folder_name, $folder_id)) > 0) {
+            $response['message'] = 'A folder with that name is already here';
+            echo json_encode($response);
+            exit;
+        }
+
+        if ($folder_id > 0) {
+
+            $this->evidence_model->update_folder($folder_id, $company_id, $client_id, $parent_id, $folder_name, Session::get('user_id'));
 
             $response['success'] = true;
             $response['message'] = 'Folder updated';
@@ -5942,7 +5987,6 @@ class ApiController extends Controller {
         }
 
         $groups = array();
-        $entry_ids = array();
         $total_minutes = 0;
 
         foreach ($this->time_entries_model->unbilled_for_client($company_id, $client_id, $date_from, $date_to) as $entry) {
@@ -5956,14 +6000,15 @@ class ApiController extends Controller {
                     'rate' => (int) $entry['bill_rate_cents'],
                     'minutes' => 0,
                     'first' => $entry['entry_date'],
-                    'last' => $entry['entry_date']
+                    'last' => $entry['entry_date'],
+                    'ids' => array()
                 );
             }
 
+            $groups[$key]['ids'][] = (int) $entry['id'];
             $groups[$key]['minutes'] += (int) $entry['minutes'];
             $groups[$key]['first'] = min($groups[$key]['first'], $entry['entry_date']);
             $groups[$key]['last'] = max($groups[$key]['last'], $entry['entry_date']);
-            $entry_ids[] = (int) $entry['id'];
             $total_minutes += (int) $entry['minutes'];
         }
 
@@ -5983,7 +6028,8 @@ class ApiController extends Controller {
             $lines[] = array(
                 'item_description' => $group['user_name'].$what.', '.$span,
                 'quantity' => $quantity,
-                'unit_amount' => number_format($group['rate'] / 100, 2, '.', '')
+                'unit_amount' => number_format($group['rate'] / 100, 2, '.', ''),
+                'time_entry_ids' => implode(',', $group['ids'])
             );
 
             $total_cents += Money::line_amount(Money::to_quantity_milli($quantity), $group['rate']);
@@ -5995,7 +6041,6 @@ class ApiController extends Controller {
         $response['success'] = true;
         $response['message'] = '';
         $response['lines'] = $lines;
-        $response['entry_ids'] = $entry_ids;
         $response['hours'] = rtrim(rtrim(number_format($total_minutes / 60, 2, '.', ''), '0'), '.');
         $response['total'] = Money::format($total_cents, $currency);
         echo json_encode($response);
@@ -6232,7 +6277,10 @@ class ApiController extends Controller {
                 'discount_type'         => $discount_type,
                 'discount_percent_bp'   => $discount_bp,
                 'discount_amount_cents' => $discount_fixed,
-                'service_id'            => 0
+                'service_id'            => 0,
+                'time_entry_ids'        => implode(',', array_filter(array_map('intval', explode(',', (string) ($line['time_entry_ids'] ?? ''))), function ($id) {
+                    return $id > 0;
+                }))
             );
         }
 
@@ -6281,10 +6329,18 @@ class ApiController extends Controller {
             return;
         }
 
-        $time_entry_ids = $this->input('time_entry_ids');
+        $time_entry_ids = array();
 
-        if ($time_entry_ids !== '') {
-            $this->time_entries_model->mark_billed(explode(',', $time_entry_ids), $invoice_id, $company_id, $client_id, Session::get('user_id'));
+        foreach ($clean as $line) {
+            if ($line['time_entry_ids'] !== '') {
+                $time_entry_ids = array_merge($time_entry_ids, explode(',', $line['time_entry_ids']));
+            }
+        }
+
+        $this->time_entries_model->release_unlisted($invoice_id, $company_id, $client_id, $time_entry_ids, Session::get('user_id'));
+
+        if (count($time_entry_ids) > 0) {
+            $this->time_entries_model->mark_billed($time_entry_ids, $invoice_id, $company_id, $client_id, Session::get('user_id'));
         }
 
         $response['success'] = true;
@@ -6964,6 +7020,25 @@ class ApiController extends Controller {
      * Global admins are refused: a company admin who could change their email
      * and send a reset would take over the cross-tenant account.
      */
+    /**
+     * Tells the address an account is leaving that it was changed. Only the
+     * old inbox hears it: the new one belongs to whoever made the change.
+     */
+    private function notify_email_change(array $existing, string $new_email): void
+    {
+        $old_email = html_entity_decode((string) ($existing['user_email'] ?? ''), ENT_QUOTES, 'UTF-8');
+
+        if ($old_email === '' || mb_strtolower(trim($old_email)) === mb_strtolower(trim($new_email))) {
+            return;
+        }
+
+        $this->notifications_model->send_email_changed(
+            $old_email,
+            html_entity_decode((string) ($existing['first_name'] ?? ''), ENT_QUOTES, 'UTF-8'),
+            $new_email
+        );
+    }
+
     private function editable_company_user($user_id): array
     {
         $rows = $this->user_model->get_company_user((int) $user_id, Session::get('company_id'));

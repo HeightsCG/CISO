@@ -454,6 +454,90 @@ class UsersModel extends Model {
         return parent::update('user_accounts', $data, 'user_id = :user_id', $where);
     }
 
+    /** Failures one name may have inside the window before it is refused. */
+    const THROTTLE_IDENTIFIER_LIMIT = 5;
+
+    /** Failures one address may have inside the window before it is refused. */
+    const THROTTLE_IP_LIMIT = 20;
+
+    const THROTTLE_WINDOW_MINUTES = 15;
+
+    /**
+     * The name a throttle row is kept under: decoded, trimmed and lower-cased,
+     * so the same account typed two ways shares one counter.
+     */
+    public static function throttle_identifier($raw)
+    {
+        return mb_substr(mb_strtolower(trim(html_entity_decode((string) $raw, ENT_QUOTES, 'UTF-8'))), 0, 255);
+    }
+
+    /** Whether either counter has reached its limit. */
+    public static function throttle_blocks($identifier_count, $ip_count)
+    {
+        return (int) $identifier_count >= self::THROTTLE_IDENTIFIER_LIMIT
+            || (int) $ip_count >= self::THROTTLE_IP_LIMIT;
+    }
+
+    /**
+     * Whether a sign-in or reset request from this address for this name is
+     * refused. It does not look at user_accounts, so a name with no account is
+     * throttled exactly like a real one and the refusal reveals nothing.
+     */
+    public function is_throttled($throttle_scope, $throttle_ip, $throttle_identifier)
+    {
+        $where = array(
+            'scope_a' => $throttle_scope,
+            'identifier' => self::throttle_identifier($throttle_identifier),
+            'cutoff_a' => date('Y-m-d H:i:s', time() - self::THROTTLE_WINDOW_MINUTES * 60),
+            'scope_b' => $throttle_scope,
+            'ip' => (string) $throttle_ip,
+            'cutoff_b' => date('Y-m-d H:i:s', time() - self::THROTTLE_WINDOW_MINUTES * 60)
+        );
+        $sql = "SELECT
+                    (SELECT COUNT(*) FROM login_throttle t WHERE t.throttle_scope = :scope_a and t.throttle_identifier = :identifier and t.date_created > :cutoff_a) AS identifier_count,
+                    (SELECT COUNT(*) FROM login_throttle t WHERE t.throttle_scope = :scope_b and t.throttle_ip = :ip and t.date_created > :cutoff_b) AS ip_count";
+        $rows = parent::select($sql, $where);
+
+        if (!is_array($rows) || count($rows) !== 1) {
+            return false;
+        }
+
+        return self::throttle_blocks($rows[0]['identifier_count'], ($throttle_ip === '' ? 0 : $rows[0]['ip_count']));
+    }
+
+    /** Count one failure, and drop rows too old to matter to any window. */
+    public function add_throttle_failure($throttle_scope, $throttle_ip, $throttle_identifier)
+    {
+        parent::delete_all(
+            'login_throttle',
+            'date_created < :cutoff',
+            array(
+                'cutoff' => date('Y-m-d H:i:s', time() - 86400)
+            )
+        );
+
+        $data = array(
+            'throttle_scope' => $throttle_scope,
+            'throttle_ip' => (string) $throttle_ip,
+            'throttle_identifier' => self::throttle_identifier($throttle_identifier),
+            'date_created' => date('Y-m-d H:i:s')
+        );
+        return parent::insert('login_throttle', $data);
+    }
+
+    /** A completed sign-in wipes that name's failures; the address keeps its count. */
+    public function clear_throttle_failures($throttle_scope, $throttle_identifier)
+    {
+        return parent::delete_all(
+            'login_throttle',
+            'throttle_scope = :throttle_scope and throttle_identifier = :throttle_identifier',
+            array(
+                'throttle_scope' => $throttle_scope,
+                'throttle_identifier' => self::throttle_identifier($throttle_identifier)
+            )
+        );
+    }
+
     /** Force this account through the reset screen on its next request. */
     public function flag_password_reset($user_id)
     {
