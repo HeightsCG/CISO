@@ -384,6 +384,96 @@ class TrainingModel extends Model
         parent::update('training_program_types', $data, 'id = :id and company_id = :company_id', $where);
     }
 
+    /* ---------- Module versions ---------- */
+
+    /** A module (library or client copy) when it belongs to the firm. */
+    public function get_module(int $module_id, int $company_id)
+    {
+        $where = array(
+            'id' => $module_id,
+            'company_id' => $company_id
+        );
+        $sql = "SELECT * FROM training_modules WHERE id = :id and company_id = :company_id and deleted = 0";
+        $rows = parent::select($sql, $where);
+
+        return count($rows) === 1 ? $rows[0] : null;
+    }
+
+    public function get_version(int $version_id, int $company_id)
+    {
+        $where = array(
+            'id' => $version_id,
+            'company_id' => $company_id
+        );
+        $sql = "SELECT * FROM training_module_versions WHERE id = :id and company_id = :company_id";
+        $rows = parent::select($sql, $where);
+
+        return count($rows) === 1 ? $rows[0] : null;
+    }
+
+    /**
+     * Snapshots the module's current draft_content as a new immutable version and
+     * marks the module Published. When the draft is identical to the latest
+     * version no new version is made. Returns the published version id.
+     * Callers check library.publish and validate the content first.
+     */
+    public function publish_module(int $company_id, int $module_id, int $user_id, string $note = ''): int
+    {
+        $module = $this->get_module($module_id, $company_id);
+
+        if ($module === null) {
+            throw new RuntimeException('Module not found.');
+        }
+
+        $content = (string) $module['draft_content'];
+        $hash = hash('sha256', $content);
+        $where = array(
+            'module_id' => $module_id,
+            'company_id' => $company_id
+        );
+        $sql = "SELECT id, version_number, content_hash FROM training_module_versions
+                WHERE module_id = :module_id and company_id = :company_id
+                ORDER BY version_number DESC LIMIT 1";
+        $latest = parent::select($sql, $where);
+        $now = self::now();
+
+        if (count($latest) === 1 && $latest[0]['content_hash'] === $hash) {
+            $version_id = (int) $latest[0]['id'];
+        } else {
+            $number = count($latest) === 1 ? (int) $latest[0]['version_number'] + 1 : 1;
+            $data = array(
+                'company_id' => $company_id,
+                'module_id' => $module_id,
+                'version_number' => $number,
+                'title' => $module['title'],
+                'content' => $content,
+                'content_hash' => $hash,
+                'change_note' => mb_substr($note, 0, 500),
+                'published_by' => $user_id,
+                'date_published' => $now
+            );
+            $version_id = (int) parent::insert('training_module_versions', $data);
+        }
+
+        $data = array(
+            'module_status' => 'Published',
+            'published_version_id' => $version_id,
+            'updated_by' => $user_id,
+            'date_updated' => $now
+        );
+        $where = array(
+            'id' => $module_id,
+            'company_id' => $company_id
+        );
+        parent::update('training_modules', $data, 'id = :id and company_id = :company_id', $where);
+        $this->history($company_id, 0, 'module', $module_id, 'Published', array(
+            'version_id' => $version_id,
+            'note' => $note
+        ), $user_id);
+
+        return $version_id;
+    }
+
     /* ---------- Merge fields ---------- */
 
     /** Values for {{FIELD}} placeholders in module content. Empty ones are reported, never guessed. */
