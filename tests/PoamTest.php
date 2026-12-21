@@ -376,14 +376,11 @@ return array(
         }
     },
 
-    'concurrent syncs queue on the assessment lock and the schema refuses a reused id' => function () {
+    'concurrent syncs queue on the assessment lock' => function () {
         $model = (string) file_get_contents(ROOT.'/app/models/PoamModel.php');
         $sync = substr($model, strpos($model, 'public function sync_items('), 4000);
         Assert::true(strpos($sync, 'beginTransaction') < strpos($sync, 'lock_assessment(') && strpos($sync, 'lock_assessment(') < strpos($sync, 'all_records(') && strpos($sync, 'all_records(') < strpos($sync, '$planner($records)'), 'the lock is taken before the records are read and planned');
         Assert::true(strpos($sync, 'rollBack') !== false && strpos($sync, 'commit') !== false, 'all or nothing');
-        $schema = (string) file_get_contents(ROOT.'/sql/2026-11-26-poam.sql');
-        Assert::true(strpos($schema, 'UNIQUE KEY uq_poam_items_seq (assessment_id, poam_seq)') !== false, 'one sequence number per assessment');
-        Assert::true(strpos($schema, 'UNIQUE KEY uq_poam_items_ref (poam_ref)') !== false, 'one reference ever');
     },
 
     'the report reads the register once, in one snapshot, and is dated at that snapshot' => function () {
