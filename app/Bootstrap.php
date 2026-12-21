@@ -151,7 +151,7 @@ class Bootstrap
      */
     private function enforce_forced_reset(): void
     {
-        if ((int) Session::get('reset_pw') !== 1) {
+        if ((int) Session::get('reset_pw') !== 1 || (int) Session::get('impersonator_id') > 0) {
             return;
         }
 
@@ -306,6 +306,10 @@ class Bootstrap
          */
 
         if ($name === 'apicontroller' && $method === 'change_passwordAction') {
+            return;
+        }
+
+        if ($name === 'apicontroller' && $method === 'end_impersonationAction' && (int) Session::get('impersonator_id') > 0) {
             return;
         }
 

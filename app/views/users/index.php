@@ -128,6 +128,7 @@
             </div>
             <div class="modal-footer">
                 <span class="me-auto modal-footer__aux">
+                    <button type="button" id="open_impersonate" class="btn btn--secondary"><i class="fa-regular fa-user-secret"></i> Sign In As</button>
                     <button type="button" id="open_reset" class="btn btn--secondary"><i class="fa-regular fa-key"></i> Reset</button>
                     <button type="button" class="btn btn--destructive" id="open_delete"><i class="fa-regular fa-trash"></i> Delete</button>
                 </span>
@@ -153,6 +154,26 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="reset" class="btn btn--primary">Reset Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" data-bs-backdrop="static" id="impersonate_modal" tabindex="-1" aria-labelledby="impersonate_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="impersonate_modal_title">Sign In As User</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="impersonate_user_id" value="0">
+                <p>Sign in as <strong id="impersonate_name"></strong> from <strong id="impersonate_company"></strong>?</p>
+                <p class="import__hint">You see exactly what they see, and anything you change is saved to their account. Use Return to My Account at the top of the page to come back.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="impersonate" class="btn btn--primary">Sign In As User</button>
             </div>
         </div>
     </div>
@@ -292,6 +313,8 @@ $(document).ready(function () {
         load_clients(data[13], data[12]);
         sync_type();
         $("#open_reset").show();
+        $("#open_delete").show();
+        $("#open_impersonate").toggle(data[7] === "Active" && parseInt(data[14], 10) !== 1);
         $("#user_modal").modal("show");
     });
 
@@ -310,6 +333,7 @@ $(document).ready(function () {
         load_clients($("#company_id").val(), 0);
         sync_type();
         $("#open_reset").hide();
+        $("#open_impersonate").hide();
         $("#open_delete").hide();
         $("#user_modal").modal("show");
         setTimeout(function () {
@@ -337,6 +361,14 @@ $(document).ready(function () {
         switch_modal("#user_modal", "#reset_modal");
     });
 
+    $("#open_impersonate").click(function () {
+        reopen_user = true;
+        $("#impersonate_user_id").val($("#user_id").val());
+        $("#impersonate_name").text($("#first_name").val() + " " + $("#last_name").val());
+        $("#impersonate_company").text($("#company_id option:selected").text());
+        switch_modal("#user_modal", "#impersonate_modal");
+    });
+
     $("#open_delete").click(function () {
         reopen_user = true;
         $("#delete_user_id").val($("#user_id").val());
@@ -345,7 +377,7 @@ $(document).ready(function () {
         switch_modal("#user_modal", "#delete_modal");
     });
 
-    $("#reset_modal, #delete_modal").on("hidden.bs.modal", function () {
+    $("#reset_modal, #delete_modal, #impersonate_modal").on("hidden.bs.modal", function () {
         if (reopen_user) {
             reopen_user = false;
             setTimeout(function () {
@@ -428,6 +460,21 @@ $(document).ready(function () {
                 toastr.success(obj.message);
                 $("#reset_modal").modal("hide");
             } else {
+                toastr.error(obj.message);
+            }
+        });
+    });
+
+    $("#impersonate").click(function () {
+
+        set_loading("#impersonate", true);
+
+        ApiDataSvc.apiCall('post', 'global_impersonate', { user_id: $("#impersonate_user_id").val() }, function (data) {
+            var obj = JSON.parse(data);
+            if (obj.success) {
+                window.location.href = '/';
+            } else {
+                set_loading("#impersonate", false);
                 toastr.error(obj.message);
             }
         });

@@ -141,21 +141,7 @@ class ApiController extends Controller {
             }
         }
 
-        $non_session_fields = array(
-            'p_word',
-            'reset_token',
-            'reset_token_expires',
-            'failed_login_count',
-            'last_failed_login',
-            'locked_until',
-            'password_changed_at'
-        );
-
-        foreach ($user as $key => $value) {
-            if (!in_array($key, $non_session_fields)) {
-                Session::set($key, $value);
-            }
-        }
+        $this->load_user_session($user);
 
         session_regenerate_id(true);
 
@@ -2502,6 +2488,136 @@ class ApiController extends Controller {
 
         $response['success'] = true;
         $response['message'] = 'User deleted';
+        echo json_encode($response);
+    }
+
+    /**
+     * Every column of the user row except the credential and lockout ones goes
+     * into the session, at sign-in and on both sides of a switch. The plan and
+     * portal preview values are per-company caches, so they are dropped.
+     */
+    private function load_user_session(array $user): void
+    {
+        $non_session_fields = array(
+            'p_word',
+            'reset_token',
+            'reset_token_expires',
+            'failed_login_count',
+            'last_failed_login',
+            'locked_until',
+            'password_changed_at'
+        );
+
+        foreach ($user as $key => $value) {
+            if (!in_array($key, $non_session_fields)) {
+                Session::set($key, $value);
+            }
+        }
+
+        Session::destroyValue('plan_name');
+        Session::destroyValue('plan_name_at');
+        Session::destroyValue('portal_preview_client_id');
+    }
+
+    /**
+     * A global admin takes on another account to see what it sees. Their own
+     * id is kept as impersonator_id, which is the only way back: the session
+     * now carries the target's flags, global_admin included.
+     */
+    public function global_impersonateAction(){
+
+        $this->refuse_unless_global_admin();
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        if ((int) Session::get('impersonator_id') > 0) {
+            $response['message'] = 'Return to your own account first';
+            echo json_encode($response);
+            exit;
+        }
+
+        $admin_id = (int) Session::get('user_id');
+        $user_id = (int) ($this->post['user_id'] ?? 0);
+
+        if ($user_id === $admin_id) {
+            $response['message'] = 'That is your own account';
+            echo json_encode($response);
+            exit;
+        }
+
+        $rows = $this->user_model->get_user_by_id($user_id);
+
+        if (!is_array($rows) || count($rows) !== 1) {
+            $response['message'] = 'That user could not be found';
+            echo json_encode($response);
+            exit;
+        }
+
+        $user = $rows[0];
+
+        if ($user['user_status'] !== 'Active') {
+            $response['message'] = 'Only active accounts can be switched to';
+            echo json_encode($response);
+            exit;
+        }
+
+        if ((int) $user['global_admin'] === 1) {
+            $response['message'] = 'Global admin accounts cannot be switched to';
+            echo json_encode($response);
+            exit;
+        }
+
+        $this->load_user_session($user);
+        Session::set('impersonator_id', $admin_id);
+        session_regenerate_id(true);
+
+        error_log('[impersonation] user '.$admin_id.' switched to user '.$user_id);
+
+        $response['success'] = true;
+        $response['message'] = 'Switched to '.$user['first_name'].' '.$user['last_name'];
+        echo json_encode($response);
+    }
+
+    /**
+     * Restores the admin's own session. The admin row is re-read and must still
+     * be an active global admin; if it is not, the whole session ends.
+     */
+    public function end_impersonationAction(){
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        $admin_id = (int) Session::get('impersonator_id');
+
+        if ($admin_id <= 0) {
+            $response['message'] = 'You are already on your own account';
+            echo json_encode($response);
+            exit;
+        }
+
+        $user_id = (int) Session::get('user_id');
+        $rows = $this->user_model->get_user_by_id($admin_id);
+
+        if (!is_array($rows) || count($rows) !== 1 || $rows[0]['user_status'] !== 'Active' || (int) $rows[0]['global_admin'] !== 1) {
+            Session::destroy();
+            $response['message'] = 'Your session has ended. Sign in again.';
+            echo json_encode($response);
+            exit;
+        }
+
+        $this->load_user_session($rows[0]);
+        Session::destroyValue('impersonator_id');
+        session_regenerate_id(true);
+
+        error_log('[impersonation] user '.$admin_id.' returned from user '.$user_id);
+
+        $response['success'] = true;
+        $response['message'] = 'Back on your own account';
         echo json_encode($response);
     }
 

@@ -50,6 +50,22 @@ $(document).ready(function () {
         window.location.href = '/logout';
     });
 
+    $("#end_impersonation").click(function () {
+
+        set_loading("#end_impersonation", true);
+
+        ApiDataSvc.apiCall('post', 'end_impersonation', {}, function (data) {
+            var obj = JSON.parse(data);
+            if (obj.success) {
+                window.location.href = '/users';
+            } else {
+                set_loading("#end_impersonation", false);
+                toastr.error(obj.message);
+                window.location.href = '/';
+            }
+        });
+    });
+
 });
 </script>
 </head>
@@ -159,6 +175,13 @@ $(document).ready(function () {
             </div>
         </header>
         <main class="shell__workspace">
+            <?php if ((int) Session::get('impersonator_id') > 0) { ?>
+            <div class="preview-bar" role="status">
+                <i class="fa-regular fa-user-secret" aria-hidden="true"></i>
+                <span class="preview-bar__text">Signed in as <strong><?php echo htmlspecialchars(Session::get('first_name') . ' ' . Session::get('last_name'), ENT_QUOTES, 'UTF-8'); ?></strong>. Changes save to their account.</span>
+                <button type="button" class="btn btn--secondary btn--sm preview-bar__exit" id="end_impersonation">Return to My Account</button>
+            </div>
+            <?php } ?>
             <?php if (!empty($this->preview_client)) { ?>
             <div class="preview-bar" role="status">
                 <i class="fa-regular fa-eye" aria-hidden="true"></i>
