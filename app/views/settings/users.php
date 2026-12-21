@@ -106,21 +106,21 @@
                 <div class="row mb-4">
                     <div class="col-md-6 form-group">
                         <label for="first_name">First Name <abbr title="required">*</abbr></label>
-                        <input type="text" class="form-control" id="first_name" placeholder="Jane">
+                        <input type="text" class="form-control" id="first_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Jane">
                     </div>
                     <div class="col-md-6 form-group">
                         <label for="last_name">Last Name <abbr title="required">*</abbr></label>
-                        <input type="text" class="form-control" id="last_name" placeholder="Meier">
+                        <input type="text" class="form-control" id="last_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Meier">
                     </div>
                 </div>
                 <div class="row mb-4">
                     <div class="col-md-6 form-group">
                         <label for="u_name">Username <abbr title="required">*</abbr></label>
-                        <input type="text" class="form-control" id="u_name" autocapitalize="none" spellcheck="false" placeholder="jmeier">
+                        <input type="search" class="form-control" id="u_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" autocapitalize="none" spellcheck="false" placeholder="jmeier">
                     </div>
                     <div class="col-md-6 form-group">
                         <label for="user_email">Email <abbr title="required">*</abbr></label>
-                        <input type="email" class="form-control" id="user_email" autocapitalize="none" spellcheck="false" placeholder="jane.meier@example.com">
+                        <input type="email" class="form-control" id="user_email" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" autocapitalize="none" spellcheck="false" placeholder="jane.meier@example.com">
                     </div>
                 </div>
                 <div class="row mb-4">
@@ -140,9 +140,13 @@
                     </div>
                 </div>
                 <div class="row mb-4" id="role_row">
-                    <div class="col-md-12 form-group">
+                    <div class="col-md-6 form-group">
                         <label for="role_id">Role</label>
                         <select class="form-control" id="role_id"></select>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="bill_rate">Bill Rate (per hour)</label>
+                        <input type="text" class="form-control" id="bill_rate" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" inputmode="decimal">
                     </div>
                 </div>
                 <div class="row mb-4" id="client_row" hidden>
@@ -211,6 +215,7 @@
 $(document).ready(function () {
 
     var current_user_id = <?php echo (int) Session::get('user_id'); ?>;
+    var client_role_id = <?php echo (int) ApiController::CLIENT_ROLE_ID; ?>;
     var reopen_user = false;
 
     var table = $('#users_table').DataTable({
@@ -288,7 +293,7 @@ $(document).ready(function () {
 
         var data = table.row(this).data();
 
-        if (!data) {
+        if (!data || parseInt(data[13], 10) === 1) {
             return;
         }
 
@@ -299,8 +304,9 @@ $(document).ready(function () {
         $("#u_name").val(data[2]);
         $("#user_email").val(data[3]);
         $("#role_id").val(data[9]);
-        $("#user_type").val(data[10] === 'portal' ? 'portal' : 'staff');
+        $("#user_type").val(data[10] === 'portal' ? 'portal' : 'staff').prop("disabled", true);
         $("#client_id").val(data[11]);
+        $("#bill_rate").val(rate_text(data[12]));
         sync_type();
         $("#user_status").val(data[6]);
         $("#open_reset").show();
@@ -316,8 +322,9 @@ $(document).ready(function () {
         $("#u_name").val("");
         $("#user_email").val("");
         $("#role_id").prop("selectedIndex", 0);
-        $("#user_type").val("staff");
+        $("#user_type").val("staff").prop("disabled", false);
         $("#client_id").prop("selectedIndex", 0);
+        $("#bill_rate").val("");
         sync_type();
         $("#user_status").val("Active");
         $("#open_reset").hide();
@@ -397,7 +404,8 @@ $(document).ready(function () {
             last_name: $("#last_name").val(),
             u_name: $("#u_name").val(),
             user_email: $("#user_email").val(),
-            user_status: $("#user_status").val()
+            user_status: $("#user_status").val(),
+            bill_rate: $("#bill_rate").val().trim()
         };
 
         set_loading("#save", true);
@@ -449,6 +457,15 @@ $(document).ready(function () {
         });
     });
 
+    function rate_text(cents) {
+        return cents === null || cents === undefined || cents === '' ? '' : (parseInt(cents, 10) / 100).toFixed(2);
+    }
+
+    $("#bill_rate").on("blur", function () {
+        var value = $(this).val().replace(/[^0-9.]/g, '');
+        $(this).val(value === '' || isNaN(parseFloat(value)) ? '' : parseFloat(value).toFixed(2));
+    });
+
     function sync_type() {
         var portal = $("#user_type").val() === 'portal';
         $("#client_row").prop("hidden", !portal);
@@ -472,7 +489,9 @@ $(document).ready(function () {
             var obj = JSON.parse(data);
             $("#role_id").empty();
             for (var i = 0; i < obj.length; i++) {
-                $("#role_id").append($("<option>").attr("value", obj[i].id).text(obj[i].role_name));
+                if (parseInt(obj[i].id, 10) !== client_role_id) {
+                    $("#role_id").append($("<option>").attr("value", obj[i].id).text(obj[i].role_name));
+                }
             }
         });
     }
@@ -496,7 +515,9 @@ $(document).ready(function () {
                     obj[i].last_name,
                     obj[i].role_id,
                     obj[i].user_type,
-                    obj[i].client_id
+                    obj[i].client_id,
+                    obj[i].bill_rate_cents,
+                    obj[i].global_admin
                 ]);
             }
             table.draw();

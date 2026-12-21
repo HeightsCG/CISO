@@ -3,6 +3,10 @@ class AccountController extends Controller {
 
     public $protected = 1;
 
+    public $public_actions = array(
+        'resetAction'
+    );
+
     public $user_model;
 
     public function __construct(){

@@ -71,7 +71,7 @@ class InvoicesModel extends Model {
                     invoices i
                     JOIN companies co ON co.id = i.company_id
                     JOIN date_formats df ON df.id = co.date_format_id
-                    JOIN clients c ON c.id = i.client_id
+                    JOIN companies c ON c.id = i.client_id and c.parent_company_id = i.company_id
                 WHERE
                     i.company_id = :company_id
                     and
@@ -194,7 +194,7 @@ class InvoicesModel extends Model {
                     invoices i
                     JOIN companies co ON co.id = i.company_id
                     JOIN date_formats df ON df.id = co.date_format_id
-                    JOIN clients c ON c.id = i.client_id
+                    JOIN companies c ON c.id = i.client_id and c.parent_company_id = i.company_id
                 WHERE
                     i.id = :id
                     and

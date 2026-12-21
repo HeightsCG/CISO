@@ -67,7 +67,7 @@ class AssessmentsModel extends Model {
                     IFNULL(SUM(CASE WHEN ai.item_result <> 'Not Assessed' THEN 1 ELSE 0 END), 0) AS assessed_count
                 FROM
                     assessments a
-                    JOIN clients cl ON cl.id = a.client_id and cl.company_id = a.company_id and cl.deleted = 0
+                    JOIN companies cl ON cl.id = a.client_id and cl.parent_company_id = a.company_id and cl.deleted = 0
                     JOIN companies co ON co.id = a.company_id
                     JOIN date_formats df ON df.id = co.date_format_id
                     LEFT JOIN assessment_items ai ON ai.assessment_id = a.id and ai.deleted = 0 and ai.control_kind = 'control'
@@ -106,11 +106,20 @@ class AssessmentsModel extends Model {
                     a.client_id,
                     a.assessment_name,
                     a.standard_name,
+                    a.framework_key,
                     a.short_code,
                     a.version,
                     a.assessment_status,
                     a.start_date,
                     a.end_date,
+                    a.client_view_dashboard,
+                    a.client_view_controls,
+                    a.client_view_vault,
+                    a.client_view_poam,
+                    a.client_edit_results,
+                    a.client_add_comments,
+                    a.client_manage_evidence,
+                    a.client_edit_poam,
                     IFNULL(DATE_FORMAT(a.start_date, df.sql_format), '') AS start_date_display,
                     IFNULL(DATE_FORMAT(a.end_date, df.sql_format), '') AS end_date_display
                 FROM
@@ -139,11 +148,19 @@ class AssessmentsModel extends Model {
                     ai.id,
                     ai.control_identifier,
                     ai.parent_identifier,
+                    ai.control_kind,
                     ai.control_title,
                     ai.description,
+                    ai.guidance,
                     ai.family,
+                    ai.control_weight,
+                    ai.partial_weight,
+                    ai.control_flags,
                     ai.sort_order,
                     ai.item_result,
+                    ai.partial_credit,
+                    ai.applicability,
+                    ai.applicability_justification,
                     (SELECT COUNT(*)
                         FROM evidence_links el
                         JOIN evidence e ON e.id = el.evidence_id
@@ -162,11 +179,9 @@ class AssessmentsModel extends Model {
                     and
                     ai.deleted = 0
                     and
-                    ai.control_kind = 'control'
-                    and
                     a.deleted = 0
                 ORDER BY
-                    ai.family,
+                    CASE WHEN a.framework_key = '' THEN ai.family ELSE '' END,
                     ai.sort_order,
                     ai.control_identifier";
         return parent::select($sql, $where);
@@ -192,7 +207,7 @@ class AssessmentsModel extends Model {
                     assessments a
                     JOIN companies co ON co.id = a.company_id
                     JOIN date_formats df ON df.id = co.date_format_id
-                    LEFT JOIN clients c ON c.id = a.client_id and c.deleted = 0
+                    LEFT JOIN companies c ON c.id = a.client_id and c.parent_company_id = a.company_id and c.deleted = 0
                 WHERE
                     a.id = :id
                     and
@@ -842,6 +857,64 @@ class AssessmentsModel extends Model {
             'company_id' => $company_id
         );
         return parent::update('assessments', $data, 'id = :id and company_id = :company_id', $where);
+    }
+
+    public function save_client_access(
+        $assessment_id,
+        $company_id,
+        $client_view_dashboard,
+        $client_view_controls,
+        $client_view_vault,
+        $client_view_poam,
+        $client_edit_results,
+        $client_add_comments,
+        $client_manage_evidence,
+        $client_edit_poam,
+        $updated_by
+    )
+    {
+        $data = array(
+            'client_view_dashboard' => $client_view_dashboard,
+            'client_view_controls' => $client_view_controls,
+            'client_view_vault' => $client_view_vault,
+            'client_view_poam' => $client_view_poam,
+            'client_edit_results' => $client_edit_results,
+            'client_add_comments' => $client_add_comments,
+            'client_manage_evidence' => $client_manage_evidence,
+            'client_edit_poam' => $client_edit_poam,
+            'updated_by' => $updated_by,
+            'date_updated' => date('Y-m-d H:i:s')
+        );
+        $where = array(
+            'id' => $assessment_id,
+            'company_id' => $company_id
+        );
+        return parent::update('assessments', $data, 'id = :id and company_id = :company_id', $where);
+    }
+
+    /** The widest access any of this client's live assessments grants, for the client-wide evidence vault. */
+    public function client_vault_access($client_id, $company_id)
+    {
+        $where = array(
+            'client_id' => $client_id,
+            'company_id' => $company_id
+        );
+        $sql = "SELECT
+                    IFNULL(MAX(a.client_view_vault), 0) AS client_view_vault,
+                    IFNULL(MAX(a.client_manage_evidence), 0) AS client_manage_evidence,
+                    IFNULL(MAX(a.client_edit_poam), 0) AS client_edit_poam,
+                    IFNULL(MAX(GREATEST(a.client_view_vault, a.client_view_controls, a.client_view_poam)), 0) AS client_open_files
+                FROM
+                    assessments a
+                WHERE
+                    a.client_id = :client_id
+                    and
+                    a.company_id = :company_id
+                    and
+                    a.deleted = 0";
+        $rows = parent::select($sql, $where);
+
+        return $rows[0];
     }
 
     /** Other assessments of the same client and standard that this one can be compared against, oldest first. */

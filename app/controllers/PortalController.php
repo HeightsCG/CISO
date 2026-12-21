@@ -61,7 +61,10 @@ class PortalController extends Controller {
 
         $client = $this->client();
 
-        if ($client === null) {
+        $preview_admin = Session::get('user_type') === 'portal'
+            || (int) Session::get('role_id') === 1;
+
+        if ($client === null || !$preview_admin) {
             $this->refuse();
             return;
         }

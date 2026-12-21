@@ -451,7 +451,6 @@ a:hover {
     padding: var(--space-3) var(--space-4);
     background-image: none !important;
     border: 1px solid var(--border-strong);
-    border-left-width: 3px;
     border-radius: var(--radius);
     box-shadow: var(--shadow-overlay);
     font-family: var(--font-sans);
@@ -468,25 +467,21 @@ a:hover {
 #toast-container > .toast-error {
     background-color: var(--critical-bg);
     border-color: var(--critical-border);
-    border-left-color: var(--critical);
 }
 
 #toast-container > .toast-success {
     background-color: var(--ok-bg);
     border-color: var(--ok-border);
-    border-left-color: var(--ok);
 }
 
 #toast-container > .toast-warning {
     background-color: var(--high-bg);
     border-color: var(--high-border);
-    border-left-color: var(--high);
 }
 
 #toast-container > .toast-info {
     background-color: var(--info-bg);
     border-color: var(--info-border);
-    border-left-color: var(--info);
 }
 
 .toast-title {
@@ -1054,7 +1049,6 @@ table.data .actions {
     align-items: center;
     gap: var(--space-3);
     padding: 9px var(--space-6);
-    border-left: 2px solid transparent;
     font-size: var(--fs-body);
     font-weight: var(--fw-medium);
     color: var(--text-on-nav);
@@ -1069,7 +1063,6 @@ table.data .actions {
 
 .shell__link.is-active {
     background: var(--surface-nav-active);
-    border-left-color: var(--accent-border);
     color: var(--text-on-nav-active);
 }
 
@@ -1751,7 +1744,6 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .settings .submenu__link.active {
-    box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .settings-panes {
@@ -3159,7 +3151,6 @@ tr.is-drop-target > td:last-child {
     text-align: left;
     background: none;
     border: 0;
-    border-left: 2px solid transparent;
     cursor: pointer;
 }
 
@@ -3171,7 +3162,6 @@ tr.is-drop-target > td:last-child {
     font-weight: var(--fw-semibold);
     color: var(--accent);
     background: var(--accent-subtle);
-    border-left-color: var(--accent);
 }
 
 .vault__name {
@@ -3925,7 +3915,6 @@ table.data tbody tr.item__row {
     margin: var(--space-2) 0 0;
     padding: 0 0 0 var(--space-4);
     list-style: none;
-    border-left: 2px solid var(--border);
 }
 
 .asmt {
@@ -4522,7 +4511,6 @@ table.data--light td.pick__col-attach {
    not, so the page never holds an empty container waiting for bad news. */
 
 .attention {
-    border-left: 3px solid var(--high);
 }
 
 .attention .panel__title i {
@@ -4581,7 +4569,6 @@ table.data--light td.pick__col-attach {
 
 .rowlink:hover {
     background-color: var(--accent-subtle);
-    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .rowlink:hover + .metric,
@@ -4608,7 +4595,7 @@ table.data--light td.pick__col-attach {
 
 .rowlink:has(> * .rowlink__a:focus-visible, > .rowlink__a:focus-visible) {
     background-color: var(--accent-subtle);
-    box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 2px var(--accent);
+    box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .rowlink .rowlink {
@@ -4690,7 +4677,6 @@ table.data.lines .num .form-control {
     gap: 0 var(--space-4);
     padding: var(--space-4) var(--space-5);
     border: 1px solid var(--border);
-    border-left: 3px solid var(--text-muted);
     border-radius: var(--radius);
     background: var(--surface-app);
     margin: 0 0 var(--space-5);
@@ -4781,7 +4767,6 @@ table.data.lines .num .form-control {
 
 .alert--warn {
     border-color: var(--high-border);
-    border-left-color: var(--high);
     background: var(--high-bg);
 }
 
@@ -4797,7 +4782,6 @@ table.data.lines .num .form-control {
 
 .alert--critical {
     border-color: var(--critical-border);
-    border-left-color: var(--critical);
     background: var(--critical-bg);
 }
 
@@ -4813,7 +4797,6 @@ table.data.lines .num .form-control {
 
 .alert--info {
     border-color: var(--accent-border);
-    border-left-color: var(--accent);
     background: var(--accent-subtle);
 }
 
@@ -6631,7 +6614,6 @@ table.data tbody tr.item__row.is-selected td {
     align-items: stretch;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
-    border-left: 3px solid transparent;
 }
 
 .objectives__item + .objectives__item {
@@ -6639,19 +6621,15 @@ table.data tbody tr.item__row.is-selected td {
 }
 
 .objectives__item[data-result="Implemented"] {
-    border-left-color: var(--ok);
 }
 
 .objectives__item[data-result="Partially Implemented"] {
-    border-left-color: var(--high);
 }
 
 .objectives__item[data-result="Not Implemented"] {
-    border-left-color: var(--critical);
 }
 
 .objectives__item[data-result="Not Applicable"] {
-    border-left-color: var(--border-strong);
 }
 
 .objectives__text {
@@ -7035,7 +7013,6 @@ table.data--light.reports__table {
 
 .checks__item {
     padding: var(--space-2) var(--space-3);
-    border-left: 3px solid var(--border-strong);
     background: var(--surface-sunken);
 }
 
@@ -7044,7 +7021,6 @@ table.data--light.reports__table {
 }
 
 .checks__item--block {
-    border-left-color: var(--high);
 }
 
 .checks__message {
@@ -7283,7 +7259,6 @@ table.data--light.reports__table {
     line-height: 0.98;
     letter-spacing: -0.02em;
     color: #FFFFFF;
-    border-left: 4px solid var(--land-amber);
     padding-left: 28px;
 }
 
@@ -7534,7 +7509,6 @@ table.data--light.reports__table {
     font-size: 14px;
     background: #FFFFFF;
     border: 1px solid var(--border);
-    border-left: 3px solid var(--border);
 }
 
 .mock__row + .mock__row,
@@ -7544,11 +7518,9 @@ table.data--light.reports__table {
 }
 
 .mock__row.is-met {
-    border-left-color: var(--ok);
 }
 
 .mock__row.is-gap {
-    border-left-color: var(--critical);
 }
 
 .mock__pill {
@@ -7576,7 +7548,6 @@ table.data--light.reports__table {
 
 .mock__file {
     flex-wrap: wrap;
-    border-left-color: var(--accent);
 }
 
 .mock__file-name {
@@ -7600,7 +7571,6 @@ table.data--light.reports__table {
 
 .mock__report {
     font-weight: 600;
-    border-left-color: var(--land-amber);
 }
 
 .land__photo {
@@ -10359,7 +10329,6 @@ body.app .review__stale {
     line-height: 1.45;
     color: var(--text-primary);
     background: var(--high-bg);
-    border-left: 3px solid var(--high);
     border-radius: var(--radius);
 }
 
@@ -10748,7 +10717,6 @@ body.app table.data tbody tr.item__row.is-selected td {
 }
 
 body.app table.data tbody tr.item__row.is-selected td:first-child {
-    box-shadow: inset 3px 0 0 var(--accent);
 }
 
 body.app .subtabs--inner {
@@ -11446,6 +11414,7 @@ body.app .poam__ms--edit .bootstrap-select:not([class*="col-"]):not([class*="for
     margin-right: var(--space-1);
 }
 
+#dash > .summary,
 #dash .dash__results {
     flex: 0 0 auto;
     margin-top: var(--space-4);
@@ -12147,4 +12116,197 @@ a.land__nav-cta:hover {
 .is-portal-preview #poam_comments {
     pointer-events: none;
     background-color: var(--surface-inset);
+}
+
+.timesheet__toolbar {
+    justify-content: flex-start;
+    gap: var(--space-2);
+}
+
+.timesheet__week {
+    min-width: 200px;
+    font-weight: var(--fw-semibold);
+}
+
+body.app table.data.timesheet {
+    table-layout: fixed;
+    width: 100%;
+}
+
+body.app table.data.timesheet thead th.timesheet__day,
+body.app table.data.timesheet thead th.timesheet__sum,
+body.app table.data.timesheet tbody td.timesheet__slot,
+body.app table.data.timesheet tbody td.timesheet__total,
+body.app table.data.timesheet tfoot td.timesheet__total {
+    width: 120px;
+    padding-left: 8px;
+    padding-right: 8px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+body.app table.data.timesheet .timesheet__day.is-today {
+    color: var(--accent);
+}
+
+.timesheet__date {
+    color: var(--text-muted);
+    font-weight: var(--fw-regular);
+}
+
+.timesheet__slot {
+    position: relative;
+}
+
+body.app .timesheet__cell.form-control {
+    width: 100%;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.timesheet__slot.is-billed .timesheet__cell.form-control {
+    color: var(--text-muted);
+    background: var(--surface-sunken);
+    cursor: default;
+}
+
+body.app table.data.timesheet .timesheet__action {
+    width: 56px;
+    padding-left: 0;
+    padding-right: 16px;
+    text-align: right;
+}
+
+.timesheet__remove {
+    padding: 6px;
+    font-size: 14px;
+    color: var(--text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm, 6px);
+    cursor: pointer;
+}
+
+.timesheet__remove:hover {
+    color: var(--critical);
+}
+
+.timesheet__notes,
+.timesheet__mark {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.timesheet__notes {
+    padding: 0 2px;
+    background: none;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.timesheet__slot:hover .timesheet__notes,
+.timesheet__slot:focus-within .timesheet__notes,
+.timesheet__slot.has-notes .timesheet__notes {
+    opacity: 1;
+}
+
+.timesheet__slot.has-notes .timesheet__notes {
+    color: var(--accent);
+}
+
+.timesheet__slot.is-saving::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    border: 2px solid var(--accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: btn-spin 0.6s linear infinite;
+}
+
+body.app table.data.timesheet .timesheet__total {
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+}
+
+body.app table.data.timesheet tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    height: 52px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+    vertical-align: middle;
+    background: var(--surface-sunken);
+    border-top: 1px solid var(--border);
+}
+
+.modal input[type="search"].form-control::-webkit-search-cancel-button,
+.modal input[type="search"].form-control::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+    display: none;
+}
+
+.timesheet__body {
+    display: flex;
+    flex-direction: column;
+}
+
+.timesheet__body > .timesheet__empty {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+}
+
+.timesheet__body > .timesheet__empty[hidden] {
+    display: none;
+}
+
+.timesheet__empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--space-2);
+    font-size: 24px;
+    color: var(--accent);
+    background: var(--accent-subtle);
+    border-radius: 50%;
+}
+
+.timesheet__empty-title {
+    margin: 0;
+    font-size: var(--fs-body);
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+}
+
+.timesheet__empty-text {
+    margin: 0;
+    font-size: var(--fs-meta);
+    color: var(--text-muted);
+}
+
+body.app .shell__topbar .dropdown-menu {
+    background: var(--surface-app);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }

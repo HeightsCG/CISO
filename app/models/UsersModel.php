@@ -1,6 +1,16 @@
 <?php
 class UsersModel extends Model {
 
+    /**
+     * A user belongs to one company. For staff that is their firm; for a client
+     * portal account it is the client company, whose parent is the firm. Reads
+     * hand back company_id as the firm and client_id as the client company so
+     * every caller keeps scoping by firm.
+     */
+    const FIRM_ID = "CAST(IF(u.user_type = 'portal', uc.parent_company_id, u.company_id) AS UNSIGNED)";
+
+    const CLIENT_ID = "CAST(IF(u.user_type = 'portal', u.company_id, 0) AS UNSIGNED)";
+
     public function __construct(){
         parent::__construct();
     }
@@ -24,7 +34,8 @@ class UsersModel extends Model {
                 FROM
                     user_accounts u
                     LEFT JOIN companies c ON c.id = u.company_id and c.deleted = 0
-                    LEFT JOIN date_formats df ON df.id = c.date_format_id
+                    LEFT JOIN companies f ON f.id = IF(u.user_type = 'portal', c.parent_company_id, u.company_id)
+                    LEFT JOIN date_formats df ON df.id = f.date_format_id
                     LEFT JOIN user_roles r ON r.id = u.role_id and r.deleted = 0
                 WHERE
                     u.user_id = :user_id
@@ -48,19 +59,21 @@ class UsersModel extends Model {
                     u.reset_pw,
                     u.role_id,
                     u.user_type,
-                    u.client_id,
-                    cl.company_name AS client_name,
+                    ".self::CLIENT_ID." AS client_id,
+                    u.bill_rate_cents,
+                    u.global_admin,
+                    IF(u.user_type = 'portal', uc.company_name, NULL) AS client_name,
                     u.date_created,
                     DATE_FORMAT(u.date_created, df.sql_format) AS date_created_display,
                     r.role_name
                 FROM
                     user_accounts u
-                    JOIN companies c ON c.id = u.company_id
+                    JOIN companies uc ON uc.id = u.company_id
+                    JOIN companies c ON c.id = ".self::FIRM_ID."
                     JOIN date_formats df ON df.id = c.date_format_id
                     LEFT JOIN user_roles r ON r.id = u.role_id and r.deleted = 0
-                    LEFT JOIN clients cl ON cl.id = u.client_id and cl.deleted = 0
                 WHERE
-                    u.company_id = :company_id
+                    c.id = :company_id
                     and
                     u.deleted = 0
                 ORDER BY
@@ -92,7 +105,7 @@ class UsersModel extends Model {
     {
         $sql = "SELECT
                     u.user_id,
-                    u.company_id,
+                    ".self::FIRM_ID." AS company_id,
                     u.u_name,
                     u.user_email,
                     u.first_name,
@@ -101,19 +114,20 @@ class UsersModel extends Model {
                     u.reset_pw,
                     u.role_id,
                     u.user_type,
-                    u.client_id,
+                    ".self::CLIENT_ID." AS client_id,
                     u.global_admin,
+                    u.bill_rate_cents,
                     c.company_name,
-                    cl.company_name AS client_name,
+                    IF(u.user_type = 'portal', uc.company_name, NULL) AS client_name,
                     u.date_created,
                     DATE_FORMAT(u.date_created, df.sql_format) AS date_created_display,
                     r.role_name
                 FROM
                     user_accounts u
-                    JOIN companies c ON c.id = u.company_id
+                    JOIN companies uc ON uc.id = u.company_id
+                    JOIN companies c ON c.id = ".self::FIRM_ID."
                     JOIN date_formats df ON df.id = c.date_format_id
                     LEFT JOIN user_roles r ON r.id = u.role_id and r.deleted = 0
-                    LEFT JOIN clients cl ON cl.id = u.client_id and cl.deleted = 0
                 WHERE
                     u.deleted = 0
                 ORDER BY
@@ -135,7 +149,7 @@ class UsersModel extends Model {
         );
         $sql = "SELECT
                     u.user_id,
-                    u.company_id,
+                    ".self::FIRM_ID." AS company_id,
                     u.u_name,
                     u.user_email,
                     u.first_name,
@@ -143,33 +157,16 @@ class UsersModel extends Model {
                     u.user_status,
                     u.role_id,
                     u.user_type,
-                    u.client_id,
+                    ".self::CLIENT_ID." AS client_id,
                     u.global_admin
                 FROM
                     user_accounts u
+                    LEFT JOIN companies uc ON uc.id = u.company_id
                 WHERE
                     u.user_id = :user_id
                     and
                     u.deleted = 0";
         return parent::select($sql, $where);
-    }
-
-    /**
-     * update_user carries company_id in its WHERE rather than its data, so moving
-     * an account to another tenant cannot go through it - the predicate would stop
-     * matching the row it is trying to change.
-     */
-    public function set_company($user_id, $company_id)
-    {
-        $where = array(
-            'user_id' => $user_id
-        );
-        $data = array(
-            'company_id' => $company_id,
-            'updated_by' => Session::get('user_id'),
-            'date_updated' => date('Y-m-d H:i:s')
-        );
-        return parent::update('user_accounts', $data, 'user_id = :user_id', $where);
     }
 
     /**
@@ -183,6 +180,20 @@ class UsersModel extends Model {
         );
         $data = array(
             'global_admin' => $global_admin,
+            'updated_by' => Session::get('user_id'),
+            'date_updated' => date('Y-m-d H:i:s')
+        );
+        return parent::update('user_accounts', $data, 'user_id = :user_id', $where);
+    }
+
+    /** The hourly rate time is billed at for this user; null clears it. */
+    public function set_bill_rate($user_id, $bill_rate_cents)
+    {
+        $where = array(
+            'user_id' => $user_id
+        );
+        $data = array(
+            'bill_rate_cents' => $bill_rate_cents,
             'updated_by' => Session::get('user_id'),
             'date_updated' => date('Y-m-d H:i:s')
         );
@@ -261,9 +272,12 @@ class UsersModel extends Model {
             'u_name' => $u_name
         );
         $sql = "SELECT
-                    u.*
+                    u.*,
+                    ".self::FIRM_ID." AS company_id,
+                    ".self::CLIENT_ID." AS client_id
                 FROM
                     user_accounts u
+                    LEFT JOIN companies uc ON uc.id = u.company_id
                 WHERE
                     u.u_name = :u_name
                     and
@@ -277,9 +291,12 @@ class UsersModel extends Model {
             'user_email' => $user_email
         );
         $sql = "SELECT
-                    u.*
+                    u.*,
+                    ".self::FIRM_ID." AS company_id,
+                    ".self::CLIENT_ID." AS client_id
                 FROM
                     user_accounts u
+                    LEFT JOIN companies uc ON uc.id = u.company_id
                 WHERE
                     u.user_email = :user_email
                     and
@@ -293,9 +310,12 @@ class UsersModel extends Model {
             'user_id' => $user_id
         );
         $sql = "SELECT
-                    u.*
+                    u.*,
+                    ".self::FIRM_ID." AS company_id,
+                    ".self::CLIENT_ID." AS client_id
                 FROM
                     user_accounts u
+                    LEFT JOIN companies uc ON uc.id = u.company_id
                 WHERE
                     u.user_id = :user_id
                     and
@@ -314,19 +334,19 @@ class UsersModel extends Model {
         );
         $sql = "SELECT
                     u.user_id,
-                    u.company_id,
+                    ".self::FIRM_ID." AS company_id,
                     u.role_id,
                     u.user_type,
-                    u.client_id,
+                    ".self::CLIENT_ID." AS client_id,
                     u.global_admin,
                     u.user_status,
                     u.reset_pw,
                     c.deleted AS company_deleted,
-                    cl.deleted AS client_deleted
+                    IF(u.user_type = 'portal' AND uc.parent_company_id > 0, uc.deleted, NULL) AS client_deleted
                 FROM
                     user_accounts u
-                    LEFT JOIN companies c ON c.id = u.company_id
-                    LEFT JOIN clients cl ON cl.id = u.client_id
+                    LEFT JOIN companies uc ON uc.id = u.company_id
+                    LEFT JOIN companies c ON c.id = ".self::FIRM_ID." AND c.parent_company_id = 0
                 WHERE
                     u.user_id = :user_id
                     and
@@ -335,18 +355,17 @@ class UsersModel extends Model {
     }
 
     /** Disable every portal account belonging to a client that is being removed. */
-    public function disable_client_users($client_id, $company_id)
+    public function disable_client_users($client_id)
     {
         $where = array(
-            'client_id' => $client_id,
-            'company_id' => $company_id
+            'client_id' => $client_id
         );
         $data = array(
             'user_status' => 'Disabled',
             'updated_by' => Session::get('user_id'),
             'date_updated' => date('Y-m-d H:i:s')
         );
-        return parent::update('user_accounts', $data, "client_id = :client_id and company_id = :company_id and user_type = 'portal'", $where);
+        return parent::update('user_accounts', $data, "company_id = :client_id and user_type = 'portal'", $where);
     }
 
     public function get_user_by_reset_token($raw_token)
@@ -356,9 +375,12 @@ class UsersModel extends Model {
             'reset_token_expires' => date('Y-m-d H:i:s')
         );
         $sql = "SELECT
-                    u.*
+                    u.*,
+                    ".self::FIRM_ID." AS company_id,
+                    ".self::CLIENT_ID." AS client_id
                 FROM
                     user_accounts u
+                    LEFT JOIN companies uc ON uc.id = u.company_id
                 WHERE
                     u.reset_token = :reset_token
                     and
@@ -466,7 +488,7 @@ class UsersModel extends Model {
         );
         $sql = "SELECT
                     u.user_id,
-                    u.company_id,
+                    ".self::FIRM_ID." AS company_id,
                     u.role_id,
                     u.u_name,
                     u.user_email,
@@ -475,17 +497,18 @@ class UsersModel extends Model {
                     u.user_status,
                     u.reset_pw,
                     u.user_type,
-                    u.client_id,
+                    ".self::CLIENT_ID." AS client_id,
                     u.global_admin,
                     DATE_FORMAT(u.date_created, df.sql_format) AS date_created_display
                 FROM
                     user_accounts u
-                    JOIN companies c ON c.id = u.company_id
+                    JOIN companies uc ON uc.id = u.company_id
+                    JOIN companies c ON c.id = ".self::FIRM_ID."
                     JOIN date_formats df ON df.id = c.date_format_id
                 WHERE
                     u.user_id = :user_id
                     and
-                    u.company_id = :company_id
+                    c.id = :company_id
                     and
                     u.deleted = 0";
         return parent::select($sql, $where);
@@ -495,12 +518,13 @@ class UsersModel extends Model {
     {
         $where = array(
             'user_id' => $user_id,
-            'company_id' => $company_id
+            'scope_firm_id' => $company_id,
+            'scope_parent_id' => $company_id
         );
         $data = array(
+            'company_id' => ($user_type === 'portal' ? $client_id : $company_id),
             'role_id' => $role_id,
             'user_type' => $user_type,
-            'client_id' => $client_id,
             'first_name' => $first_name,
             'last_name' => $last_name,
             'u_name' => $u_name,
@@ -509,31 +533,106 @@ class UsersModel extends Model {
             'updated_by' => Session::get('user_id'),
             'date_updated' => date('Y-m-d H:i:s'),
         );
-        return parent::update('user_accounts', $data, 'user_id = :user_id and company_id = :company_id', $where);
+        return parent::update('user_accounts', $data, 'user_id = :user_id and (company_id = :scope_firm_id OR company_id IN (SELECT id FROM companies WHERE parent_company_id = :scope_parent_id))', $where);
     }
 
     public function delete_user($user_id, $company_id)
     {
-        $where = array(
+        $params = array(
             'user_id' => $user_id,
-            'company_id' => $company_id
-        );
-        $data = array(
-            'deleted' => 1,
-            'user_status' => 'Disabled',
+            'scope_firm_id' => $company_id,
+            'scope_parent_id' => $company_id,
             'updated_by' => Session::get('user_id'),
             'date_updated' => date('Y-m-d H:i:s')
         );
-        return parent::update('user_accounts', $data, 'user_id = :user_id and company_id = :company_id', $where);
+        $sql = "UPDATE
+                    user_accounts
+                SET
+                    deleted = 1,
+                    user_status = 'Disabled',
+                    u_name = CONCAT('removed.', user_id, '.', u_name),
+                    user_email = CONCAT('removed.', user_id, '.', user_email),
+                    reset_token = NULL,
+                    reset_token_expires = NULL,
+                    updated_by = :updated_by,
+                    date_updated = :date_updated
+                WHERE
+                    user_id = :user_id
+                    and
+                    (company_id = :scope_firm_id OR company_id IN (SELECT id FROM companies WHERE parent_company_id = :scope_parent_id))
+                    and
+                    deleted = 0";
+        return parent::sql($sql, $params);
+    }
+
+    public function global_update_user($user_id, $company_id, $role_id, $first_name, $last_name, $u_name, $user_email, $user_status, $user_type, $client_id, $global_admin, $bill_rate_cents)
+    {
+        $where = array(
+            'target_user_id' => $user_id
+        );
+        $data = array(
+            'company_id' => ($user_type === 'portal' ? $client_id : $company_id),
+            'role_id' => $role_id,
+            'user_type' => $user_type,
+            'first_name' => $first_name,
+            'last_name' => $last_name,
+            'u_name' => $u_name,
+            'user_email' => $user_email,
+            'user_status' => $user_status,
+            'global_admin' => $global_admin,
+            'bill_rate_cents' => $bill_rate_cents,
+            'updated_by' => Session::get('user_id'),
+            'date_updated' => date('Y-m-d H:i:s')
+        );
+        return parent::update('user_accounts', $data, 'user_id = :target_user_id and deleted = 0', $where);
+    }
+
+    public function count_other_active_admins($company_id, $exclude_user_id)
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'exclude_user_id' => $exclude_user_id,
+            'admin_role_id' => ApiController::ADMIN_ROLE_ID
+        );
+        $sql = "SELECT COUNT(*) AS total
+                FROM
+                    user_accounts
+                WHERE
+                    company_id = :company_id
+                    and
+                    user_id != :exclude_user_id
+                    and
+                    user_type = 'staff'
+                    and
+                    role_id = :admin_role_id
+                    and
+                    user_status = 'Active'
+                    and
+                    deleted = 0";
+        $rows = parent::select($sql, $where);
+
+        return (int) ($rows[0]['total'] ?? 0);
+    }
+
+    public function staff_role_ids()
+    {
+        $ids = array();
+
+        foreach ($this->get_roles() as $role) {
+            if ((int) $role['id'] !== ApiController::CLIENT_ROLE_ID) {
+                $ids[] = (int) $role['id'];
+            }
+        }
+
+        return $ids;
     }
 
     public function add_user($company_id, $role_id, $first_name, $last_name, $u_name, $user_email, $user_status, $user_type, $client_id)
     {
         $data = array(
-            'company_id' => $company_id,
+            'company_id' => ($user_type === 'portal' ? $client_id : $company_id),
             'role_id' => $role_id,
             'user_type' => $user_type,
-            'client_id' => $client_id,
             'first_name' => $first_name,
             'last_name' => $last_name,
             'u_name' => $u_name,

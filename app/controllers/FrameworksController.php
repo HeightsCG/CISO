@@ -10,10 +10,21 @@ class FrameworksController extends Controller {
     }
 
     public function indexAction() {
+
+        if (!$this->global_admin()) {
+            Errors::access_denied();
+            return;
+        }
+
         $this->view->render();
     }
 
     public function detailAction() {
+
+        if (!$this->global_admin()) {
+            Errors::access_denied();
+            return;
+        }
 
         $standard = $this->standards_model->get_standard(Main::get_param('id'), Session::get('company_id'));
 
@@ -24,5 +35,9 @@ class FrameworksController extends Controller {
 
         $this->view->standard = $standard[0];
         $this->view->render();
+    }
+
+    private function global_admin() {
+        return (int) Session::get('global_admin') === 1 && Session::get('user_type') !== 'portal';
     }
 }

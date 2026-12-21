@@ -43,7 +43,6 @@ class Crumbs
         $client = self::record($view, 'client');
         $invoice = self::record($view, 'invoice');
         $subscription = self::record($view, 'subscription');
-        $standard = self::record($view, 'standard');
 
         switch ($page) {
 
@@ -74,6 +73,11 @@ class Crumbs
                     array('Assessments', '')
                 );
 
+            case 'time/index':
+                return array(
+                    array('Time', '')
+                );
+
             case 'assessments/detail':
                 return array(
                     array('Assessments', '/assessments'),
@@ -96,49 +100,36 @@ class Crumbs
                     ($subscription === null ? 'New Subscription' : $subscription['subscription_name'])
                 );
 
-            case 'admin/index':
+            case 'admin/users':
                 return array(
-                    array('Admin', '')
+                    array('Global Admin', ''),
+                    array('User Accounts', '')
                 );
 
             case 'admin/leads':
                 return array(
-                    array('Admin', '/admin'),
+                    array('Global Admin', ''),
                     array('Leads', '')
+                );
+
+            case 'frameworks/index':
+                return array(
+                    array('Global Admin', ''),
+                    array('Frameworks', '')
+                );
+
+            case 'frameworks/detail':
+                return array(
+                    array('Global Admin', ''),
+                    array('Frameworks', '/frameworks'),
+                    array(self::record($view, 'standard')['standard_name'] ?? 'Framework', '')
                 );
 
             case 'admin/financials':
                 return array(
-                    array('Admin', '/admin'),
+                    array('Global Admin', ''),
                     array('Financials', '')
                 );
-
-            case 'standards/index':
-                return array(
-                    array('Admin', '/admin'),
-                    array('Standards', '')
-                );
-
-            case 'standards/detail':
-                return array(
-                    array('Admin', '/admin'),
-                    array('Standards', '/standards'),
-                    array($standard['standard_name'] ?? 'Standard', '')
-                );
-
-            case 'standards/form':
-                return ($standard === null
-                    ? array(
-                        array('Admin', '/admin'),
-                        array('Standards', '/standards'),
-                        array('Add Standard', '')
-                    )
-                    : array(
-                        array('Admin', '/admin'),
-                        array('Standards', '/standards'),
-                        array($standard['standard_name'], '/standards/detail/id/'.((int) $standard['id'])),
-                        array('Edit', '')
-                    ));
 
             case 'settings/index':
                 return array(
@@ -149,12 +140,6 @@ class Crumbs
                 return array(
                     array('Settings', '/settings'),
                     array('Users', '')
-                );
-
-            case 'users/index':
-                return array(
-                    array('Admin', '/admin'),
-                    array('User Accounts', '')
                 );
 
             case 'profile/index':

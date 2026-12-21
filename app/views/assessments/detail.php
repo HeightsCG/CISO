@@ -2700,7 +2700,7 @@ $(document).ready(function () {
         ApiDataSvc.apiCall('post', 'load_compare_options', { assessment_id: assessment_id }, function (data) {
 
             var list = JSON.parse(data);
-            var options = '<option value="0">' + (list.length === 0 ? 'No other ' + esc(standard_name) + ' assessments for this client' : 'Don&rsquo;t compare') + '</option>';
+            var options = '<option value="0">None</option>';
 
             for (var i = 0; i < list.length; i++) {
                 options += '<option value="' + list[i].id + '">' + esc(list[i].assessment_name) + ' (' + esc(list[i].created_on) + ')' + (i === 0 ? ', Baseline' : '') + '</option>';

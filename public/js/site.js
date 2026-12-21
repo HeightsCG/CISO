@@ -231,12 +231,21 @@ $(document).on("click", "html.is-embed a[href^='/']", function () {
 
         if (result === undefined) {
             $(elem).find("option").each(function () {
-                this.selected = $.isArray(value) ? value.indexOf(this.value) !== -1 : this.value === String(value);
+                this.selected = Array.isArray(value) ? value.indexOf(this.value) !== -1 : this.value === String(value);
             });
             result = true;
         }
 
-        if ($(elem).data("selectpicker")) {
+        var picker = $(elem).data("selectpicker");
+
+        if (picker) {
+            if (picker.selectpicker && picker.selectpicker.main && Array.isArray(picker.selectpicker.main.data)) {
+                $.each(picker.selectpicker.main.data, function (index, item) {
+                    if (item.option) {
+                        item.selected = item.option.selected;
+                    }
+                });
+            }
             $(elem).selectpicker("render");
         }
 

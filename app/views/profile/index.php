@@ -18,21 +18,21 @@
                     <div class="form-row">
                         <div class="field">
                             <label for="first_name">First Name <abbr title="required">*</abbr></label>
-                            <input type="text" id="first_name" name="first_name" value="<?php echo htmlspecialchars($this->profile['first_name'], ENT_QUOTES, 'UTF-8'); ?>" required>
+                            <input type="text" id="first_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" name="first_name" value="<?php echo htmlspecialchars($this->profile['first_name'], ENT_QUOTES, 'UTF-8'); ?>" required>
                         </div>
                         <div class="field">
                             <label for="last_name">Last Name <abbr title="required">*</abbr></label>
-                            <input type="text" id="last_name" name="last_name" value="<?php echo htmlspecialchars($this->profile['last_name'], ENT_QUOTES, 'UTF-8'); ?>" required>
+                            <input type="text" id="last_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" name="last_name" value="<?php echo htmlspecialchars($this->profile['last_name'], ENT_QUOTES, 'UTF-8'); ?>" required>
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="field">
                             <label for="u_name">Username <abbr title="required">*</abbr></label>
-                            <input type="text" id="u_name" name="u_name" value="<?php echo htmlspecialchars($this->profile['u_name'], ENT_QUOTES, 'UTF-8'); ?>" autocapitalize="none" spellcheck="false" required>
+                            <input type="text" id="u_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" name="u_name" value="<?php echo htmlspecialchars($this->profile['u_name'], ENT_QUOTES, 'UTF-8'); ?>" autocapitalize="none" spellcheck="false" required>
                         </div>
                         <div class="field">
                             <label for="user_email">Email Address <abbr title="required">*</abbr></label>
-                            <input type="email" id="user_email" name="user_email" value="<?php echo htmlspecialchars($this->profile['user_email'], ENT_QUOTES, 'UTF-8'); ?>" autocapitalize="none" spellcheck="false" required>
+                            <input type="email" id="user_email" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" name="user_email" value="<?php echo htmlspecialchars($this->profile['user_email'], ENT_QUOTES, 'UTF-8'); ?>" autocapitalize="none" spellcheck="false" required>
                         </div>
                     </div>
                     <div class="panel__actions">

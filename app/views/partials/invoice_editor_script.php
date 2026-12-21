@@ -774,7 +774,8 @@ $(document).ready(function () {
             ends_mode: $('#ends_mode').val(),
             ends_after: $('#ends_after').val().trim(),
             ends_on: $('#ends_on').val(),
-            lines_json: JSON.stringify(lines)
+            lines_json: JSON.stringify(lines),
+            time_entry_ids: $('#time_entry_ids').val()
         };
 
         set_loading('#do_save', true);
@@ -825,6 +826,23 @@ $(document).ready(function () {
                 toastr.error(obj.message);
             }
         });
+    });
+
+    $(document).on('invoice_editor_fill', function (event, lines, entry_ids) {
+        $('#line_rows').empty();
+        for (var i = 0; i < lines.length; i++) {
+            add_line(lines[i].item_description, lines[i].quantity, lines[i].unit_amount, '0', 'None');
+        }
+        $('#time_entry_ids').val(entry_ids.join(','));
+        recalculate();
+    });
+
+    $('#invoice_modal').on('hidden.bs.modal', function () {
+        if ($('#time_entry_ids').val() !== '') {
+            $('#time_entry_ids').val('');
+            $('#line_rows').empty();
+            recalculate();
+        }
     });
 
     load_clients();

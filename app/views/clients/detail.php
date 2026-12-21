@@ -7,6 +7,14 @@
         </div>
         <div class="headline__actions">
             <a class="btn btn--secondary btn--pill" href="/portal/preview/id/<?php echo (int) $this->client['id']; ?>"><i class="fa-regular fa-eye"></i> View Portal</a>
+            <?php if ((int) Session::get('role_id') === 1) { ?>
+            <div class="dropdown">
+                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end headline__menu">
+                    <li><button type="button" class="dropdown-item" id="do_rate_open"><i class="fa-regular fa-dollar-sign"></i> Bill Rate</button></li>
+                </ul>
+            </div>
+            <?php } ?>
         </div>
     </header>
 
@@ -40,7 +48,10 @@
             <div class="panel record__panel">
                 <div class="panel__head">
                     <h2 class="panel__title">Invoices</h2>
-                    <button type="button" class="btn btn--icon" data-bs-toggle="modal" data-bs-target="#invoice_modal" aria-label="New invoice" title="New invoice"><i class="fa-regular fa-plus"></i></button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn--icon" id="do_bill_time_open" aria-label="Bill time" title="Bill time"><i class="fa-regular fa-clock"></i></button>
+                        <button type="button" class="btn btn--icon" data-bs-toggle="modal" data-bs-target="#invoice_modal" aria-label="New invoice" title="New invoice"><i class="fa-regular fa-plus"></i></button>
+                    </div>
                 </div>
                 <div class="panel__body panel__body--flush">
                     <table class="data listpage__table" id="client_invoices_table" hidden>
@@ -315,6 +326,56 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_save" class="btn btn--primary">Save Invoice</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" data-bs-backdrop="static" id="bill_time_modal" tabindex="-1" aria-labelledby="bill_time_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="bill_time_modal_title">Bill Time</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-6 form-group">
+                        <label for="bill_from">From</label>
+                        <input type="date" class="form-control" id="bill_from">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="bill_to">To</label>
+                        <input type="date" class="form-control" id="bill_to">
+                    </div>
+                </div>
+                <p class="mb-0" id="bill_summary">&nbsp;</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_bill_time" class="btn btn--primary" disabled>Continue</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" data-bs-backdrop="static" id="rate_modal" tabindex="-1" aria-labelledby="rate_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="rate_modal_title">Bill Rate</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="rate_value">Hourly Rate (<?php echo htmlspecialchars(strtoupper((string) ($this->company['default_currency'] ?? 'usd')), ENT_QUOTES, 'UTF-8'); ?>)</label>
+                    <input type="text" class="form-control" id="rate_value" inputmode="decimal" autocomplete="off" value="<?php echo ($this->client['client_bill_rate_cents'] === null ? '' : number_format($this->client['client_bill_rate_cents'] / 100, 2, '.', '')); ?>">
+                    <p class="import__hint">Used for this client's time instead of each person's own rate. Leave it empty to use their rates.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_rate_save" class="btn btn--primary">Save</button>
             </div>
         </div>
     </div>
@@ -669,6 +730,104 @@ $(document).ready(function () {
     $('#invoice_view_modal').on('hidden.bs.modal', function () {
         $('#invoice_view_frame').attr('src', 'about:blank');
         load_client_invoices();
+    });
+
+    var bill_lines = null;
+
+    function bill_iso(date) {
+        return date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2) + '-' + ('0' + date.getDate()).slice(-2);
+    }
+
+    function bill_preview() {
+
+        bill_lines = null;
+        $('#do_bill_time').prop('disabled', true);
+
+        if ($('#bill_from').val() === '' || $('#bill_to').val() === '') {
+            $('#bill_summary').html('&nbsp;');
+            return;
+        }
+
+        $('#bill_summary').html('<i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Checking unbilled time&hellip;');
+
+        ApiDataSvc.apiCall('post', 'unbilled_time', { client_id: client_id, date_from: $('#bill_from').val(), date_to: $('#bill_to').val() }, function (data) {
+
+            var obj = JSON.parse(data);
+
+            if (!obj.success) {
+                $('#bill_summary').text(obj.message);
+                return;
+            }
+
+            if (obj.lines.length === 0) {
+                $('#bill_summary').text('No unbilled time in these dates.');
+                return;
+            }
+
+            bill_lines = obj;
+            $('#bill_summary').html('<strong>' + esc(obj.hours) + ' hours</strong> unbilled, ' + esc(obj.total) + ' on ' + obj.lines.length + (obj.lines.length === 1 ? ' line' : ' lines') + '.');
+            $('#do_bill_time').prop('disabled', false);
+        });
+    }
+
+    $('#do_bill_time_open').click(function () {
+        var today = new Date();
+        $('#bill_from').val(bill_iso(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
+        $('#bill_to').val(bill_iso(today));
+        bill_preview();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('bill_time_modal')).show();
+    });
+
+    $('#bill_from, #bill_to').on('change', bill_preview);
+
+    $('#do_bill_time').click(function () {
+
+        if (bill_lines === null) {
+            return;
+        }
+
+        var filled = bill_lines;
+
+        $('#bill_time_modal').one('hidden.bs.modal', function () {
+            $(document).trigger('invoice_editor_fill', [filled.lines, filled.entry_ids]);
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('invoice_modal')).show();
+        });
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('bill_time_modal')).hide();
+    });
+
+    $('#do_rate_open').click(function () {
+        $('#rate_value').removeClass('is-invalid');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('rate_modal')).show();
+    });
+
+    $('#rate_modal').on('shown.bs.modal', function () {
+        $('#rate_value').focus().select();
+    });
+
+    $('#rate_value').on('blur', function () {
+        var value = $(this).val().replace(/[^0-9.]/g, '');
+        $(this).val(value === '' || isNaN(parseFloat(value)) ? '' : parseFloat(value).toFixed(2));
+    });
+
+    $('#do_rate_save').click(function () {
+
+        set_loading('#do_rate_save', true);
+
+        ApiDataSvc.apiCall('post', 'save_client_rate', { client_id: client_id, bill_rate: $('#rate_value').val().trim() }, function (data) {
+
+            var obj = JSON.parse(data);
+
+            set_loading('#do_rate_save', false);
+
+            if (obj.success) {
+                toastr.success(obj.message);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('rate_modal')).hide();
+            } else {
+                $('#rate_value').addClass('is-invalid').focus();
+                toastr.error(obj.message);
+            }
+        });
     });
 
     load_client_assessments();

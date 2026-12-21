@@ -5,6 +5,24 @@ class ClientsModel extends Model {
         parent::__construct();
     }
 
+    /** Every live client of every company, for the global user list. */
+    public function all_clients()
+    {
+        $sql = "SELECT
+                    c.id,
+                    c.parent_company_id AS company_id,
+                    c.company_name
+                FROM
+                    companies c
+                WHERE
+                    c.parent_company_id > 0
+                    and
+                    c.deleted = 0
+                ORDER BY
+                    c.company_name";
+        return parent::select($sql);
+    }
+
     public function load_clients($company_id)
     {
         $where = array(
@@ -34,21 +52,21 @@ class ClientsModel extends Model {
                     (SELECT COUNT(*)
                         FROM assessments a
                         WHERE a.client_id = c.id
-                        and a.company_id = c.company_id
+                        and a.company_id = c.parent_company_id
                         and a.assessment_status <> 'Complete'
                         and (a.end_date is null or a.end_date >= CURDATE())
                         and a.deleted = 0) AS open_assessment_count,
                     (SELECT COUNT(*)
                         FROM assessments a
                         WHERE a.client_id = c.id
-                        and a.company_id = c.company_id
+                        and a.company_id = c.parent_company_id
                         and a.deleted = 0) AS assessment_count
                 FROM
-                    clients c
-                    JOIN companies co ON co.id = c.company_id
+                    companies c
+                    JOIN companies co ON co.id = c.parent_company_id
                     JOIN date_formats df ON df.id = co.date_format_id
                 WHERE
-                    c.company_id = :company_id
+                    c.parent_company_id = :company_id
                     and
                     c.deleted = 0
                 ORDER BY
@@ -63,7 +81,7 @@ class ClientsModel extends Model {
         $where = array(
             'company_id' => $company_id
         );
-        $sql = "SELECT COUNT(*) AS total FROM clients WHERE company_id = :company_id and deleted = 0";
+        $sql = "SELECT COUNT(*) AS total FROM companies WHERE parent_company_id = :company_id and deleted = 0";
         $rows = parent::select($sql, $where);
 
         return (int) ($rows[0]['total'] ?? 0);
@@ -77,19 +95,35 @@ class ClientsModel extends Model {
         );
         $sql = "SELECT
                     c.*,
+                    c.parent_company_id AS company_id,
                     DATE_FORMAT(c.date_created, df.sql_format) AS date_created_display,
                     DATE_FORMAT(c.date_updated, df.sql_format) AS date_updated_display
                 FROM
-                    clients c
-                    JOIN companies co ON co.id = c.company_id
+                    companies c
+                    JOIN companies co ON co.id = c.parent_company_id
                     JOIN date_formats df ON df.id = co.date_format_id
                 WHERE
                     c.id = :id
                     and
-                    c.company_id = :company_id
+                    c.parent_company_id = :company_id
                     and
                     c.deleted = 0";
         return parent::select($sql, $where);
+    }
+
+    /** The hourly rate used for this client's time instead of each user's own; null clears it. */
+    public function set_bill_rate($client_id, $company_id, $client_bill_rate_cents)
+    {
+        $where = array(
+            'id' => $client_id,
+            'company_id' => $company_id
+        );
+        $data = array(
+            'client_bill_rate_cents' => $client_bill_rate_cents,
+            'updated_by' => Session::get('user_id'),
+            'date_updated' => date('Y-m-d H:i:s')
+        );
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id and deleted = 0', $where);
     }
 
     public function add_client(
@@ -113,7 +147,7 @@ class ClientsModel extends Model {
     )
     {
         $data = array(
-            'company_id' => $company_id,
+            'parent_company_id' => $company_id,
             'company_name' => $company_name,
             'contact_name' => $contact_name,
             'contact_title' => $contact_title,
@@ -129,13 +163,16 @@ class ClientsModel extends Model {
             'billing_title' => $billing_title,
             'billing_email' => $billing_email,
             'billing_phone' => $billing_phone,
+            'stripe_requirements' => '',
+            'logo_path' => '',
+            'email_domain' => '',
             'created_by' => $created_by,
             'updated_by' => $created_by,
             'date_created' => date('Y-m-d H:i:s'),
             'date_updated' => date('Y-m-d H:i:s'),
             'deleted' => 0
         );
-        return parent::insert('clients', $data);
+        return parent::insert('companies', $data);
     }
 
     public function update_client(
@@ -182,7 +219,7 @@ class ClientsModel extends Model {
             'updated_by' => $updated_by,
             'date_updated' => date('Y-m-d H:i:s')
         );
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id', $where);
     }
 
     public function update_company_name($client_id, $company_id, $company_name, $updated_by)
@@ -197,7 +234,7 @@ class ClientsModel extends Model {
             'date_updated' => date('Y-m-d H:i:s')
         );
 
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id', $where);
     }
 
     public function update_address($client_id, $company_id, $address_1, $address_2, $city, $state, $postal_code, $country, $updated_by)
@@ -217,7 +254,7 @@ class ClientsModel extends Model {
             'date_updated' => date('Y-m-d H:i:s')
         );
 
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id', $where);
     }
 
     public function update_primary_contact($client_id, $company_id, $contact_name, $contact_title, $contact_email, $contact_phone, $updated_by)
@@ -235,7 +272,7 @@ class ClientsModel extends Model {
             'date_updated' => date('Y-m-d H:i:s')
         );
 
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id', $where);
     }
 
     public function update_billing_contact($client_id, $company_id, $billing_name, $billing_title, $billing_email, $billing_phone, $updated_by)
@@ -253,7 +290,7 @@ class ClientsModel extends Model {
             'date_updated' => date('Y-m-d H:i:s')
         );
 
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id', $where);
     }
 
     /**
@@ -272,7 +309,7 @@ class ClientsModel extends Model {
             'stripe_livemode'    => $stripe_livemode,
             'date_updated'       => date('Y-m-d H:i:s')
         );
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id and stripe_customer_id is null', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id and stripe_customer_id is null', $where);
     }
 
     /**
@@ -293,7 +330,7 @@ class ClientsModel extends Model {
             'date_updated'  => date('Y-m-d H:i:s')
         );
 
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id', $where);
     }
 
     public function delete_client($client_id, $company_id, $updated_by)
@@ -307,7 +344,7 @@ class ClientsModel extends Model {
             'updated_by' => $updated_by,
             'date_updated' => date('Y-m-d H:i:s')
         );
-        return parent::update('clients', $data, 'id = :id and company_id = :company_id', $where);
+        return parent::update('companies', $data, 'id = :id and parent_company_id = :company_id', $where);
     }
 
 }

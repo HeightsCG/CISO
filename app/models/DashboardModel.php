@@ -20,8 +20,8 @@ class DashboardModel extends Model {
             'c6' => $company_id
         );
         $sql = "SELECT
-                    (SELECT COUNT(*) FROM clients c
-                        WHERE c.company_id = :c1 and c.deleted = 0) AS client_count,
+                    (SELECT COUNT(*) FROM companies c
+                        WHERE c.parent_company_id = :c1 and c.deleted = 0) AS client_count,
                     (SELECT COUNT(*) FROM assessments a
                         WHERE a.company_id = :c2 and a.deleted = 0) AS assessment_count,
                     (SELECT COUNT(*) FROM assessments a
@@ -177,7 +177,7 @@ class DashboardModel extends Model {
                             )) AS elapsed_pct
                         FROM
                             assessments a
-                            JOIN clients cl ON cl.id = a.client_id and cl.deleted = 0
+                            JOIN companies cl ON cl.id = a.client_id and cl.parent_company_id = a.company_id and cl.deleted = 0
                             LEFT JOIN assessment_items ai ON ai.assessment_id = a.id and ai.deleted = 0 and ai.control_kind = 'control'
                         WHERE
                             a.company_id = :company_id

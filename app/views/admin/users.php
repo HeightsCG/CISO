@@ -47,6 +47,7 @@
                             <th scope="col">Username</th>
                             <th scope="col">Email</th>
                             <th scope="col">Role</th>
+                            <th scope="col">Global Admin</th>
                             <th scope="col">Added</th>
                             <th scope="col">Status</th>
                         </tr>
@@ -68,47 +69,32 @@
             <div class="modal-body">
                 <input type="hidden" id="user_id" value="0">
                 <div class="row mb-4">
-                    <div class="col-md-6 form-group">
+                    <div class="col-md-12 form-group">
                         <label for="company_id">Company</label>
-                        <select class="form-control" id="company_id"></select>
-                    </div>
-                    <div class="col-md-6 form-group" id="client_row" hidden>
-                        <label for="client_id">Client</label>
-                        <select class="form-control" id="client_id"></select>
-                    </div>
-                    <div class="col-md-6 form-group" id="role_row">
-                        <label for="role_id">Role</label>
-                        <select class="form-control" id="role_id"></select>
+                        <select class="form-control" id="company_id" data-live-search="true" data-size="10"></select>
                     </div>
                 </div>
                 <div class="row mb-4">
                     <div class="col-md-6 form-group">
                         <label for="first_name">First Name</label>
-                        <input type="text" class="form-control" id="first_name" placeholder="Jane">
+                        <input type="text" class="form-control" id="first_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Jane">
                     </div>
                     <div class="col-md-6 form-group">
                         <label for="last_name">Last Name</label>
-                        <input type="text" class="form-control" id="last_name" placeholder="Meier">
+                        <input type="text" class="form-control" id="last_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Meier">
                     </div>
                 </div>
                 <div class="row mb-4">
                     <div class="col-md-6 form-group">
                         <label for="u_name">Username</label>
-                        <input type="text" class="form-control" id="u_name" autocapitalize="none" spellcheck="false" placeholder="jmeier">
+                        <input type="search" class="form-control" id="u_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" autocapitalize="none" spellcheck="false" placeholder="jmeier">
                     </div>
                     <div class="col-md-6 form-group">
                         <label for="user_email">Email</label>
-                        <input type="email" class="form-control" id="user_email" autocapitalize="none" spellcheck="false" placeholder="jane.meier@example.com">
+                        <input type="email" class="form-control" id="user_email" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" autocapitalize="none" spellcheck="false" placeholder="jane.meier@example.com">
                     </div>
                 </div>
                 <div class="row mb-4">
-                    <div class="col-md-6 form-group">
-                        <label for="user_type">Account Type</label>
-                        <select class="form-control" id="user_type">
-                            <option value="staff">Staff</option>
-                            <option value="portal">Client Portal</option>
-                        </select>
-                    </div>
                     <div class="col-md-6 form-group">
                         <label for="user_status">Status</label>
                         <select class="form-control" id="user_status">
@@ -116,13 +102,22 @@
                             <option value="Disabled">Disabled</option>
                         </select>
                     </div>
+                    <div class="col-md-6 form-group">
+                        <label for="role_id">Role</label>
+                        <select class="form-control" id="role_id"></select>
+                    </div>
                 </div>
-                <div class="row mb-4" id="admin_row">
-                    <div class="col-md-12 form-group">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="global_admin">
-                            <label class="form-check-label" for="global_admin">Global admin</label>
-                        </div>
+                <div class="row mb-4">
+                    <div class="col-md-6 form-group">
+                        <label for="bill_rate">Bill Rate (per hour)</label>
+                        <input type="text" class="form-control" id="bill_rate" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" inputmode="decimal">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="global_admin">Global Admin</label>
+                        <select class="form-control" id="global_admin">
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
                     </div>
                 </div>
             </div>
@@ -205,6 +200,7 @@ $(document).ready(function () {
     var current_user_id = <?php echo (int) Session::get('user_id'); ?>;
     var reopen_user = false;
     var companies = [];
+    var client_role_id = <?php echo (int) ApiController::CLIENT_ROLE_ID; ?>;
 
     var table = $('#users_table').DataTable({
         dom: "t",
@@ -219,15 +215,15 @@ $(document).ready(function () {
                 visible: false
             },{
                 targets: 1,
-                width: '18%',
+                width: '16%',
                 render: text_cell
             },{
                 targets: 2,
-                width: '18%',
+                width: '17%',
                 render: text_cell
             },{
                 targets: 3,
-                width: '12%',
+                width: '11%',
                 render: text_cell
             },{
                 targets: 4,
@@ -235,7 +231,7 @@ $(document).ready(function () {
                 render: text_cell
             },{
                 targets: 5,
-                width: '16%',
+                width: '10%',
                 render: {
                     display: function (data) {
                         if (!data) {
@@ -246,13 +242,24 @@ $(document).ready(function () {
                 }
             },{
                 targets: 6,
-                width: '10%',
+                width: '9%',
+                render: {
+                    display: function (data) {
+                        if (parseInt(data, 10) === 1) {
+                            return '<span class="badge badge--admin">Yes</span>';
+                        }
+                        return '';
+                    }
+                }
+            },{
+                targets: 7,
+                width: '9%',
                 render: {
                     _: 'sort',
                     display: 'display'
                 }
             },{
-                targets: 7,
+                targets: 8,
                 width: '8%',
                 render: {
                     display: function (data) {
@@ -290,31 +297,30 @@ $(document).ready(function () {
         if (settings.nTable.id !== "users_table" || type === "") {
             return true;
         }
-        return table.row(index).data()[11] === type;
+        return table.row(index).data()[12] === type;
     });
 
     $("#status_filter").change(function () {
-        table.column(7).search(this.value === "" ? "" : "^" + this.value + "$", true, false).draw();
+        table.column(8).search(this.value === "" ? "" : "^" + this.value + "$", true, false).draw();
     });
 
     $('#users_table tbody').on('click', 'tr', function () {
         var data = table.row(this).data();
         $("#user_modal_title").text("Edit User");
         $("#user_id").val(data[0]);
-        $("#company_id").val(data[13]);
-        $("#first_name").val(data[8]);
-        $("#last_name").val(data[9]);
+        $("#company_id").val(data[12] === "portal" ? "p" + data[13] : "c" + data[14]);
+        $("#first_name").val(data[9]);
+        $("#last_name").val(data[10]);
         $("#u_name").val(data[3]);
         $("#user_email").val(data[4]);
-        $("#role_id").val(data[10]);
-        $("#user_type").val(data[11]);
-        $("#global_admin").prop("checked", parseInt(data[14], 10) === 1);
-        $("#user_status").val(data[7]);
-        load_clients(data[13], data[12]);
+        $("#role_id").val(data[11]);
+        $("#global_admin").val(parseInt(data[15], 10) === 1 ? "1" : "0");
+        $("#user_status").val(data[8]);
+        $("#bill_rate").val(rate_text(data[16]));
         sync_type();
         $("#open_reset").show();
         $("#open_delete").show();
-        $("#open_impersonate").toggle(data[7] === "Active" && parseInt(data[14], 10) !== 1);
+        $("#open_impersonate").toggle(data[8] === "Active" && parseInt(data[15], 10) !== 1);
         $("#user_modal").modal("show");
     });
 
@@ -327,10 +333,9 @@ $(document).ready(function () {
         $("#u_name").val("");
         $("#user_email").val("");
         $("#role_id").prop("selectedIndex", 0);
-        $("#user_type").val("staff");
-        $("#global_admin").prop("checked", false);
+        $("#global_admin").val("0");
+        $("#bill_rate").val("");
         $("#user_status").val("Active");
-        load_clients($("#company_id").val(), 0);
         sync_type();
         $("#open_reset").hide();
         $("#open_impersonate").hide();
@@ -341,9 +346,16 @@ $(document).ready(function () {
         }, 100);
     });
 
-    $("#company_id").on("change", function () {
-        load_clients($(this).val(), 0);
-    });
+    $("#company_id").on("change", sync_type);
+
+    function organisation() {
+        var option = $("#company_id option:selected");
+        var value = String($("#company_id").val() || "");
+        if (value.charAt(0) === "p") {
+            return { user_type: "portal", company_id: option.data("company"), client_id: value.slice(1) };
+        }
+        return { user_type: "staff", company_id: value.slice(1), client_id: 0 };
+    }
 
     function switch_modal(hide_id, show_id) {
         $(hide_id).one("hidden.bs.modal", function () {
@@ -413,20 +425,16 @@ $(document).ready(function () {
             return;
         }
 
-        if ($("#user_type").val() === "portal" && ($("#client_id").val() === null || $("#client_id").val() === "")) {
-            toastr.error($("#client_id").prop("disabled")
-                ? "Add a client to " + $("#company_id option:selected").text() + " before giving anyone portal access"
-                : "Choose the client this account belongs to");
-            return;
-        }
+        var org = organisation();
 
         var user = {
             user_id: $("#user_id").val(),
-            company_id: $("#company_id").val(),
+            company_id: org.company_id,
             role_id: $("#role_id").val(),
-            user_type: $("#user_type").val(),
-            client_id: $("#client_id").val(),
-            global_admin: ($("#global_admin").is(":checked") ? 1 : 0),
+            user_type: org.user_type,
+            client_id: org.client_id,
+            global_admin: ($("#global_admin").val() === "1" ? 1 : 0),
+            bill_rate: $("#bill_rate").val().trim(),
             first_name: $("#first_name").val(),
             last_name: $("#last_name").val(),
             u_name: $("#u_name").val(),
@@ -498,39 +506,26 @@ $(document).ready(function () {
         });
     });
 
-    function sync_type() {
-        var portal = $("#user_type").val() === 'portal';
-        $("#client_row").prop("hidden", !portal);
-        $("#role_row").prop("hidden", portal);
-        $("#admin_row").prop("hidden", portal);
-        if (portal) {
-            $("#global_admin").prop("checked", false);
-        }
+    function rate_text(cents) {
+        return cents === null || cents === undefined || cents === '' ? '' : (parseInt(cents, 10) / 100).toFixed(2);
     }
 
-    $("#user_type").on("change", sync_type);
+    $("#bill_rate").on("blur", function () {
+        var value = $(this).val().replace(/[^0-9.]/g, '');
+        $(this).val(value === '' || isNaN(parseFloat(value)) ? '' : parseFloat(value).toFixed(2));
+    });
 
-    function load_clients(company_id, selected_client_id) {
-        ApiDataSvc.apiCall('post', 'global_clients', { company_id: company_id }, function (data) {
-            var obj = JSON.parse(data);
-            $("#client_id").empty();
-
-            if (obj.length === 0) {
-                $("#client_id").append($("<option>").attr("value", "").text("No clients in this company yet"));
-                $("#client_id").prop("disabled", true);
-                return;
-            }
-
-            $("#client_id").prop("disabled", false);
-
-            for (var i = 0; i < obj.length; i++) {
-                $("#client_id").append($("<option>").attr("value", obj[i].id).text(obj[i].company_name));
-            }
-
-            if (parseInt(selected_client_id, 10) > 0) {
-                $("#client_id").val(selected_client_id);
-            }
-        });
+    function sync_type() {
+        var portal = organisation().user_type === 'portal';
+        if (portal) {
+            $("#role_id").val(String(client_role_id));
+            $("#global_admin").val("0");
+            $("#bill_rate").val("");
+        } else if (parseInt($("#role_id").val(), 10) === client_role_id) {
+            $("#role_id").val($("#role_id option").not('[value="' + client_role_id + '"]').first().val());
+        }
+        $("#role_id option[value='" + client_role_id + "']").prop("disabled", !portal);
+        $("#role_id, #global_admin, #bill_rate").prop("disabled", portal);
     }
 
     function load_roles() {
@@ -546,12 +541,34 @@ $(document).ready(function () {
     function load_companies() {
         ApiDataSvc.apiCall('post', 'global_companies', {}, function (data) {
             companies = JSON.parse(data);
-            $("#company_id").empty();
-            for (var i = 0; i < companies.length; i++) {
-                $("#company_filter").append($("<option>").attr("value", companies[i].company_name).text(companies[i].company_name));
-                $("#company_id").append($("<option>").attr("value", companies[i].id).text(companies[i].company_name));
-            }
-            load_users();
+            ApiDataSvc.apiCall('post', 'global_clients', {}, function (client_data) {
+                var clients = JSON.parse(client_data);
+                var names = [];
+                $("#company_id").empty();
+                for (var i = 0; i < companies.length; i++) {
+                    names.push(companies[i].company_name);
+                    $("#company_id").append($("<option>").attr("value", "c" + companies[i].id).text(companies[i].company_name));
+                    for (var j = 0; j < clients.length; j++) {
+                        if (clients[j].company_id === parseInt(companies[i].id, 10)) {
+                            names.push(clients[j].company_name);
+                            $("#company_id").append($("<option>")
+                                .attr("value", "p" + clients[j].id)
+                                .attr("data-company", companies[i].id)
+                                .attr("data-subtext", "Client of " + companies[i].company_name)
+                                .text(clients[j].company_name));
+                        }
+                    }
+                }
+                names.sort(function (a, b) {
+                    return a.localeCompare(b);
+                });
+                for (var n = 0; n < names.length; n++) {
+                    if (names.indexOf(names[n]) === n) {
+                        $("#company_filter").append($("<option>").attr("value", names[n]).text(names[n]));
+                    }
+                }
+                load_users();
+            });
         });
     }
 
@@ -567,14 +584,13 @@ $(document).ready(function () {
                 table.row.add([
                     obj[i].user_id,
                     obj[i].first_name + ' ' + obj[i].last_name,
-                    obj[i].company_name,
+                    (obj[i].user_type === 'portal' && obj[i].client_name !== null ? obj[i].client_name : obj[i].company_name),
                     obj[i].u_name,
                     obj[i].user_email,
                     (obj[i].user_type === 'portal'
-                        ? 'Client' + (obj[i].client_name === null ? '' : ' · ' + esc(obj[i].client_name))
-                        : esc(obj[i].role_name) + (parseInt(obj[i].global_admin, 10) === 1
-                            ? ' <span class="badge badge--admin">Global</span>'
-                            : '')),
+                        ? 'Client'
+                        : esc(obj[i].role_name)),
+                    obj[i].global_admin,
                     { sort: obj[i].date_created, display: obj[i].date_created_display },
                     obj[i].user_status,
                     obj[i].first_name,
@@ -583,7 +599,8 @@ $(document).ready(function () {
                     obj[i].user_type,
                     obj[i].client_id,
                     obj[i].company_id,
-                    obj[i].global_admin
+                    obj[i].global_admin,
+                    obj[i].bill_rate_cents
                 ]);
             }
             table.draw();

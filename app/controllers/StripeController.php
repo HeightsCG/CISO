@@ -36,9 +36,11 @@ class StripeController extends Controller {
          * No session is wanted here, and Bootstrap has already started one for a
          * request that will never use it. Closing it releases the file immediately
          * and makes it structurally impossible for a handler below to read tenant
-         * state from a session rather than from the event.
+         * state from a session rather than from the event. Abort, not destroy: a
+         * browser that lands here keeps the session it already has.
          */
-        Session::destroy();
+        session_abort();
+        $_SESSION = array();
 
         $secrets = StripeService::webhook_secrets();
 

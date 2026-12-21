@@ -36,6 +36,12 @@ class Bootstrap
             return;
         }
 
+        if ($c === 'ApiController' && !$this->is_post()) {
+            http_response_code(405);
+            header('Allow: POST');
+            exit;
+        }
+
         if ($this->is_post() && !$this->is_csrf_exempt($co, $m) && !CSRF::validate()) {
             Errors::bad_request('CSRF validation failed for '.$c.'::'.$m.$this->csrf_failure_context());
             return;
@@ -122,6 +128,7 @@ class Bootstrap
         $user = $rows[0];
 
         $ended = $user['user_status'] !== 'Active'
+            || $user['company_deleted'] === null
             || (int) $user['company_deleted'] === 1
             || ($user['user_type'] === 'portal' && (empty($user['client_id']) || $user['client_deleted'] === null || (int) $user['client_deleted'] === 1));
 
@@ -141,6 +148,22 @@ class Bootstrap
 
         foreach ($fields as $field) {
             Session::set($field, $user[$field]);
+        }
+
+        $impersonator_id = (int) Session::get('impersonator_id');
+
+        if ($impersonator_id > 0) {
+            $admin = $users_model->get_session_state($impersonator_id);
+            $admin_valid = is_array($admin)
+                && count($admin) === 1
+                && $admin[0]['user_status'] === 'Active'
+                && $admin[0]['company_deleted'] !== null
+                && (int) $admin[0]['company_deleted'] === 0
+                && (int) $admin[0]['global_admin'] === 1;
+
+            if (!$admin_valid) {
+                $this->end_session('Your session has ended. Sign in again.');
+            }
         }
     }
 

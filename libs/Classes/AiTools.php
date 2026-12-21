@@ -303,7 +303,7 @@ class AiTools {
                 'billing_email' => $text('Billing contact email'),
                 'billing_phone' => $text('Billing contact phone')
             ), array()),
-            'delete_client' => $tool('staff', true, 'Delete a client.', array(
+            'delete_client' => $tool('admin', true, 'Delete a client.', array(
                 'client_id' => $id('Client id')
             ), array(
                 'client_id'
@@ -330,7 +330,7 @@ class AiTools {
             ), array(
                 'assessment_id'
             )),
-            'delete_assessment' => $tool('staff', true, 'Delete an assessment.', array(
+            'delete_assessment' => $tool('admin', true, 'Delete an assessment.', array(
                 'assessment_id' => $id('Assessment id')
             ), array(
                 'assessment_id'
@@ -387,7 +387,7 @@ class AiTools {
                 'folder_id',
                 'folder_name'
             )),
-            'delete_folder' => $tool('staff', true, 'Delete an evidence folder.', array(
+            'delete_folder' => $tool('admin', true, 'Delete an evidence folder.', array(
                 'folder_id' => $id('Folder id')
             ), array(
                 'folder_id'
@@ -1252,6 +1252,10 @@ class AiTools {
 
         if ($evidence === null) {
             return self::fail('That evidence file was not found.');
+        }
+
+        if (!$this->is_portal() && !$this->is_admin()) {
+            return self::fail('Only an admin can delete evidence.');
         }
 
         return self::proposal('Delete evidence "'.self::plain($evidence['evidence_title']).'"', $this->is_portal() ? 'portal_delete_evidence' : 'delete_evidence', array(

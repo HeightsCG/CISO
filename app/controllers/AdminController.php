@@ -9,6 +9,12 @@ class AdminController extends Controller {
 
     public function indexAction(){
 
+        header('Location: /admin/users');
+        exit;
+    }
+
+    public function usersAction(){
+
         if ((int) Session::get('user_id') <= 0) {
             header('Location: /');
             exit;

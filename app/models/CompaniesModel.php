@@ -34,6 +34,8 @@ class CompaniesModel extends Model {
                 FROM
                     companies c
                 WHERE
+                    c.parent_company_id = 0
+                    and
                     c.deleted = 0
                 ORDER BY
                     c.company_name";

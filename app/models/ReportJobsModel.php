@@ -190,7 +190,7 @@ class ReportJobsModel extends Model {
                     (SELECT COUNT(*) FROM evidence e WHERE e.client_id = a.client_id and e.company_id = a.company_id and e.deleted = 0) AS evidence_count
                 FROM
                     assessments a
-                    LEFT JOIN clients c ON c.id = a.client_id
+                    LEFT JOIN companies c ON c.id = a.client_id and c.parent_company_id = a.company_id
                     LEFT JOIN companies co ON co.id = a.company_id
                 WHERE
                     a.id = :assessment_id

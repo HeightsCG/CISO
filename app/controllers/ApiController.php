@@ -29,6 +29,7 @@ class ApiController extends Controller {
     public $poam_model;
     public $item_comments_model;
     public $leads_model;
+    public $time_entries_model;
 
     public function __construct(){
         parent::__construct();
@@ -45,6 +46,7 @@ class ApiController extends Controller {
         $this->poam_model = new PoamModel();
         $this->item_comments_model = new ItemCommentsModel();
         $this->leads_model = new LeadsModel();
+        $this->time_entries_model = new TimeEntriesModel();
     }
 
     public function loginAction(){
@@ -140,6 +142,10 @@ class ApiController extends Controller {
                 $user['reset_pw'] = 1;
             }
         }
+
+        $csrf_token = Session::get(CSRF::SESSION_KEY);
+        $_SESSION = array();
+        Session::set(CSRF::SESSION_KEY, $csrf_token);
 
         $this->load_user_session($user);
 
@@ -376,6 +382,8 @@ class ApiController extends Controller {
 
     public function change_passwordAction(){
 
+        $this->refuse_while_impersonating();
+
         $response = array(
             'success' => false,
             'message' => 'Something went wrong'
@@ -478,6 +486,8 @@ class ApiController extends Controller {
     }
 
     public function save_profileAction(){
+
+        $this->refuse_while_impersonating();
 
         $response = array(
             'success' => false,
@@ -955,6 +965,28 @@ class ApiController extends Controller {
      * and only while the client still belongs to their organisation, so every
      * write in the portal keeps refusing staff exactly as before.
      */
+    private function refuse_preview_unless_company_admin(): void
+    {
+        if (Session::get('user_type') === 'portal') {
+            return;
+        }
+
+        $this->refuse_unless_company_admin();
+    }
+
+    private function refuse_while_impersonating(): void
+    {
+        if ((int) Session::get('impersonator_id') <= 0) {
+            return;
+        }
+
+        echo json_encode(array(
+            'success' => false,
+            'message' => 'Sign-in details cannot be changed while signed in as someone else'
+        ));
+        exit;
+    }
+
     private function portal_client_id(bool $read = false): int
     {
         if (Session::get('user_type') === 'portal') {
@@ -1756,6 +1788,8 @@ class ApiController extends Controller {
 
     public function delete_clientAction(){
 
+        $this->refuse_unless_company_admin();
+
         $response = array(
             'success' => false,
             'message' => 'Something went wrong'
@@ -1795,7 +1829,7 @@ class ApiController extends Controller {
         }
 
         $this->clients_model->delete_client($client_id, $company_id, Session::get('user_id'));
-        $this->user_model->disable_client_users($client_id, $company_id);
+        $this->user_model->disable_client_users($client_id);
 
         $response['success'] = true;
         $response['message'] = 'Client deleted';
@@ -1939,6 +1973,14 @@ class ApiController extends Controller {
             exit;
         }
 
+        $bill_rate = $this->bill_rate_input('bill_rate');
+
+        if ($bill_rate === false) {
+            $response['message'] = 'Enter the bill rate as an amount, such as 150.00';
+            echo json_encode($response);
+            exit;
+        }
+
         $company_id = Session::get('company_id');
 
         $check_email = ($toDo === 'add' ? $this->user_model->check_email($this->post['user_email']) : $this->user_model->check_email($this->post['user_email'], $this->post['user_id']));
@@ -1977,6 +2019,8 @@ class ApiController extends Controller {
             exit;
         }
 
+        $existing = array();
+
         if ($toDo === 'update') {
 
             if (empty($this->post['user_id'])) {
@@ -1986,6 +2030,25 @@ class ApiController extends Controller {
             }
 
             $existing = $this->editable_company_user($this->post['user_id']);
+
+            if ($existing['user_type'] !== $user_type) {
+                $response['message'] = 'A client account cannot become a staff account, or the reverse. Remove it and add a new one.';
+                echo json_encode($response);
+                exit;
+            }
+        }
+
+        $rule_error = $this->account_rule_error($existing, (int) $company_id, $user_type, $role_id, (string) $this->post['user_status']);
+
+        if ($rule_error !== '') {
+            $response['message'] = $rule_error;
+            echo json_encode($response);
+            exit;
+        }
+
+        if ($toDo === 'update') {
+
+            $this->retire_ai_history_if_access_changed($existing, (int) $company_id, $user_type, $client_id, $role_id);
 
             /* A portal account does not hold a seat, so turning one into staff
                takes a seat and has to pass the same limit as adding one. */
@@ -2005,6 +2068,9 @@ class ApiController extends Controller {
                 $user_type,
                 $client_id
             );
+            if ($user_type !== 'staff' || array_key_exists('bill_rate', $this->post)) {
+                $this->user_model->set_bill_rate($this->post['user_id'], ($user_type === 'staff' ? $bill_rate : null));
+            }
             $response['success'] = true;
             $response['message'] = 'User updated';
             echo json_encode($response);
@@ -2029,6 +2095,10 @@ class ApiController extends Controller {
              * exists, and only to an active account.
              */
 
+            if (!empty($user_id) && $user_type === 'staff') {
+                $this->user_model->set_bill_rate($user_id, $bill_rate);
+            }
+
             $invited = false;
 
             if (!empty($user_id) && $this->post['user_status'] === 'Active') {
@@ -2046,6 +2116,72 @@ class ApiController extends Controller {
         }
 
         echo json_encode($response);
+    }
+
+    private function account_rule_error(array $existing, int $company_id, string $user_type, int $role_id, string $user_status): string
+    {
+        if (!in_array($user_status, array('Active', 'Disabled'), true)) {
+            return 'Choose a status';
+        }
+
+        if (!preg_match('/^[A-Za-z0-9._-]{3,60}$/', (string) $this->post['u_name'])) {
+            return 'Username must be 3 to 60 characters using letters, numbers, dot, dash or underscore';
+        }
+
+        if (!filter_var($this->post['user_email'], FILTER_VALIDATE_EMAIL)) {
+            return 'Enter a valid email address';
+        }
+
+        if ($user_type === 'staff' && !in_array($role_id, $this->user_model->staff_role_ids(), true)) {
+            return 'Choose a role';
+        }
+
+        if (count($existing) === 0) {
+            return '';
+        }
+
+        $was_admin = $existing['user_type'] === 'staff'
+            && (int) $existing['role_id'] === self::ADMIN_ROLE_ID
+            && $existing['user_status'] === 'Active';
+
+        $stays_admin = $user_type === 'staff'
+            && $role_id === self::ADMIN_ROLE_ID
+            && $user_status === 'Active'
+            && $company_id === (int) $existing['company_id'];
+
+        if ($was_admin && !$stays_admin && $this->user_model->count_other_active_admins($existing['company_id'], $existing['user_id']) === 0) {
+            return 'Every company needs an active admin. Make someone else an admin first.';
+        }
+
+        return '';
+    }
+
+    private function retire_ai_history_if_access_changed(array $existing, int $company_id, string $user_type, int $client_id, int $role_id): void
+    {
+        $changed = $existing['user_type'] !== $user_type
+            || (int) $existing['client_id'] !== $client_id
+            || (int) $existing['role_id'] !== $role_id
+            || (int) $existing['company_id'] !== $company_id;
+
+        if ($changed) {
+            $ai_model = new AiModel();
+            $ai_model->retire_user_history($existing['user_id']);
+        }
+    }
+
+    private function refuse_removing_last_admin(array $user): void
+    {
+        $is_admin = $user['user_type'] === 'staff'
+            && (int) $user['role_id'] === self::ADMIN_ROLE_ID
+            && $user['user_status'] === 'Active';
+
+        if ($is_admin && $this->user_model->count_other_active_admins($user['company_id'], $user['user_id']) === 0) {
+            echo json_encode(array(
+                'success' => false,
+                'message' => 'Every company needs an active admin. Make someone else an admin first.'
+            ));
+            exit;
+        }
     }
 
     /**
@@ -2258,14 +2394,17 @@ class ApiController extends Controller {
 
         $this->refuse_unless_global_admin();
 
-        $company_id = (int) ($this->post['company_id'] ?? 0);
+        $clients = array();
 
-        if ($company_id < 1) {
-            echo json_encode(array());
-            exit;
+        foreach ($this->clients_model->all_clients() as $client) {
+            $clients[] = array(
+                'id' => (int) $client['id'],
+                'company_id' => (int) $client['company_id'],
+                'company_name' => html_entity_decode((string) $client['company_name'], ENT_QUOTES, 'UTF-8')
+            );
         }
 
-        echo json_encode($this->clients_model->load_clients($company_id));
+        echo json_encode($clients);
     }
 
     public function global_save_userAction(){
@@ -2279,6 +2418,14 @@ class ApiController extends Controller {
 
         $user_id = (int) ($this->post['user_id'] ?? 0);
         $toDo = ($user_id > 0 ? 'update' : 'add');
+
+        $bill_rate = $this->bill_rate_input('bill_rate');
+
+        if ($bill_rate === false) {
+            $response['message'] = 'Enter the bill rate as an amount, such as 150.00';
+            echo json_encode($response);
+            exit;
+        }
 
         if ($this->post['first_name'] === '') {
             $response['message'] = 'First name is required';
@@ -2376,6 +2523,14 @@ class ApiController extends Controller {
             exit;
         }
 
+        $rule_error = $this->account_rule_error($existing, $company_id, $user_type, $role_id, (string) $this->post['user_status']);
+
+        if ($rule_error !== '') {
+            $response['message'] = $rule_error;
+            echo json_encode($response);
+            exit;
+        }
+
         /**
          * An admin cannot lock themselves out of this page or delete their own way
          * in. Both are checked here as well as hidden in the view.
@@ -2398,9 +2553,11 @@ class ApiController extends Controller {
 
         if ($toDo === 'update') {
 
-            $this->user_model->update_user(
+            $this->retire_ai_history_if_access_changed($existing, $company_id, $user_type, $client_id, $role_id);
+
+            $this->user_model->global_update_user(
                 $user_id,
-                (int) $existing['company_id'],
+                $company_id,
                 $role_id,
                 $this->post['first_name'],
                 $this->post['last_name'],
@@ -2408,14 +2565,10 @@ class ApiController extends Controller {
                 $this->post['user_email'],
                 $this->post['user_status'],
                 $user_type,
-                $client_id
+                $client_id,
+                $global_admin,
+                ($user_type === 'staff' ? $bill_rate : null)
             );
-
-            if ($company_id !== (int) $existing['company_id']) {
-                $this->user_model->set_company($user_id, $company_id);
-            }
-
-            $this->user_model->set_global_admin($user_id, $global_admin);
 
             $response['success'] = true;
             $response['message'] = 'User updated';
@@ -2442,6 +2595,10 @@ class ApiController extends Controller {
 
         if ($global_admin === 1) {
             $this->user_model->set_global_admin($new_user_id, $global_admin);
+        }
+
+        if ($user_type === 'staff') {
+            $this->user_model->set_bill_rate($new_user_id, $bill_rate);
         }
 
         $invited = false;
@@ -2483,6 +2640,8 @@ class ApiController extends Controller {
             echo json_encode($response);
             exit;
         }
+
+        $this->refuse_removing_last_admin($rows[0]);
 
         $this->user_model->delete_user($user_id, $rows[0]['company_id']);
 
@@ -2663,6 +2822,8 @@ class ApiController extends Controller {
             echo json_encode($response);
             exit;
         }
+
+        $this->refuse_removing_last_admin($user);
 
         $this->user_model->delete_user($user['user_id'], Session::get('company_id'));
 
@@ -2940,6 +3101,8 @@ class ApiController extends Controller {
     }
 
     public function delete_assessmentAction(){
+
+        $this->refuse_unless_company_admin();
 
         $response = array(
             'success' => false,
@@ -3386,6 +3549,8 @@ class ApiController extends Controller {
 
     public function delete_folderAction(){
 
+        $this->refuse_unless_company_admin();
+
         $response = array(
             'success' => false,
             'message' => 'Something went wrong'
@@ -3696,6 +3861,8 @@ class ApiController extends Controller {
     }
 
     public function delete_evidenceAction(){
+
+        $this->refuse_unless_company_admin();
 
         $response = array(
             'success' => false,
@@ -5086,6 +5253,416 @@ class ApiController extends Controller {
         echo json_encode($response);
     }
 
+    /**
+     * A money amount typed for a bill rate. Empty is no rate (null); anything
+     * else has to parse to zero or more, and false means it did not.
+     */
+    private function bill_rate_input(string $key)
+    {
+        $raw = $this->input($key);
+
+        if ($raw === '') {
+            return null;
+        }
+
+        $cents = Money::to_cents($raw);
+
+        if ($cents === null || $cents < 0) {
+            return false;
+        }
+
+        return $cents;
+    }
+
+    /**
+     * Hours as people type them: 1.5, 1:30, 90m or 2h. Empty is zero; null
+     * means it could not be read.
+     */
+    private function to_minutes(string $raw): ?int
+    {
+        $value = strtolower(str_replace(' ', '', $raw));
+
+        if ($value === '') {
+            return 0;
+        }
+
+        if (preg_match('/^(\d{1,2}):([0-5]?\d)$/', $value, $match)) {
+            return ((int) $match[1] * 60) + (int) $match[2];
+        }
+
+        if (preg_match('/^(\d+(?:\.\d+)?)m(?:in|ins|inute|inutes)?$/', $value, $match)) {
+            return (int) round((float) $match[1]);
+        }
+
+        if (preg_match('/^(\d+(?:\.\d*)?|\.\d+)(?:h|hr|hrs|hour|hours)?$/', $value, $match)) {
+            return (int) round((float) $match[1] * 60);
+        }
+
+        return null;
+    }
+
+    private function refuse_unless_staff(): void
+    {
+        if (Session::get('user_type') === 'staff') {
+            return;
+        }
+
+        echo json_encode(array(
+            'success' => false,
+            'message' => 'You do not have access to that'
+        ));
+        exit;
+    }
+
+    /** A Y-m-d string that is a real date, or ''. */
+    private function week_start(int $timestamp): string
+    {
+        return date('Y-m-d', strtotime('-'.date('w', $timestamp).' days', strtotime(date('Y-m-d', $timestamp))));
+    }
+
+    private function iso_date(string $raw): string
+    {
+        $parsed = date_create_from_format('Y-m-d', $raw);
+
+        if ($parsed === false || $parsed->format('Y-m-d') !== $raw) {
+            return '';
+        }
+
+        return $raw;
+    }
+
+    public function delete_time_rowAction(){
+
+        $this->refuse_unless_staff();
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        $company_id = Session::get('company_id');
+        $user_id = Session::get('user_id');
+        $client_id = (int) $this->input('client_id');
+        $assessment_id = (int) $this->input('assessment_id');
+        $requested = $this->iso_date($this->input('week_start'));
+
+        if ($requested === '' || !$this->owns_client($client_id)) {
+            echo json_encode($response);
+            exit;
+        }
+
+        $week_start = $this->week_start(strtotime($requested));
+
+        if ($this->time_entries_model->count_billed_in_row_week($company_id, $user_id, $client_id, $assessment_id, $week_start) > 0) {
+            $response['message'] = 'Some of this time is already invoiced';
+            echo json_encode($response);
+            exit;
+        }
+
+        $this->time_entries_model->delete_row_week($company_id, $user_id, $client_id, $assessment_id, $week_start, $user_id);
+
+        $response['success'] = true;
+        $response['message'] = 'Row removed';
+        echo json_encode($response);
+    }
+
+    /** The signed-in user's week of time, as grid rows, with the clients and assessments to add rows from. */
+    public function load_timesheetAction(){
+
+        $this->refuse_unless_staff();
+
+        $company_id = Session::get('company_id');
+        $requested = $this->iso_date($this->input('week_start'));
+        $anchor = ($requested === '' ? time() : strtotime($requested));
+        $week_start = $this->week_start($anchor);
+
+        $days = array();
+
+        for ($i = 0; $i < 7; $i++) {
+            $day = strtotime($week_start.' +'.$i.' days');
+            $days[] = array(
+                'date' => date('Y-m-d', $day),
+                'weekday' => date('D', $day),
+                'day' => date('j', $day)
+            );
+        }
+
+        $rows = array();
+
+        foreach ($this->time_entries_model->get_week($company_id, Session::get('user_id'), $week_start) as $entry) {
+
+            $key = $entry['client_id'].'-'.$entry['assessment_id'];
+
+            if (!isset($rows[$key])) {
+                $rows[$key] = array(
+                    'client_id' => (int) $entry['client_id'],
+                    'client_name' => html_entity_decode((string) $entry['client_name'], ENT_QUOTES, 'UTF-8'),
+                    'assessment_id' => (int) $entry['assessment_id'],
+                    'assessment_name' => html_entity_decode((string) ($entry['assessment_name'] ?? ''), ENT_QUOTES, 'UTF-8'),
+                    'cells' => array()
+                );
+            }
+
+            $rows[$key]['cells'][$entry['entry_date']] = array(
+                'minutes' => (int) $entry['minutes'],
+                'notes' => (string) $entry['entry_notes'],
+                'invoice_number' => ($entry['invoice_id'] === null ? '' : (string) ($entry['invoice_number'] ?? 'Draft')),
+                'billed' => ($entry['invoice_id'] === null ? 0 : 1)
+            );
+        }
+
+        $clients = array();
+
+        foreach ($this->clients_model->load_clients($company_id) as $client) {
+            $clients[] = array(
+                'id' => (int) $client['id'],
+                'name' => html_entity_decode((string) $client['company_name'], ENT_QUOTES, 'UTF-8')
+            );
+        }
+
+        $assessments = array();
+
+        foreach ($this->assessments_model->load_all_assessments($company_id) as $assessment) {
+            $assessments[] = array(
+                'id' => (int) $assessment['id'],
+                'client_id' => (int) $assessment['client_id'],
+                'name' => html_entity_decode((string) $assessment['assessment_name'], ENT_QUOTES, 'UTF-8')
+            );
+        }
+
+        echo json_encode(array(
+            'week_start' => $week_start,
+            'this_week' => $this->week_start(time()),
+            'week_label' => date('j M', strtotime($week_start)).' – '.date('j M Y', strtotime($week_start.' +6 days')),
+            'days' => $days,
+            'rows' => array_values($rows),
+            'clients' => $clients,
+            'assessments' => $assessments
+        ));
+    }
+
+    /** Saves one cell of the signed-in user's grid; zero hours removes it. */
+    public function save_time_cellAction(){
+
+        $this->refuse_unless_staff();
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        $company_id = Session::get('company_id');
+        $user_id = (int) Session::get('user_id');
+        $client_id = (int) ($this->post['client_id'] ?? 0);
+        $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
+        $entry_date = $this->iso_date($this->input('entry_date'));
+        $minutes = $this->to_minutes($this->input('hours'));
+        $notes = $this->input('notes');
+
+        if (!$this->owns_client($client_id)) {
+            $response['message'] = 'That client could not be found';
+            echo json_encode($response);
+            exit;
+        }
+
+        if ($assessment_id > 0) {
+            $assessment = $this->assessments_model->get_assessment($assessment_id, $company_id);
+            if (!is_array($assessment) || count($assessment) !== 1 || (int) $assessment[0]['client_id'] !== $client_id) {
+                $response['message'] = 'That assessment could not be found';
+                echo json_encode($response);
+                exit;
+            }
+        }
+
+        if ($entry_date === '') {
+            $response['message'] = 'That day could not be read';
+            echo json_encode($response);
+            exit;
+        }
+
+        if ($minutes === null) {
+            $response['message'] = 'Enter hours as 1.5, 1:30 or 90m';
+            echo json_encode($response);
+            exit;
+        }
+
+        if (mb_strlen($notes) > 500) {
+            $response['message'] = 'Notes must be 500 characters or less';
+            echo json_encode($response);
+            exit;
+        }
+
+        $cell = $this->time_entries_model->get_cell($company_id, $user_id, $client_id, $assessment_id, $entry_date);
+        $existing = (is_array($cell) && count($cell) === 1) ? $cell[0] : null;
+
+        if ($existing !== null && $existing['invoice_id'] !== null) {
+            $response['message'] = 'That time is already invoiced';
+            echo json_encode($response);
+            exit;
+        }
+
+        if ($minutes === 0) {
+            if ($existing !== null) {
+                $this->time_entries_model->delete_entry($existing['id'], $company_id, $user_id);
+            }
+            $response['success'] = true;
+            $response['message'] = 'Time removed';
+            $response['minutes'] = 0;
+            echo json_encode($response);
+            exit;
+        }
+
+        $other = $this->time_entries_model->day_minutes_excluding($company_id, $user_id, $entry_date, ($existing === null ? 0 : $existing['id']));
+
+        if ($other + $minutes > 1440) {
+            $response['message'] = 'A day cannot hold more than 24 hours';
+            echo json_encode($response);
+            exit;
+        }
+
+        $client = $this->clients_model->get_client($client_id, $company_id);
+        $rate = $client[0]['client_bill_rate_cents'];
+
+        if ($rate === null) {
+            $user = $this->user_model->get_user_by_id($user_id);
+            $rate = $user[0]['bill_rate_cents'] ?? 0;
+        }
+
+        if ($existing === null) {
+            $this->time_entries_model->add_entry($company_id, $user_id, $client_id, $assessment_id, $entry_date, $minutes, $notes, (int) $rate);
+        } else {
+            $this->time_entries_model->update_entry($existing['id'], $company_id, $minutes, $notes, (int) $rate, $user_id);
+        }
+
+        $response['success'] = true;
+        $response['message'] = 'Time saved';
+        $response['minutes'] = $minutes;
+        echo json_encode($response);
+    }
+
+    /**
+     * A client's unbilled time in a date range, as invoice lines: one per
+     * assessment, person and rate, in hours at that rate.
+     */
+    public function unbilled_timeAction(){
+
+        $this->refuse_unless_company_admin();
+        $this->refuse_unless_plan_allows_billing();
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        $company_id = Session::get('company_id');
+        $client_id = (int) ($this->post['client_id'] ?? 0);
+        $date_from = $this->iso_date($this->input('date_from'));
+        $date_to = $this->iso_date($this->input('date_to'));
+
+        if (!$this->owns_client($client_id)) {
+            $response['message'] = 'That client could not be found';
+            echo json_encode($response);
+            exit;
+        }
+
+        if ($date_from === '' || $date_to === '' || $date_from > $date_to) {
+            $response['message'] = 'Choose a From date on or before the To date';
+            echo json_encode($response);
+            exit;
+        }
+
+        $groups = array();
+        $entry_ids = array();
+        $total_minutes = 0;
+
+        foreach ($this->time_entries_model->unbilled_for_client($company_id, $client_id, $date_from, $date_to) as $entry) {
+
+            $key = $entry['assessment_id'].'-'.$entry['user_id'].'-'.$entry['bill_rate_cents'];
+
+            if (!isset($groups[$key])) {
+                $groups[$key] = array(
+                    'user_name' => html_entity_decode((string) $entry['user_name'], ENT_QUOTES, 'UTF-8'),
+                    'assessment_name' => html_entity_decode((string) ($entry['assessment_name'] ?? ''), ENT_QUOTES, 'UTF-8'),
+                    'rate' => (int) $entry['bill_rate_cents'],
+                    'minutes' => 0,
+                    'first' => $entry['entry_date'],
+                    'last' => $entry['entry_date']
+                );
+            }
+
+            $groups[$key]['minutes'] += (int) $entry['minutes'];
+            $groups[$key]['first'] = min($groups[$key]['first'], $entry['entry_date']);
+            $groups[$key]['last'] = max($groups[$key]['last'], $entry['entry_date']);
+            $entry_ids[] = (int) $entry['id'];
+            $total_minutes += (int) $entry['minutes'];
+        }
+
+        $lines = array();
+        $total_cents = 0;
+
+        foreach ($groups as $group) {
+
+            $first = strtotime($group['first']);
+            $last = strtotime($group['last']);
+            $span = ($group['first'] === $group['last'])
+                ? date('j M Y', $first)
+                : date('j M', $first).' – '.date('j M Y', $last);
+            $what = ($group['assessment_name'] === '' ? '' : ' – '.$group['assessment_name']);
+            $quantity = rtrim(rtrim(number_format($group['minutes'] / 60, 3, '.', ''), '0'), '.');
+
+            $lines[] = array(
+                'item_description' => $group['user_name'].$what.', '.$span,
+                'quantity' => $quantity,
+                'unit_amount' => number_format($group['rate'] / 100, 2, '.', '')
+            );
+
+            $total_cents += Money::line_amount(Money::to_quantity_milli($quantity), $group['rate']);
+        }
+
+        $company = $this->companies_model->get_company($company_id);
+        $currency = (is_array($company) && count($company) === 1) ? $company[0]['default_currency'] : 'usd';
+
+        $response['success'] = true;
+        $response['message'] = '';
+        $response['lines'] = $lines;
+        $response['entry_ids'] = $entry_ids;
+        $response['hours'] = rtrim(rtrim(number_format($total_minutes / 60, 2, '.', ''), '0'), '.');
+        $response['total'] = Money::format($total_cents, $currency);
+        echo json_encode($response);
+    }
+
+    /** The hourly rate for one client's time, used instead of each person's own. Empty clears it. */
+    public function save_client_rateAction(){
+
+        $this->refuse_unless_company_admin();
+
+        $response = array(
+            'success' => false,
+            'message' => 'Something went wrong'
+        );
+
+        $client_id = (int) ($this->post['client_id'] ?? 0);
+        $rate = $this->bill_rate_input('bill_rate');
+
+        if (!$this->owns_client($client_id)) {
+            $response['message'] = 'That client could not be found';
+            echo json_encode($response);
+            exit;
+        }
+
+        if ($rate === false) {
+            $response['message'] = 'Enter the bill rate as an amount, such as 150.00';
+            echo json_encode($response);
+            exit;
+        }
+
+        $this->clients_model->set_bill_rate($client_id, Session::get('company_id'), $rate);
+
+        $response['success'] = true;
+        $response['message'] = ($rate === null ? 'Bill rate cleared' : 'Bill rate saved');
+        echo json_encode($response);
+    }
+
     public function load_invoicesAction(){
 
         $this->refuse_unless_company_admin();
@@ -5332,6 +5909,12 @@ class ApiController extends Controller {
             $response['message'] = 'This invoice is being sent or was sent, so it can no longer be edited. Reload the page to see it.';
             echo json_encode($response);
             return;
+        }
+
+        $time_entry_ids = $this->input('time_entry_ids');
+
+        if ($time_entry_ids !== '') {
+            $this->time_entries_model->mark_billed(explode(',', $time_entry_ids), $invoice_id, $company_id, $client_id, Session::get('user_id'));
         }
 
         $response['success'] = true;
@@ -5708,6 +6291,7 @@ class ApiController extends Controller {
         }
 
         $this->invoices_model->apply_stripe_invoice($invoice_id, $voided, 0);
+        $this->time_entries_model->release_invoice($invoice_id, Session::get('company_id'), Session::get('user_id'));
 
         $response['success'] = true;
         $response['message'] = 'Invoice voided';
@@ -5773,6 +6357,7 @@ class ApiController extends Controller {
     public function sync_invoiceAction(){
 
         $this->refuse_unless_company_admin();
+        $this->refuse_unless_plan_allows_billing();
 
         $response = array(
             'success' => false,
@@ -5899,6 +6484,8 @@ class ApiController extends Controller {
             return;
         }
 
+        $this->time_entries_model->release_invoice($invoice_id, Session::get('company_id'), Session::get('user_id'));
+
         $response['success'] = true;
         $response['message'] = 'Invoice deleted';
         echo json_encode($response);
@@ -5944,6 +6531,8 @@ class ApiController extends Controller {
      */
     public function portal_invoicesAction(){
 
+        $this->refuse_preview_unless_company_admin();
+
         $client_id = $this->portal_client_id(true);
 
         if ($client_id === 0) {
@@ -5962,6 +6551,8 @@ class ApiController extends Controller {
      * the blast radius at one invoice rather than all of them.
      */
     public function portal_invoice_urlAction(){
+
+        $this->refuse_preview_unless_company_admin();
 
         $response = array(
             'success' => false,
@@ -6257,6 +6848,10 @@ class ApiController extends Controller {
         $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
         $this->refuse_unless_report_staff($assessment_id);
 
+        if ($this->input('report_status') === 'Final') {
+            $this->refuse_unless_company_admin();
+        }
+
         echo json_encode(ReportStates::set_status(
             $assessment_id,
             (int) Session::get('company_id'),
@@ -6390,6 +6985,8 @@ class ApiController extends Controller {
 
     /** Approve or reject a section, or send it back to draft. */
     public function report_narrative_statusAction(){
+
+        $this->refuse_unless_company_admin();
 
         $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
         $section_key = $this->input('section_key');
@@ -6622,6 +7219,8 @@ class ApiController extends Controller {
      */
     public function poam_item_closeAction(){
 
+        $this->refuse_unless_company_admin();
+
         $response = array(
             'success' => false,
             'message' => 'Something went wrong'
@@ -6673,6 +7272,8 @@ class ApiController extends Controller {
 
     /** Reopens a closed record as a new record linked to it (staff only); a reason is required. */
     public function poam_item_reopenAction(){
+
+        $this->refuse_unless_company_admin();
 
         $response = array(
             'success' => false,

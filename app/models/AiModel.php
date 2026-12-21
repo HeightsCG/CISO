@@ -30,6 +30,21 @@ class AiModel extends Model {
         return parent::select($sql, $where);
     }
 
+    public function retire_user_history($user_id)
+    {
+        $where = array(
+            'user_id' => $user_id
+        );
+        $conversations = array(
+            'deleted' => 1
+        );
+        $attachments = array(
+            'deleted' => 1
+        );
+        parent::update('ai_conversations', $conversations, 'user_id = :user_id and deleted = 0', $where);
+        return parent::update('ai_attachments', $attachments, 'user_id = :user_id and deleted = 0', $where);
+    }
+
     public function get_conversation($conversation_id, $user_id, $company_id)
     {
         $where = array(

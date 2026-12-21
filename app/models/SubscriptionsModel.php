@@ -66,7 +66,7 @@ class SubscriptionsModel extends Model {
                     subscriptions s
                     JOIN companies co ON co.id = s.company_id
                     JOIN date_formats df ON df.id = co.date_format_id
-                    JOIN clients c ON c.id = s.client_id
+                    JOIN companies c ON c.id = s.client_id and c.parent_company_id = s.company_id
                 WHERE
                     s.company_id = :company_id
                     and
@@ -100,7 +100,7 @@ class SubscriptionsModel extends Model {
                     subscriptions s
                     JOIN companies co ON co.id = s.company_id
                     JOIN date_formats df ON df.id = co.date_format_id
-                    JOIN clients c ON c.id = s.client_id
+                    JOIN companies c ON c.id = s.client_id and c.parent_company_id = s.company_id
                 WHERE
                     s.id = :id
                     and

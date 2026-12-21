@@ -57,7 +57,7 @@ $(document).ready(function () {
         ApiDataSvc.apiCall('post', 'end_impersonation', {}, function (data) {
             var obj = JSON.parse(data);
             if (obj.success) {
-                window.location.href = '/users';
+                window.location.href = '/admin/users';
             } else {
                 set_loading("#end_impersonation", false);
                 toastr.error(obj.message);
@@ -84,10 +84,12 @@ $(document).ready(function () {
                     <i class="fa-thin fa-house"></i>
                     <span>Your Assessments</span>
                 </a>
+                <?php if (Session::get('user_type') === 'portal' || (int) Session::get('role_id') === 1) { ?>
                 <a class="shell__link<?php echo ($this->controller == 'portal' && $this->method == 'invoices') ? ' is-active' : ''; ?>" href="/portal/invoices">
                     <i class="fa-thin fa-file-invoice-dollar"></i>
                     <span>Invoices</span>
                 </a>
+                <?php } ?>
                 <?php } else { ?>
                 <a class="shell__link<?php echo $this->controller == 'index' ? ' is-active' : ''; ?>" href="/">
                     <i class="fa-thin fa-house"></i>
@@ -101,18 +103,33 @@ $(document).ready(function () {
                     <i class="fa-thin fa-clipboard-check"></i>
                     <span>Assessments</span>
                 </a>
+                <a class="shell__link<?php echo $this->controller == 'time' ? ' is-active' : ''; ?>" href="/time">
+                    <i class="fa-thin fa-clock"></i>
+                    <span>Time</span>
+                </a>
+                <?php } ?>
+            </div>
+            <?php if ((int) Session::get('global_admin') === 1 && Session::get('user_type') !== 'portal' && empty($this->preview_client)) { ?>
+            <div class="shell__group">
+                <p class="shell__group-label">Global Admin</p>
+                <a class="shell__link<?php echo ($this->controller == 'admin' && $this->method == 'users') ? ' is-active' : ''; ?>" href="/admin/users">
+                    <i class="fa-thin fa-users"></i>
+                    <span>User Accounts</span>
+                </a>
                 <a class="shell__link<?php echo $this->controller == 'frameworks' ? ' is-active' : ''; ?>" href="/frameworks">
                     <i class="fa-thin fa-books"></i>
                     <span>Frameworks</span>
                 </a>
-                <?php if (Session::get('global_admin') === 1) { ?>
-                <a class="shell__link<?php echo in_array($this->controller, array('admin', 'users'), true) ? ' is-active' : ''; ?>" href="/admin">
-                    <i class="fa-thin fa-user-shield"></i>
-                    <span>Admin</span>
+                <a class="shell__link<?php echo ($this->controller == 'admin' && $this->method == 'financials') ? ' is-active' : ''; ?>" href="/admin/financials">
+                    <i class="fa-thin fa-chart-line"></i>
+                    <span>Financials</span>
                 </a>
-                <?php } ?>
-                <?php } ?>
+                <a class="shell__link<?php echo ($this->controller == 'admin' && $this->method == 'leads') ? ' is-active' : ''; ?>" href="/admin/leads">
+                    <i class="fa-thin fa-inbox"></i>
+                    <span>Leads</span>
+                </a>
             </div>
+            <?php } ?>
         </nav>
     </aside>
     <div class="shell__backdrop" id="nav_backdrop"></div>
