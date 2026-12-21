@@ -3,7 +3,7 @@
         <div class="invoice-doc invoice-doc--header">
             <div class="masthead masthead--form">
             <div class="masthead__cell">
-                <?php if (empty($this->invoice_in_modal)) { ?>
+                <?php if (empty($this->invoice_in_modal) || empty($this->client)) { ?>
                 <label for="client_id">Bill to</label>
                 <select class="form-control" id="client_id">
                     <option value="0">Select a client</option>

@@ -46,9 +46,6 @@ class ClientsController extends Controller {
 
         $this->view->client = $client[0];
         $this->view->client_id = (int) $client[0]['id'];
-        $this->view->invoice = null;
-        $this->view->items = array();
-        $this->view->invoice_in_modal = true;
         $company = $this->companies_model->get_company(Session::get('company_id'));
         $this->view->company = (is_array($company) && count($company) === 1 ? $company[0] : array());
         $this->view->contacts = $contacts;

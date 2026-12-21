@@ -78,6 +78,11 @@ class Crumbs
                     array('Time', '')
                 );
 
+            case 'billing/index':
+                return array(
+                    array('Invoices', '')
+                );
+
             case 'assessments/detail':
                 return array(
                     array('Assessments', '/assessments'),
@@ -86,10 +91,9 @@ class Crumbs
 
             case 'billing/invoice':
             case 'billing/form':
-                return self::billing(
-                    $invoice['client_id'] ?? ($view->client_id ?? 0),
-                    $invoice['client_name'] ?? '',
-                    ($invoice === null ? 'New Invoice' : (($invoice['invoice_number'] ?? '') === '' ? 'Invoice' : $invoice['invoice_number']))
+                return array(
+                    array('Invoices', '/billing'),
+                    array(($invoice === null ? 'New Invoice' : (($invoice['invoice_number'] ?? '') === '' ? 'Invoice' : $invoice['invoice_number'])), '')
                 );
 
             case 'billing/subscription':

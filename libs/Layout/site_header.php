@@ -107,6 +107,12 @@ $(document).ready(function () {
                     <i class="fa-thin fa-clock"></i>
                     <span>Time</span>
                 </a>
+                <?php if ((int) Session::get('role_id') === 1) { ?>
+                <a class="shell__link<?php echo ($this->controller == 'billing' && in_array($this->method, array('index', 'invoice', 'form'), true)) ? ' is-active' : ''; ?>" href="/billing">
+                    <i class="fa-thin fa-file-invoice-dollar"></i>
+                    <span>Invoices</span>
+                </a>
+                <?php } ?>
                 <?php } ?>
             </div>
             <?php if ((int) Session::get('global_admin') === 1 && Session::get('user_type') !== 'portal' && empty($this->preview_client)) { ?>

@@ -44,31 +44,6 @@
                     <p class="tiles__empty" id="client_assessments_empty"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading assessments&hellip;</p>
                 </div>
             </div>
-            <?php if ((int) Session::get('role_id') === 1) { ?>
-            <div class="panel record__panel">
-                <div class="panel__head">
-                    <h2 class="panel__title">Invoices</h2>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn--icon" id="do_bill_time_open" aria-label="Bill time" title="Bill time"><i class="fa-regular fa-clock"></i></button>
-                        <button type="button" class="btn btn--icon" data-bs-toggle="modal" data-bs-target="#invoice_modal" aria-label="New invoice" title="New invoice"><i class="fa-regular fa-plus"></i></button>
-                    </div>
-                </div>
-                <div class="panel__body panel__body--flush">
-                    <table class="data listpage__table" id="client_invoices_table" hidden>
-                        <thead>
-                            <tr>
-                                <th scope="col">Invoice</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Due</th>
-                                <th scope="col" class="num">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody id="client_invoices_list"></tbody>
-                    </table>
-                    <p class="tiles__empty" id="client_invoices_empty"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading invoices&hellip;</p>
-                </div>
-            </div>
-            <?php } ?>
         </div>
         <div class="col-lg-4">
             <div class="panel record__panel">
@@ -315,52 +290,6 @@
 </div>
 
 <?php if ((int) Session::get('role_id') === 1) { ?>
-<div class="modal fade" data-bs-backdrop="static" id="invoice_modal" tabindex="-1" aria-labelledby="invoice_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="invoice_modal_title">New Invoice</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <?php require Main::app_path().'/app/views/partials/invoice_editor.php'; ?>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_save" class="btn btn--primary">Save Invoice</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" data-bs-backdrop="static" id="bill_time_modal" tabindex="-1" aria-labelledby="bill_time_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="bill_time_modal_title">Bill Time</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row mb-4">
-                    <div class="col-md-6 form-group">
-                        <label for="bill_from">From</label>
-                        <input type="date" class="form-control" id="bill_from">
-                    </div>
-                    <div class="col-md-6 form-group">
-                        <label for="bill_to">To</label>
-                        <input type="date" class="form-control" id="bill_to">
-                    </div>
-                </div>
-                <p class="mb-0" id="bill_summary">&nbsp;</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_bill_time" class="btn btn--primary" disabled>Continue</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="modal fade" data-bs-backdrop="static" id="rate_modal" tabindex="-1" aria-labelledby="rate_modal_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -383,15 +312,6 @@
     </div>
 </div>
 
-<?php require Main::app_path().'/app/views/partials/invoice_editor_script.php'; ?>
-<div class="modal fade" id="invoice_view_modal" tabindex="-1" aria-label="Invoice" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl invoice-view">
-        <div class="modal-content">
-            <button type="button" class="btn-close invoice-view__close" data-bs-dismiss="modal" aria-label="Close"></button>
-            <iframe id="invoice_view_frame" class="invoice-view__frame" title="Invoice" src="about:blank"></iframe>
-        </div>
-    </div>
-</div>
 <?php } ?>
 
 
@@ -668,136 +588,6 @@ $(document).ready(function () {
         });
     }
 
-    function invoice_tone(value) {
-        if (value === 'Paid') {
-            return 'badge--active';
-        }
-        if (value === 'Overdue' || value === 'Payment Failed') {
-            return 'badge--critical';
-        }
-        if (value === 'Payment Processing' || value === 'Sending' || value === 'Action Needed') {
-            return 'badge--admin';
-        }
-        if (value === 'Awaiting Payment') {
-            return 'badge--onboarding';
-        }
-        if (value === 'Void' || value === 'Written Off') {
-            return 'badge--inactive';
-        }
-        return 'badge--prospect';
-    }
-
-    function load_client_invoices(){
-
-        if ($('#client_invoices_list').length === 0) {
-            return;
-        }
-
-        ApiDataSvc.apiCall('post', 'load_client_invoices', { client_id: client_id }, function (data) {
-
-            var list = JSON.parse(data);
-            var html = '';
-
-            for (var i = 0; i < list.length; i++) {
-
-                var due = (list[i].due_date === null
-                    ? (list[i].due_days === null ? '' : (parseInt(list[i].due_days, 10) === 0 ? 'Due on receipt' : 'Net ' + parseInt(list[i].due_days, 10)))
-                    : 'Due ' + esc(list[i].due_date_display));
-
-                html += '<tr class="rowlink" data-id="' + list[i].id + '" tabindex="0">'
-                    + '<td><span class="listpage__name">' + esc(list[i].invoice_number || '') + '</span></td>'
-                    + '<td><span class="badge ' + invoice_tone(list[i].invoice_status_display) + '">' + esc(list[i].invoice_status_display) + '</span></td>'
-                    + '<td>' + due + '</td>'
-                    + '<td class="num">' + esc(list[i].total_display) + '</td>'
-                    + '</tr>';
-            }
-
-            $('#client_invoices_list').html(html);
-            $('#client_invoices_table').prop('hidden', list.length === 0);
-            $('#client_invoices_empty').prop('hidden', list.length > 0).text('No invoices for this client yet.');
-        });
-    }
-
-    $('#client_invoices_list').on('keydown', 'tr', function (event) {
-        if (event.key === 'Enter') {
-            $(this).trigger('click');
-        }
-    });
-
-    $('#client_invoices_list').on('click', 'tr', function () {
-        $('#invoice_view_frame').attr('src', '/billing/invoice/id/' + $(this).attr('data-id'));
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('invoice_view_modal')).show();
-    });
-
-    $('#invoice_view_modal').on('hidden.bs.modal', function () {
-        $('#invoice_view_frame').attr('src', 'about:blank');
-        load_client_invoices();
-    });
-
-    var bill_lines = null;
-
-    function bill_iso(date) {
-        return date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2) + '-' + ('0' + date.getDate()).slice(-2);
-    }
-
-    function bill_preview() {
-
-        bill_lines = null;
-        $('#do_bill_time').prop('disabled', true);
-
-        if ($('#bill_from').val() === '' || $('#bill_to').val() === '') {
-            $('#bill_summary').html('&nbsp;');
-            return;
-        }
-
-        $('#bill_summary').html('<i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Checking unbilled time&hellip;');
-
-        ApiDataSvc.apiCall('post', 'unbilled_time', { client_id: client_id, date_from: $('#bill_from').val(), date_to: $('#bill_to').val() }, function (data) {
-
-            var obj = JSON.parse(data);
-
-            if (!obj.success) {
-                $('#bill_summary').text(obj.message);
-                return;
-            }
-
-            if (obj.lines.length === 0) {
-                $('#bill_summary').text('No unbilled time in these dates.');
-                return;
-            }
-
-            bill_lines = obj;
-            $('#bill_summary').html('<strong>' + esc(obj.hours) + ' hours</strong> unbilled, ' + esc(obj.total) + ' on ' + obj.lines.length + (obj.lines.length === 1 ? ' line' : ' lines') + '.');
-            $('#do_bill_time').prop('disabled', false);
-        });
-    }
-
-    $('#do_bill_time_open').click(function () {
-        var today = new Date();
-        $('#bill_from').val(bill_iso(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
-        $('#bill_to').val(bill_iso(today));
-        bill_preview();
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('bill_time_modal')).show();
-    });
-
-    $('#bill_from, #bill_to').on('change', bill_preview);
-
-    $('#do_bill_time').click(function () {
-
-        if (bill_lines === null) {
-            return;
-        }
-
-        var filled = bill_lines;
-
-        $('#bill_time_modal').one('hidden.bs.modal', function () {
-            $(document).trigger('invoice_editor_fill', [filled.lines]);
-            bootstrap.Modal.getOrCreateInstance(document.getElementById('invoice_modal')).show();
-        });
-
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('bill_time_modal')).hide();
-    });
-
     $('#do_rate_open').click(function () {
         $('#rate_value').removeClass('is-invalid');
         bootstrap.Modal.getOrCreateInstance(document.getElementById('rate_modal')).show();
@@ -833,7 +623,6 @@ $(document).ready(function () {
     });
 
     load_client_assessments();
-    load_client_invoices();
 
     var client_id = <?php echo (int) $this->client['id']; ?>;
 

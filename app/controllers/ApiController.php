@@ -6086,21 +6086,6 @@ class ApiController extends Controller {
         echo json_encode($this->invoices_model->load_invoices(Session::get('company_id')));
     }
 
-    public function load_client_invoicesAction(){
-
-        $this->refuse_unless_company_admin();
-        $this->refuse_unless_plan_allows_billing();
-
-        $client_id = (int) ($this->post['client_id'] ?? 0);
-
-        if (!$this->owns_client($client_id)) {
-            echo json_encode(array());
-            exit;
-        }
-
-        echo json_encode($this->invoices_model->client_invoices($client_id, Session::get('company_id')));
-    }
-
     /**
      * Header and lines together, because the invoice view has no use for one
      * without the other and two round trips would let them be drawn from

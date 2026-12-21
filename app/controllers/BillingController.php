@@ -140,8 +140,17 @@ class BillingController extends Controller {
     /* Billing lives on each client's page now; old links land on the clients list. */
     public function indexAction(){
 
-        header('Location: /clients');
-        exit;
+        if (!$this->refuse_unless_company_admin() || !$this->refuse_unless_plan_allows_billing()) {
+            return;
+        }
+
+        $this->view->invoice = null;
+        $this->view->client = null;
+        $this->view->client_id = 0;
+        $this->view->items = array();
+        $this->view->invoice_in_modal = true;
+        $this->view->company = $this->company();
+        $this->view->render();
     }
 
     /**

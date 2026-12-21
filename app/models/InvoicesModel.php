@@ -61,6 +61,7 @@ class InvoicesModel extends Model {
                     i.amount_due_cents,
                     i.amount_paid_cents,
                     i.due_date,
+                    i.due_days,
                     i.date_created,
                     c.company_name AS client_name,
                     ".$this->money_columns().",
@@ -73,45 +74,6 @@ class InvoicesModel extends Model {
                     JOIN date_formats df ON df.id = co.date_format_id
                     JOIN companies c ON c.id = i.client_id and c.parent_company_id = i.company_id
                 WHERE
-                    i.company_id = :company_id
-                    and
-                    i.deleted = 0
-                ORDER BY
-                    i.date_created DESC,
-                    i.id DESC";
-        return parent::select($sql, $where);
-    }
-
-    public function client_invoices($client_id, $company_id)
-    {
-        $where = array(
-            'client_id'  => $client_id,
-            'company_id' => $company_id
-        );
-        $sql = "SELECT
-                    i.id,
-                    i.subscription_id,
-                    i.invoice_origin,
-                    i.invoice_status,
-                    i.payment_state,
-                    i.invoice_number,
-                    i.currency,
-                    i.total_cents,
-                    i.amount_due_cents,
-                    i.due_date,
-                    i.due_days,
-                    i.date_created,
-                    ".$this->money_columns().",
-                    ".$this->status_case()." AS invoice_status_display,
-                    DATE_FORMAT(i.date_created, df.sql_format) AS date_created_display,
-                    DATE_FORMAT(i.due_date, df.sql_format) AS due_date_display
-                FROM
-                    invoices i
-                    JOIN companies co ON co.id = i.company_id
-                    JOIN date_formats df ON df.id = co.date_format_id
-                WHERE
-                    i.client_id = :client_id
-                    and
                     i.company_id = :company_id
                     and
                     i.deleted = 0

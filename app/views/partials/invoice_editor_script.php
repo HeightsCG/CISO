@@ -824,7 +824,7 @@ $(document).ready(function () {
             set_loading('#do_delete', false);
 
             if (obj.success) {
-                window.location.href = '/clients/detail/id/' + <?php echo (int) $this->client_id; ?>;
+                window.location.href = '/billing';
             } else {
                 modal('delete_modal').hide();
                 toastr.error(obj.message);
