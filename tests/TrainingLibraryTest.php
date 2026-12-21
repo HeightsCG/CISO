@@ -69,6 +69,30 @@ if (!class_exists('TrainingLibraryTestKit')) {
             return (int) $db->lastInsertId();
         }
 
+        public static function fresh_firm_id(): int
+        {
+            $db = new Database();
+            $now = TrainingModel::now();
+            $q = $db->prepare("INSERT INTO companies (parent_company_id, company_name, timezone, stripe_requirements, logo_path, email_domain, created_by, updated_by, date_created, date_updated, deleted)
+                               VALUES (0, :n, 'America/New_York', '', '', 'example.com', 0, 0, :a, :b, 0)");
+            $q->execute(array(
+                'n' => 'Example Starter Firm '.substr(bin2hex(random_bytes(4)), 0, 8),
+                'a' => $now,
+                'b' => $now
+            ));
+            return (int) $db->lastInsertId();
+        }
+
+        public static function retire_firm(int $firm): void
+        {
+            $db = new Database();
+            $q = $db->prepare('UPDATE companies SET deleted = 1 WHERE id = :id and company_name LIKE :n');
+            $q->execute(array(
+                'id' => $firm,
+                'n' => 'Example Starter Firm %'
+            ));
+        }
+
         public static function count(string $sql, array $params): int
         {
             $db = new Database();
@@ -348,10 +372,11 @@ return array(
         if (!TrainingTestKit::db_ready('library starter content')) {
             return;
         }
-        $firm = TrainingLibraryTestKit::import_firm_id();
+        $firm = TrainingLibraryTestKit::fresh_firm_id();
         Assert::true($firm !== TrainingTestKit::firm_id(), 'separate firm');
         $model = new TrainingLibraryModel();
         $first = $model->load_starter($firm, 0);
+        Assert::same(37, $first['created'], 'every module created in a fresh firm');
         Assert::same(array(), $first['errors'], 'loads');
         Assert::same(37, $first['created'] + $first['skipped'], 'every module handled');
 
@@ -376,6 +401,7 @@ return array(
         Assert::same(37, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_modules WHERE company_id = :c', array('c' => $firm)), 'no duplicates');
         Assert::same($history, TrainingLibraryTestKit::count('SELECT COUNT(*) FROM training_history WHERE company_id = :c', array('c' => $firm)), 'no history on re-run');
         Assert::same(array(), array_intersect(array_column($model->list_modules(TrainingTestKit::firm_id()), 'id'), array_column($model->list_modules($firm), 'id')), 'firms do not share rows');
+        TrainingLibraryTestKit::retire_firm($firm);
     },
     'imported modules always need review, new or changed, whatever the file says' => function () {
         if (!TrainingTestKit::db_ready('library import review')) {
