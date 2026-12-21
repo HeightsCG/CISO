@@ -11775,80 +11775,9 @@ body.app #vault_modal .modal-body {
     max-width: min(1280px, calc(100vw - 5rem));
 }
 
-.comments {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--border);
-}
-
-.comments__title {
-    margin-bottom: var(--space-3);
-}
-
-.comments__list {
-    max-height: 240px;
-    overflow-y: auto;
-}
-
-.comments__item {
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--fs-body);
-}
-
-.comments__item + .comments__item {
-    border-top: 1px solid var(--border);
-}
-
-.comments__head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-height-sm);
-}
-
-.comments__author {
-    font-weight: var(--fw-semibold);
-    color: var(--text-primary);
-}
-
-.comments__date {
-    font-size: var(--fs-meta);
-    color: var(--text-muted);
-}
-
-.comments__tools {
-    display: flex;
-    gap: var(--space-1);
-    margin-left: auto;
-}
-
-.comments__tools [hidden] {
-    display: none;
-}
-
-.comments__text {
-    margin: 0;
-    color: var(--text-secondary);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.comments__none {
-    margin-bottom: var(--space-3);
-}
-
-.comments__add {
-    display: flex;
-    justify-content: flex-end;
-}
-
 #portal_item_modal .ctl__desc {
     margin-bottom: 0;
     white-space: normal;
-}
-
-#portal_item_modal .comments__add {
-    margin-top: var(--space-3);
 }
 
 #financials .kpi {
@@ -12093,8 +12022,6 @@ a.land__nav-cta:hover {
 
 .is-portal-preview #do_attach_open,
 .is-portal-preview #do_item_upload_open,
-.is-portal-preview #item_comment_text,
-.is-portal-preview .comments__add,
 .is-portal-preview #do_poam_milestone_add,
 .is-portal-preview #do_poam_ev_attach_open,
 .is-portal-preview #do_poam_ev_upload_open,
@@ -12309,4 +12236,33 @@ body.app .shell__topbar .dropdown-menu {
     background: var(--surface-app);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+}
+
+.land__mfa-qr {
+    display: flex;
+    justify-content: center;
+    margin: 0 0 12px;
+}
+
+.land__mfa-qr img,
+.land__mfa-qr canvas {
+    width: 176px;
+    height: 176px;
+}
+
+.land__mfa-secret {
+    margin: 0 0 16px;
+    font-family: var(--font-mono, ui-monospace, Menlo, monospace);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-align: center;
+    word-break: break-all;
+    user-select: all;
+}
+
+.land__mfa-code.form-control {
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    letter-spacing: 0.4em;
+    text-align: center;
 }

@@ -29,14 +29,11 @@
                 <div class="col-lg-5 adash__col adash__side">
                     <div class="panel record__panel adash__panel">
                         <div class="panel__head">
-                            <h2 class="panel__title">Weakest Categories</h2>
+                            <h2 class="panel__title">Next Steps</h2>
                         </div>
                         <div class="panel__body adash__scroll">
-                            <ul class="adash__rows" id="adash_weakest"></ul>
-                            <h3 class="adash__section">POA&amp;M by Remediation Priority</h3>
-                            <ul class="adash__rows" id="adash_poam"></ul>
-                            <h3 class="adash__section">Report Readiness</h3>
-                            <ul class="adash__rows" id="adash_report"></ul>
+                            <ul class="metriclist" id="adash_next"></ul>
+                            <p class="controls__empty" id="adash_next_empty" hidden>Nothing outstanding.</p>
                         </div>
                     </div>
                 </div>
@@ -155,21 +152,6 @@
                                     </div>
                                 </div>
 
-                                <div class="workbench__section">
-                                    <h3 class="record__group-title comments__title">Comments</h3>
-                                    <ul class="evidence__list comments__list" id="item_comments" hidden></ul>
-                                    <p class="ctl__none comments__none" id="item_comments_empty" hidden>No comments yet.</p>
-                                    <div class="row">
-                                        <div class="col-md-12 form-group">
-                                            <label class="visually-hidden" for="item_comment_text">Comment</label>
-                                            <textarea class="form-control" id="item_comment_text" rows="2" maxlength="4000"></textarea>
-                                        </div>
-                                    </div>
-                                    <div class="comments__add">
-                                        <button type="button" class="btn btn--primary btn--sm" id="do_item_comment_add"><i class="fa-regular fa-comment"></i> Add Comment</button>
-                                    </div>
-                                </div>
-
                             </div>
                         </div>
                     </section>
@@ -187,6 +169,7 @@
                     <div class="panel__head">
                         <div class="reports__field">
                             <h2 class="panel__title">Reports</h2>
+                            <span class="headline__status is-muted" id="report_status_badge" hidden></span>
                         </div>
                         <div class="reports__actions">
                             <button type="button" class="btn btn--secondary" id="do_narratives_next"><i class="fa-regular fa-list-check"></i> Review Drafts</button>
@@ -294,103 +277,46 @@
                         </div>
                         <?php } ?>
                     </section>
-                    <section class="card prefs__group">
+                    <section class="card prefs__group" id="client_access">
                         <header class="card__head">
-                            <h2 class="card__title">Report Settings</h2>
+                            <h2 class="card__title">Client Access</h2>
                         </header>
-                        <button type="button" class="prefs__item" id="do_detail_open">
-                            <span class="prefs__item-label">Level of Detail</span>
-                            <span class="prefs__item-value" id="report_detail_value">Standard</span>
-                            <i class="fa-regular fa-chevron-right prefs__item-go" aria-hidden="true"></i>
-                        </button>
-                        <button type="button" class="prefs__item" id="do_appendices_open">
-                            <span class="prefs__item-label">Appendices</span>
-                            <span class="prefs__item-value" id="report_appendices_value">Yes</span>
-                            <i class="fa-regular fa-chevron-right prefs__item-go" aria-hidden="true"></i>
-                        </button>
-                        <button type="button" class="prefs__item" id="do_status_open" disabled>
-                            <span class="prefs__item-label">Report Status</span>
-                            <span class="prefs__item-value"><span id="report_status_value"></span><span class="reports__warn" id="report_changed" hidden><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Changed since final</span></span>
-                            <i class="fa-regular fa-chevron-right prefs__item-go" aria-hidden="true"></i>
-                        </button>
-                        <?php if (Poam::profile((string) $this->assessment['framework_key']) === 'conditional') { ?>
-                        <button type="button" class="prefs__item" id="do_poam_clock_open">
-                            <span class="prefs__item-label">POA&amp;M Clock Date</span>
-                            <span class="prefs__item-value" id="poam_clock_value"><?php echo htmlspecialchars(Poam::date_label($this->assessment['poam_clock_date'] ?? null), ENT_QUOTES, 'UTF-8'); ?></span>
-                            <i class="fa-regular fa-chevron-right prefs__item-go" aria-hidden="true"></i>
-                        </button>
-                        <?php } ?>
-                    </section>
-                    <section class="card prefs__group">
-                        <header class="card__head">
-                            <h2 class="card__title">Client Can See</h2>
-                        </header>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_view_dashboard">Dashboard</label>
+                        <div class="row prefs__row">
+                            <span class="col-md-4 prefs__label">Dashboard</span>
                             <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_dashboard" data-flag="client_view_dashboard"<?php echo (int) $this->assessment['client_view_dashboard'] === 1 ? ' checked' : ''; ?>>
+                                <div class="segmented segmented--switch prefs__input access__level" id="access_dashboard" data-area="dashboard" role="group" aria-label="Dashboard access">
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_dashboard'] === 0 ? ' is-on' : ''; ?>" data-value="none">No Access</button>
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_dashboard'] === 1 ? ' is-on' : ''; ?>" data-value="view">View</button>
                                 </div>
                             </div>
                         </div>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_view_controls">Controls</label>
+                        <div class="row prefs__row">
+                            <span class="col-md-4 prefs__label">Controls</span>
                             <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_controls" data-flag="client_view_controls"<?php echo (int) $this->assessment['client_view_controls'] === 1 ? ' checked' : ''; ?>>
+                                <div class="segmented segmented--switch prefs__input access__level" id="access_controls" data-area="controls" role="group" aria-label="Controls access">
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_controls'] === 0 ? ' is-on' : ''; ?>" data-value="none">No Access</button>
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_controls'] === 1 && (int) $this->assessment['client_edit_results'] === 0 ? ' is-on' : ''; ?>" data-value="view">View</button>
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_controls'] === 1 && (int) $this->assessment['client_edit_results'] === 1 ? ' is-on' : ''; ?>" data-value="edit">Edit</button>
                                 </div>
                             </div>
                         </div>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_view_vault">Evidence Vault</label>
+                        <div class="row prefs__row">
+                            <span class="col-md-4 prefs__label">Evidence Vault</span>
                             <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_vault" data-flag="client_view_vault"<?php echo (int) $this->assessment['client_view_vault'] === 1 ? ' checked' : ''; ?>>
+                                <div class="segmented segmented--switch prefs__input access__level" id="access_vault" data-area="vault" role="group" aria-label="Evidence Vault access">
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_vault'] === 0 ? ' is-on' : ''; ?>" data-value="none">No Access</button>
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_vault'] === 1 && (int) $this->assessment['client_manage_evidence'] === 0 ? ' is-on' : ''; ?>" data-value="view">View</button>
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_vault'] === 1 && (int) $this->assessment['client_manage_evidence'] === 1 ? ' is-on' : ''; ?>" data-value="edit">Edit</button>
                                 </div>
                             </div>
                         </div>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_view_poam">POA&amp;M</label>
+                        <div class="row prefs__row">
+                            <span class="col-md-4 prefs__label">POA&amp;M</span>
                             <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_view_poam" data-flag="client_view_poam"<?php echo (int) $this->assessment['client_view_poam'] === 1 ? ' checked' : ''; ?>>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                    <section class="card prefs__group">
-                        <header class="card__head">
-                            <h2 class="card__title">Client Can Do</h2>
-                        </header>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_edit_results">Update Results</label>
-                            <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_edit_results" data-flag="client_edit_results"<?php echo (int) $this->assessment['client_edit_results'] === 1 ? ' checked' : ''; ?>>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_add_comments">Add Comments</label>
-                            <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_add_comments" data-flag="client_add_comments"<?php echo (int) $this->assessment['client_add_comments'] === 1 ? ' checked' : ''; ?>>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_manage_evidence">Manage Evidence</label>
-                            <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_manage_evidence" data-flag="client_manage_evidence"<?php echo (int) $this->assessment['client_manage_evidence'] === 1 ? ' checked' : ''; ?>>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row prefs__row access-row">
-                            <label class="col-md-4 prefs__label" for="client_edit_poam">Update POA&amp;M</label>
-                            <div class="col-md-8 prefs__control">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input access__flag" type="checkbox" role="switch" id="client_edit_poam" data-flag="client_edit_poam"<?php echo (int) $this->assessment['client_edit_poam'] === 1 ? ' checked' : ''; ?>>
+                                <div class="segmented segmented--switch prefs__input access__level" id="access_poam" data-area="poam" role="group" aria-label="POA&amp;M access">
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_poam'] === 0 ? ' is-on' : ''; ?>" data-value="none">No Access</button>
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_poam'] === 1 && (int) $this->assessment['client_edit_poam'] === 0 ? ' is-on' : ''; ?>" data-value="view">View</button>
+                                    <button type="button" class="segmented__btn<?php echo (int) $this->assessment['client_view_poam'] === 1 && (int) $this->assessment['client_edit_poam'] === 1 ? ' is-on' : ''; ?>" data-value="edit">Edit</button>
                                 </div>
                             </div>
                         </div>
@@ -582,59 +508,6 @@
     </div>
 </div>
 
-<div class="modal fade" id="report_detail_modal" tabindex="-1" aria-labelledby="report_detail_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="report_detail_modal_title">Level of Detail</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="segmented segmented--switch prefs__choice" id="report_detail" role="group" aria-labelledby="report_detail_modal_title">
-                    <button type="button" class="segmented__btn" data-value="executive">Executive</button>
-                    <button type="button" class="segmented__btn is-on" data-value="standard">Standard</button>
-                    <button type="button" class="segmented__btn" data-value="comprehensive">Comprehensive</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="report_appendices_modal" tabindex="-1" aria-labelledby="report_appendices_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="report_appendices_modal_title">Appendices</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="segmented segmented--switch prefs__choice" id="report_appendices" role="group" aria-labelledby="report_appendices_modal_title">
-                    <button type="button" class="segmented__btn is-on" data-value="1">Yes</button>
-                    <button type="button" class="segmented__btn" data-value="0">No</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="report_status_modal" tabindex="-1" aria-labelledby="report_status_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="report_status_modal_title">Report Status</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="segmented segmented--switch prefs__choice" id="report_status_pick" role="group" aria-labelledby="report_status_modal_title">
-                    <button type="button" class="segmented__btn" data-value="Draft">Draft</button>
-                    <button type="button" class="segmented__btn" data-value="In Review">In Review</button>
-                    <button type="button" class="segmented__btn" data-value="Final">Final</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="modal fade" id="report_rewrite_modal" tabindex="-1" aria-labelledby="report_rewrite_modal_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -679,24 +552,6 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn--primary" id="do_package"><i class="fa-regular fa-arrow-down-to-line"></i> Download</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="report_blockers_modal" tabindex="-1" aria-labelledby="report_blockers_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="report_blockers_modal_title">Not Ready for Final</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <ul class="checks" id="report_blockers"></ul>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn--primary" id="do_blockers_review">Review Narratives</button>
             </div>
         </div>
     </div>
@@ -1002,26 +857,6 @@
 </div>
 
 <?php if (Poam::profile((string) $this->assessment['framework_key']) === 'conditional') { ?>
-<div class="modal fade" id="poam_clock_modal" tabindex="-1" aria-labelledby="poam_clock_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="poam_clock_modal_title">POA&amp;M Clock Date</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label for="poam_clock_date">Conditional Status Date</label>
-                    <input type="date" class="form-control" id="poam_clock_date" max="<?php echo date('Y-m-d'); ?>" value="<?php echo htmlspecialchars((string) ($this->assessment['poam_clock_date'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn--primary" id="do_poam_clock_save">Save</button>
-            </div>
-        </div>
-    </div>
-</div>
 <?php } ?>
 
 <script>
@@ -1261,6 +1096,23 @@ $(document).ready(function () {
         }, parseInt(control.evidence_count, 10));
     }
 
+    function list_badge(control) {
+
+        var list = (objectives_of[control.control_identifier] || []).filter(function (objective) {
+            return objective.item_result !== 'Not Applicable';
+        });
+
+        if (control.item_result !== 'Partially Implemented' || list.length === 0) {
+            return result_badge(control.item_result);
+        }
+
+        var met = list.filter(function (objective) {
+            return objective.item_result === 'Implemented';
+        }).length;
+
+        return '<span class="badge ' + RESULT_CLASS['Partially Implemented'] + '" title="' + met + ' of ' + list.length + ' met">' + Math.round(met / list.length * 100) + '%</span>';
+    }
+
     function result_badge(value) {
         return '<span class="badge ' + (RESULT_CLASS[value] || 'badge--inactive') + '">' + esc(result_label(value)) + '</span>';
     }
@@ -1423,7 +1275,7 @@ $(document).ready(function () {
             return 'On track for ' + outcome.label;
         }
 
-        return outcome.label;
+        return outcome.status === 'not_eligible' ? '' : outcome.label;
     }
 
     function render_review() {
@@ -1449,6 +1301,8 @@ $(document).ready(function () {
         open: 0,
         overdue: 0
     };
+
+    var dash_narratives = null;
 
     var DASH_PARTS = [
         ['Implemented', 'is-ok'],
@@ -1512,10 +1366,6 @@ $(document).ready(function () {
 
         if (score.points) {
             formal.push('Points ' + score.points.score + ' of ' + score.points.maximum);
-        }
-
-        if (outcome_text(score.outcome) !== '') {
-            formal.push(esc(outcome_text(score.outcome)));
         }
 
         if (formal.length > 0) {
@@ -1584,24 +1434,92 @@ $(document).ready(function () {
 
         $('#adash_families').html(html);
 
-        var weakest = families.filter(function (fam) {
-            return (fam.counts['Not Implemented'] || 0) + (fam.counts['Partially Implemented'] || 0) > 0;
-        }).sort(function (a, b) {
-            var gaps_a = (a.counts['Not Implemented'] || 0) + (a.counts['Partially Implemented'] || 0);
-            var gaps_b = (b.counts['Not Implemented'] || 0) + (b.counts['Partially Implemented'] || 0);
+        render_next(counts, in_scope, scoped - evidenced);
+    }
 
-            return (a.percentage || 0) - (b.percentage || 0) || gaps_b - gaps_a;
-        }).slice(0, 5);
+    function next_step(tone, badge, title, sub, action, value) {
+        return '<li class="metric rowlink">'
+            + '<span class="metric__label"><a class="rowlink__a" href="#" data-action="' + action + '" data-value="' + esc(value) + '">' + title + '</a>'
+            + '<span class="metric__sub">' + sub + '</span></span>'
+            + '<span class="badge ' + tone + '">' + badge + '</span>'
+            + '<i class="fa-regular fa-chevron-right rowlink__go" aria-hidden="true"></i>'
+            + '</li>';
+    }
 
-        html = '';
+    function render_next(counts, in_scope, unevidenced) {
 
-        for (var w = 0; w < weakest.length; w++) {
-            var open = (weakest[w].counts['Not Implemented'] || 0) + (weakest[w].counts['Partially Implemented'] || 0);
-            html += dash_row(esc(weakest[w].name), Math.round(weakest[w].percentage) + '%', open + (open === 1 ? ' gap' : ' gaps'));
+        var html = '';
+        var blocking = (review.issues || []).filter(function (issue) {
+            return issue.severity === 'block';
+        }).length;
+        var not_implemented = counts['Not Implemented'] || 0;
+        var partial = counts['Partially Implemented'] || 0;
+        var unassessed = counts['Not Assessed'] || 0;
+
+        if (blocking > 0) {
+            html += next_step('badge--critical', blocking + ' blocking', 'Resolve Blocking Issues', 'Required before the assessment can be completed', 'checks', '');
         }
 
-        $('#adash_weakest').html(html === '' ? '<li class="adash__empty">No gaps recorded.</li>' : html);
+        if (dash_poam.overdue > 0) {
+            html += next_step('badge--critical', dash_poam.overdue + ' overdue', 'Overdue POA&amp;M Items', 'Past their scheduled completion date', 'poam', '');
+        }
+
+        if (not_implemented > 0) {
+            html += next_step('badge--onboarding', not_implemented + ' controls', 'Not Implemented', 'Controls that need remediation', 'filter', 'result:Not Implemented');
+        }
+
+        if (partial > 0) {
+            html += next_step('badge--onboarding', partial + ' controls', 'Partially Implemented', 'Controls that need further work', 'filter', 'result:Partially Implemented');
+        }
+
+        if (unassessed > 0) {
+            html += next_step('badge--prospect', unassessed + ' left', 'Assess Requirements', unassessed + ' of ' + in_scope + ' still to assess', 'filter', 'result:Not Assessed');
+        }
+
+        if (unevidenced > 0) {
+            html += next_step('badge--prospect', unevidenced + ' missing', 'Add Evidence', 'Requirements with no evidence linked', 'filter', 'evidence:no');
+        }
+
+        if (dash_narratives && dash_narratives.draft + dash_narratives.rejected + dash_narratives.stale > 0) {
+            html += next_step('badge--prospect', (dash_narratives.draft + dash_narratives.rejected + dash_narratives.stale) + ' to review', 'Review Report Drafts', 'Narrative sections waiting for approval', 'reports', '');
+        }
+
+        if (dash_narratives && dash_narratives.missing > 0) {
+            html += next_step('badge--inactive', dash_narratives.missing + ' unwritten', 'Write Report Sections', dash_narratives.missing + ' of ' + dash_narratives.total + ' sections not written', 'reports', '');
+        }
+
+        $('#adash_next').html(html);
+        $('#adash_next_empty').prop('hidden', html !== '');
     }
+
+    $('#adash_next').on('click', '.rowlink__a', function (event) {
+
+        event.preventDefault();
+
+        var action = $(this).attr('data-action');
+        var value = $(this).attr('data-value');
+
+        if (action === 'checks') {
+            show_checks(review.issues || []);
+            return;
+        }
+
+        if (action === 'poam') {
+            $('#do_poam_open').trigger('click');
+            return;
+        }
+
+        if (action === 'reports') {
+            bootstrap.Tab.getOrCreateInstance(document.getElementById('tab_reports_btn')).show();
+            return;
+        }
+
+        $('#item_search').val('');
+        $('#family_filter, #result_filter, #evidence_filter').val('');
+        $(value.indexOf('result:') === 0 ? '#result_filter' : '#evidence_filter').val(value.slice(value.indexOf(':') + 1));
+        filter();
+        bootstrap.Tab.getOrCreateInstance(document.getElementById('tab_controls_btn')).show();
+    });
 
     function load_dashboard_extras() {
 
@@ -1613,28 +1531,14 @@ $(document).ready(function () {
                 return;
             }
 
-            var by = {};
             var open = 0;
             var overdue = 0;
-            var html = '';
 
             for (var i = 0; i < obj.priorities.length; i++) {
-                by[obj.priorities[i].priority] = obj.priorities[i];
                 open += parseInt(obj.priorities[i].open_count, 10) || 0;
                 overdue += parseInt(obj.priorities[i].overdue_count, 10) || 0;
             }
 
-            ['High', 'Medium', 'Low'].forEach(function (level) {
-                var row = by[level];
-                if (!row) {
-                    return;
-                }
-                var o = parseInt(row.open_count, 10) || 0;
-                var c = parseInt(row.closed_count, 10) || 0;
-                html += dash_row(level, o + ' open', c + ' closed');
-            });
-
-            $('#adash_poam').html(html === '' ? '<li class="adash__empty">No POA&amp;M items recorded yet.</li>' : html);
             dash_poam.open = open;
             dash_poam.overdue = overdue;
             render_dashboard();
@@ -1643,19 +1547,9 @@ $(document).ready(function () {
         ApiDataSvc.apiCall('post', 'report_center', { assessment_id: assessment_id }, function (data) {
 
             var obj = JSON.parse(data);
-            var n = obj.narratives;
 
-            if (!n || !n.total) {
-                $('#adash_report').html('<li class="adash__empty">No narrative sections.</li>');
-                return;
-            }
-
-            $('#adash_report').html(
-                dash_row('Approved', n.approved + ' of ' + n.total, '')
-                + dash_row('Drafts to review', n.draft + n.rejected, '')
-                + dash_row('Out of date', n.stale, '')
-                + dash_row('Not written', n.missing, '')
-            );
+            dash_narratives = obj.narratives && obj.narratives.total ? obj.narratives : null;
+            render_dashboard();
         });
     }
 
@@ -1817,7 +1711,7 @@ $(document).ready(function () {
                 + ' data-evidence="' + (evidence_total(it) > 0 ? 'yes' : 'no') + '" tabindex="0">'
                 + '<td class="controls__id">' + esc(it.control_identifier) + '</td>'
                 + '<td><span class="controls__title">' + esc(it.control_title) + '</span>' + objective_summary(it) + '</td>'
-                + '<td>' + result_badge(it.item_result) + compare_note(it, change) + '</td>'
+                + '<td>' + list_badge(it) + compare_note(it, change) + '</td>'
                 + '<td class="item__evidence">' + (evidence_total(it) > 0
                     ? '<span class="badge badge--active">' + evidence_total(it) + '</span>'
                     : '') + '</td>'
@@ -1916,6 +1810,13 @@ $(document).ready(function () {
 
             ApiDataSvc.apiCall('post', 'load_items', { assessment_id: assessment_id }, function (data) {
 
+                var scroll = $('#detail, .workbench__list, #items_body, .workbench__form').map(function () {
+                    return {
+                        node: this,
+                        top: this.scrollTop
+                    };
+                }).get();
+
                 split(JSON.parse(data));
 
                 if (keep_open && current_item) {
@@ -1930,6 +1831,12 @@ $(document).ready(function () {
                 render();
                 filter();
                 refresh_checks();
+
+                if (keep_open) {
+                    for (var k = 0; k < scroll.length; k++) {
+                        scroll[k].node.scrollTop = scroll[k].top;
+                    }
+                }
 
                 if (!current_item) {
                     var first = $('#items_body .item__row').filter(function () {
@@ -2132,151 +2039,7 @@ $(document).ready(function () {
         $('#evidence_count').text(parseInt(current_item.evidence_count, 10) || 0);
         load_item_evidence();
 
-        $('#item_comments').prop('hidden', true).empty();
-        $('#item_comments_empty').prop('hidden', true);
-        $('#item_comment_text').val('').removeClass('is-invalid');
-        load_item_comments();
     }
-
-    function comment_html(row) {
-
-        var html = '<li class="comments__item" data-id="' + row.id + '">'
-            + '<div class="comments__head">'
-            + '<span class="comments__author">' + (parseInt(row.is_own, 10) === 1 ? 'You' : esc(row.author_name)) + '</span>';
-
-        if (parseInt(row.is_client, 10) === 1) {
-            html += '<span class="badge badge--prospect">Client</span>';
-        }
-
-        html += '<span class="comments__date">' + esc(row.date_created_display) + '</span>';
-
-        if (parseInt(row.is_own, 10) === 1) {
-            html += '<span class="comments__tools">'
-                + '<button type="button" class="btn btn--tertiary btn--sm" data-action="comment-delete">Delete</button>'
-                + '<span class="comments__confirm" hidden>'
-                + '<button type="button" class="btn btn--destructive btn--sm" data-action="comment-delete-yes">Delete</button>'
-                + '<button type="button" class="btn btn--tertiary btn--sm" data-action="comment-delete-no">Cancel</button>'
-                + '</span>'
-                + '</span>';
-        }
-
-        return html + '</div><p class="comments__text">' + esc(row.comment_text) + '</p></li>';
-    }
-
-    function load_item_comments() {
-
-        var target = current_item;
-        var obj = {
-            item_id: target.id
-        };
-
-        ApiDataSvc.apiCall('post', 'item_comments_load', obj, function (data) {
-
-            var response = JSON.parse(data);
-            var html = '';
-
-            if (current_item !== target) {
-                return;
-            }
-
-            if (!response.success) {
-                toastr.error(response.message);
-                return;
-            }
-
-            for (var i = 0; i < response.comments.length; i++) {
-                html += comment_html(response.comments[i]);
-            }
-
-            $('#item_comments').html(html).prop('hidden', html === '');
-            $('#item_comments_empty').prop('hidden', html !== '');
-
-            if (html !== '') {
-                $('#item_comments').scrollTop($('#item_comments')[0].scrollHeight);
-            }
-        });
-    }
-
-    $('#do_item_comment_add').click(function () {
-
-        var button = this;
-        var obj = {
-            item_id: current_item.id,
-            comment_text: String($('#item_comment_text').val() || '').trim()
-        };
-
-        $('#item_comment_text').removeClass('is-invalid');
-
-        if (obj.comment_text === '') {
-            $('#item_comment_text').addClass('is-invalid');
-            toastr.error('Enter a comment');
-            return;
-        }
-
-        set_loading(button, true);
-
-        ApiDataSvc.apiCall('post', 'item_comment_add', obj, function (data) {
-
-            var response = JSON.parse(data);
-
-            set_loading(button, false);
-
-            if (response.success) {
-                $('#item_comment_text').val('');
-                load_item_comments();
-            } else {
-                $('#item_comment_text').addClass('is-invalid');
-                toastr.error(response.message);
-            }
-        }, function () {
-            set_loading(button, false);
-        });
-    });
-
-    $('#item_comment_text').on('input', function () {
-        $(this).removeClass('is-invalid');
-    });
-
-    $('#item_comments').on('click', '[data-action="comment-delete"]', function () {
-
-        var tools = $(this).closest('.comments__tools');
-
-        $(this).prop('hidden', true);
-        tools.find('.comments__confirm').prop('hidden', false);
-    });
-
-    $('#item_comments').on('click', '[data-action="comment-delete-no"]', function () {
-
-        var tools = $(this).closest('.comments__tools');
-
-        tools.find('.comments__confirm').prop('hidden', true);
-        tools.find('[data-action="comment-delete"]').prop('hidden', false);
-    });
-
-    $('#item_comments').on('click', '[data-action="comment-delete-yes"]', function () {
-
-        var button = this;
-        var obj = {
-            comment_id: $(this).closest('.comments__item').attr('data-id')
-        };
-
-        set_loading(button, true);
-
-        ApiDataSvc.apiCall('post', 'item_comment_delete', obj, function (data) {
-
-            var response = JSON.parse(data);
-
-            set_loading(button, false);
-
-            if (response.success) {
-                load_item_comments();
-            } else {
-                toastr.error(response.message);
-            }
-        }, function () {
-            set_loading(button, false);
-        });
-    });
 
     $('#items_body').on('click', '.item__row', function () {
         open_item($(this).attr('data-id'));
@@ -2815,30 +2578,51 @@ $(document).ready(function () {
 
     $('#details_form').on('change', 'input, select, textarea', function () {
 
-        if ($(this).closest('.edit-field, .access-row').length > 0) {
+        if ($(this).closest('.edit-field, #client_access').length > 0) {
             return;
         }
 
         save_details();
     });
 
-    $('#details_form').on('change', '.access__flag', function () {
+    $('#client_access').on('click', '.access__level .segmented__btn', function () {
+
+        var button = this;
+        var group = $(this).closest('.access__level');
+        var previous = group.find('.segmented__btn.is-on');
+
+        if ($(button).hasClass('is-on') || $('#client_access .is-loading').length > 0) {
+            return;
+        }
+
+        group.find('.segmented__btn').removeClass('is-on');
+        $(button).addClass('is-on');
 
         var values = {
             assessment_id: assessment_id
         };
 
-        $('#details_form .access__flag').each(function () {
-            values[$(this).attr('data-flag')] = $(this).is(':checked') ? '1' : '0';
+        $('#client_access .access__level').each(function () {
+            values[$(this).attr('data-area')] = $(this).find('.segmented__btn.is-on').attr('data-value');
         });
+
+        set_loading(button, true);
 
         ApiDataSvc.apiCall('post', 'save_client_access', values, function (data) {
 
             var obj = JSON.parse(data);
 
+            set_loading(button, false);
+
             if (!obj.success) {
+                $(button).removeClass('is-on');
+                previous.addClass('is-on');
                 toastr.error(obj.message);
             }
+        }, function () {
+            set_loading(button, false);
+            $(button).removeClass('is-on');
+            previous.addClass('is-on');
         });
     });
 
@@ -2921,32 +2705,10 @@ $(document).ready(function () {
 
     function report_options() {
         return {
-            detail: $('#report_detail .segmented__btn.is-on').attr('data-value') || 'standard',
-            appendices: $('#report_appendices .segmented__btn.is-on').attr('data-value') !== '0'
+            detail: 'comprehensive',
+            appendices: true
         };
     }
-
-    $('#report_detail').on('click', '.segmented__btn', function () {
-        $('#report_detail .segmented__btn').removeClass('is-on');
-        $(this).addClass('is-on');
-        $('#report_detail_value').text($(this).text());
-        modal('report_detail_modal').hide();
-    });
-
-    $('#do_detail_open').click(function () {
-        modal('report_detail_modal').show();
-    });
-
-    $('#do_appendices_open').click(function () {
-        modal('report_appendices_modal').show();
-    });
-
-    $('#report_appendices').on('click', '.segmented__btn', function () {
-        $('#report_appendices .segmented__btn').removeClass('is-on');
-        $(this).addClass('is-on');
-        $('#report_appendices_value').text($(this).text());
-        modal('report_appendices_modal').hide();
-    });
 
     function report_formats() {
         return $('#report_formats .segmented__btn.is-on').map(function () {
@@ -3006,83 +2768,14 @@ $(document).ready(function () {
             version += ' · ' + state.finalized_by_name + (state.finalized_date ? ', ' + state.finalized_date : '');
         }
 
-        $('#do_status_open').prop('disabled', false);
-        $('#report_status_value').text(state.report_status);
-        $('#report_status_pick .segmented__btn').each(function () {
-            $(this).toggleClass('is-on', $(this).attr('data-value') === state.report_status);
-        });
-        $('#report_version').text('v' + version);
-        $('#report_changed').prop('hidden', !state.changed_since_final);
+        var shown = state.changed_since_final ? 'Draft' : state.report_status;
+
+        $('#report_status_badge')
+            .text(shown + ' · v' + version)
+            .removeClass('is-ok is-progress is-muted')
+            .addClass(shown === 'Final' ? 'is-ok' : (shown === 'In Review' ? 'is-progress' : 'is-muted'))
+            .prop('hidden', false);
     }
-
-    function blocker_text(blocker) {
-        return typeof blocker === 'string' ? blocker : (blocker.message || blocker.label || '');
-    }
-
-    function show_blockers(blockers) {
-
-        var html = '';
-
-        for (var i = 0; i < blockers.length; i++) {
-            html += '<li class="checks__item checks__item--block"><p class="checks__message">' + esc(blocker_text(blockers[i])) + '</p></li>';
-        }
-
-        $('#report_blockers').html(html);
-        modal('report_blockers_modal').show();
-    }
-
-    $('#do_status_open').click(function () {
-        modal('report_status_modal').show();
-    });
-
-    $('#report_status_pick').on('click', '.segmented__btn', function () {
-
-        var report_status = $(this).attr('data-value');
-
-        if (!center || report_status === center.state.report_status) {
-            modal('report_status_modal').hide();
-            return;
-        }
-
-        modal('report_status_modal').hide();
-        $('#do_status_open').prop('disabled', true);
-        $('#report_status_value').html('<i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i>');
-
-        ApiDataSvc.apiCall('post', 'report_status_set', { assessment_id: assessment_id, report_status: report_status }, function (data) {
-
-            var obj = JSON.parse(data);
-
-            if (obj.success) {
-                toastr.success(obj.message && obj.message !== 'ok' ? obj.message : 'Report status set to ' + report_status);
-                center.state = obj.state || center.state;
-                render_state(center.state);
-                load_center();
-                return;
-            }
-
-            render_state(center.state);
-
-            var blockers = obj.finalize_blockers || obj.blockers || (obj.state && obj.state.finalize_blockers) || [];
-
-            if (report_status === 'Final' && blockers.length === 0) {
-                blockers = center.state.finalize_blockers || [];
-            }
-
-            if (blockers.length > 0) {
-                show_blockers(blockers);
-            } else {
-                toastr.error(obj.message);
-            }
-        }, function () {
-            render_state(center.state);
-            toastr.error('The report status could not be changed. Try again.');
-        });
-    });
-
-    $('#do_blockers_review').click(function () {
-        modal('report_blockers_modal').hide();
-        open_review();
-    });
 
     function render_readiness(list) {
 
@@ -4999,40 +4692,6 @@ $(document).ready(function () {
             toastr.success(response.message);
             modal('poam_reopen_modal').hide();
             poam_open_item(response.item_id);
-        }, function () {
-            set_loading(button, false);
-        });
-    });
-
-    $('#do_poam_clock_open').click(function () {
-        modal('poam_clock_modal').show();
-    });
-
-    $('#do_poam_clock_save').click(function () {
-
-        var button = this;
-        var input = $('#poam_clock_date')[0];
-        var obj = {
-            assessment_id: assessment_id,
-            poam_clock_date: String($('#poam_clock_date').val() || '').trim()
-        };
-
-        set_loading(button, true);
-
-        ApiDataSvc.apiCall('post', 'poam_clock_save', obj, function (data) {
-
-            var response = JSON.parse(data);
-
-            set_loading(button, false);
-
-            if (!response.success) {
-                toastr.error(response.message);
-                return;
-            }
-
-            toastr.success(response.message);
-            $('#poam_clock_value').text(obj.poam_clock_date === '' ? 'Not set' : (input._flatpickr ? input._flatpickr.altInput.value : poam_date(obj.poam_clock_date)));
-            modal('poam_clock_modal').hide();
         }, function () {
             set_loading(button, false);
         });

@@ -466,6 +466,43 @@ class UsersModel extends Model {
         return parent::update('user_accounts', $data, 'user_id = :user_id', $where);
     }
 
+    public function set_mfa_totp($user_id, $mfa_totp_secret, $mfa_totp_last_step)
+    {
+        $where = array(
+            'user_id' => $user_id
+        );
+        $data = array(
+            'mfa_totp_secret' => $mfa_totp_secret,
+            'mfa_totp_last_step' => $mfa_totp_last_step
+        );
+        return parent::update('user_accounts', $data, 'user_id = :user_id', $where);
+    }
+
+    public function set_mfa_email_code($user_id, $raw_code)
+    {
+        $where = array(
+            'user_id' => $user_id
+        );
+        $data = array(
+            'mfa_email_code' => hash('sha256', (string) $raw_code),
+            'mfa_email_expires' => date('Y-m-d H:i:s', time() + 600),
+            'mfa_email_sent_at' => date('Y-m-d H:i:s')
+        );
+        return parent::update('user_accounts', $data, 'user_id = :user_id', $where);
+    }
+
+    public function clear_mfa_email_code($user_id)
+    {
+        $where = array(
+            'user_id' => $user_id
+        );
+        $data = array(
+            'mfa_email_code' => null,
+            'mfa_email_expires' => null
+        );
+        return parent::update('user_accounts', $data, 'user_id = :user_id', $where);
+    }
+
     public function get_roles()
     {
         $sql = "SELECT 

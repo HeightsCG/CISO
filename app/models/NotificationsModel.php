@@ -70,6 +70,37 @@ class NotificationsModel extends Model {
         return $this->send($to_array, 0, $subject, $message);
     }
 
+    public function send_mfa_code($user_email, $first_name, $raw_code)
+    {
+        $subject = 'Your ' . Main::site_name() . ' sign-in code';
+
+        $variables = array(
+            'first_name' => htmlspecialchars($first_name, ENT_QUOTES, 'UTF-8'),
+            'code' => htmlspecialchars($raw_code, ENT_QUOTES, 'UTF-8')
+        );
+
+        $message = $this->build_email(
+            'mfa_code',
+            $subject,
+            'Your sign-in code is ' . $raw_code . '. It expires in 10 minutes.',
+            'Did not try to sign in? Someone has your password. Change it now and tell your administrator.',
+            $variables
+        );
+
+        if ($message === '') {
+            return false;
+        }
+
+        $to_array = array(
+            array(
+                'email' => $user_email,
+                'name' => $first_name
+            )
+        );
+
+        return $this->send($to_array, 0, $subject, $message);
+    }
+
     /**
      * The invoice, sent by us rather than by the payment provider. The provider
      * hosts the payment page and the PDF; the email that carries the link is ours,

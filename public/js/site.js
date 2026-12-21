@@ -379,3 +379,24 @@ $(function () {
 $(document).on("show.bs.modal", function (event) {
     dropdowns(event.target);
 });
+
+$(document).on("shown.bs.tab", ".subtabs [data-bs-target^='#tab_'], .submenu [data-bs-target^='#tab_']", function () {
+    var name = String($(this).attr("data-bs-target")).replace("#tab_", "");
+    history.replaceState(null, "", location.pathname + "#" + name);
+});
+
+$(function () {
+    setTimeout(function () {
+        var name = location.hash.replace("#", "").replace(/[^A-Za-z0-9_-]/g, "");
+
+        if (name === "") {
+            return;
+        }
+
+        var button = document.querySelector(".subtabs [data-bs-target='#tab_" + name + "'], .submenu [data-bs-target='#tab_" + name + "']");
+
+        if (button && !button.hidden && !button.disabled) {
+            bootstrap.Tab.getOrCreateInstance(button).show();
+        }
+    }, 0);
+});

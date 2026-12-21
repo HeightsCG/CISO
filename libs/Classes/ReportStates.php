@@ -180,6 +180,43 @@ class ReportStates
     }
 
     /** Move the reports to Draft, In Review or Final. Final is refused while any section blocks it. */
+    /**
+     * The report status follows the work instead of being set by hand: Draft
+     * while the assessment is open, In Review once it is complete, and Final
+     * when it is complete and every narrative section is current and approved.
+     */
+    public static function sync(int $assessment_id, int $company_id, int $user_id): void
+    {
+        $assessment = (new AssessmentsModel())->get_assessment($assessment_id, $company_id);
+
+        if (!is_array($assessment) || count($assessment) !== 1) {
+            return;
+        }
+
+        $analysis = (new ReportAnalysis($assessment_id, $company_id))->build();
+
+        if ($analysis === null) {
+            return;
+        }
+
+        $states = self::narrative_states($analysis, $company_id);
+        $current = self::summary($analysis, $company_id, $states);
+
+        if ($assessment[0]['assessment_status'] !== 'Complete') {
+            $wanted = 'Draft';
+        } elseif ($current['can_finalize']) {
+            $wanted = 'Final';
+        } else {
+            $wanted = 'In Review';
+        }
+
+        if ($current['report_status'] === $wanted && ($wanted !== 'Final' || !$current['changed_since_final'])) {
+            return;
+        }
+
+        self::set_status($assessment_id, $company_id, $user_id, $wanted);
+    }
+
     public static function set_status(int $assessment_id, int $company_id, int $user_id, string $report_status): array
     {
         if (!in_array($report_status, self::STATUSES, true)) {

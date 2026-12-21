@@ -1004,9 +1004,9 @@ class Poam
     /**
      * A record with everything the register and the report show worked out:
      * effective weakness, action and priority, the explicit "Not assigned" /
-     * "Not set" markers, overdue, CMMC closeout and FedRAMP derived deadline.
+     * "Not set" markers, overdue and FedRAMP derived deadline.
      */
-    public static function present(array $record, array $rules, ?string $clock_date, string $today): array
+    public static function present(array $record, array $rules, string $today): array
     {
         $priority_set = (string) ($record['priority_override'] ?? '') !== '';
         $priority = $priority_set ? (string) $record['priority_override'] : (string) $record['source_priority'];
@@ -1019,11 +1019,6 @@ class Poam
             if ($days !== null) {
                 $deadline = date('Y-m-d', strtotime($record['detection_date'].' +'.(int) $days.' days'));
             }
-        }
-
-        $closeout = null;
-        if ($rules['profile'] === 'conditional' && $clock_date !== null && $clock_date !== '' && $rules['closeout_days'] !== null) {
-            $closeout = date('Y-m-d', strtotime($clock_date.' +'.(int) $rules['closeout_days'].' days'));
         }
 
         $open_objectives = json_decode((string) ($record['source_open_objectives'] ?? ''), true);
@@ -1045,8 +1040,7 @@ class Poam
             'open_objectives' => is_array($open_objectives) ? $open_objectives : array(),
             'resolved_label' => (int) $record['source_resolved'] === 1 && !$closed ? 'Assessment records '.$record['source_result'].', closure not yet confirmed' : '',
             'eligibility_label' => self::eligibility_label((string) $record['source_eligibility']),
-            'fedramp_deadline' => $deadline,
-            'closeout_date' => $closeout
+            'fedramp_deadline' => $deadline
         ));
     }
 
@@ -1171,8 +1165,7 @@ class Poam
             'vendor_product' => 'vendor product',
             'vendor_checkin_date' => 'last vendor check-in date',
             'deviation_type' => 'deviation type',
-            'deviation_rationale' => 'deviation rationale',
-            'poam_clock_date' => 'Conditional status date'
+            'deviation_rationale' => 'deviation rationale'
         );
 
         return $labels[$field] ?? str_replace('_', ' ', $field);

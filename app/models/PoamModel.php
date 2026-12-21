@@ -39,8 +39,7 @@ class PoamModel extends Model {
         'overdue',
         'milestone_count',
         'milestones_done',
-        'open_objectives',
-        'closeout_date'
+        'open_objectives'
     );
 
     /** The history a portal user sees: the fields they can edit, status changes, milestones and record numbering. */
@@ -322,7 +321,6 @@ class PoamModel extends Model {
                     pi.*,
                     a.client_id,
                     a.framework_key,
-                    a.poam_clock_date,
                     TRIM(CONCAT(IFNULL(ua.first_name, ''), ' ', IFNULL(ua.last_name, ''))) AS closed_by_name,
                     pr.poam_ref AS reopened_from_ref
                 FROM
@@ -363,26 +361,6 @@ class PoamModel extends Model {
                 LIMIT 1";
         $rows = parent::select($sql, $where);
         return count($rows) === 1 ? (string) $rows[0]['item_result'] : '';
-    }
-
-    public function clock_date($assessment_id, $company_id)
-    {
-        $where = array(
-            'id' => $assessment_id,
-            'company_id' => $company_id
-        );
-        $sql = "SELECT
-                    poam_clock_date
-                FROM
-                    assessments
-                WHERE
-                    id = :id
-                    and
-                    company_id = :company_id
-                    and
-                    deleted = 0";
-        $rows = parent::select($sql, $where);
-        return count($rows) === 1 ? $rows[0]['poam_clock_date'] : null;
     }
 
     /** Milestones of one record ($item_id) or of every record of an assessment ($assessment_id). */
@@ -1085,37 +1063,6 @@ class PoamModel extends Model {
         }
 
         return $rows === 1 ? true : 'That evidence link could not be found';
-    }
-
-    /** Sets the CMMC Conditional status date; logged against the assessment (record 0). */
-    public function save_clock_date($assessment_id, $company_id, $poam_clock_date, $user_id)
-    {
-        $now = date('Y-m-d H:i:s');
-        $old = $this->clock_date($assessment_id, $company_id);
-
-        if ((string) ($old ?? '') === (string) ($poam_clock_date ?? '')) {
-            return 0;
-        }
-
-        $this->db->beginTransaction();
-
-        try {
-            $rows = parent::update('assessments', array(
-                'poam_clock_date' => $poam_clock_date,
-                'updated_by' => $user_id,
-                'date_updated' => $now
-            ), 'id = :assessment_id and company_id = :company_id and deleted = 0', array(
-                'assessment_id' => $assessment_id,
-                'company_id' => $company_id
-            ));
-            $this->history($company_id, $assessment_id, 0, null, 'User', 'poam_clock_date', $old, $poam_clock_date, 'Conditional status date recorded.', $user_id, $now);
-            $this->db->commit();
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            throw $e;
-        }
-
-        return $rows;
     }
 
     /* --------------------------------------------------------------- portal */

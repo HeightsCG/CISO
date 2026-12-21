@@ -118,7 +118,6 @@ class AssessmentsModel extends Model {
                     a.client_view_vault,
                     a.client_view_poam,
                     a.client_edit_results,
-                    a.client_add_comments,
                     a.client_manage_evidence,
                     a.client_edit_poam,
                     IFNULL(DATE_FORMAT(a.start_date, df.sql_format), '') AS start_date_display,
@@ -646,6 +645,7 @@ class AssessmentsModel extends Model {
 
         if ($current !== $status) {
             $this->set_assessment_status($assessment_id, $company_id, $status, $updated_by);
+            ReportStates::sync((int) $assessment_id, (int) $company_id, (int) $updated_by);
         }
 
         return $status;
@@ -868,7 +868,6 @@ class AssessmentsModel extends Model {
         $client_view_vault,
         $client_view_poam,
         $client_edit_results,
-        $client_add_comments,
         $client_manage_evidence,
         $client_edit_poam,
         $updated_by
@@ -880,7 +879,6 @@ class AssessmentsModel extends Model {
             'client_view_vault' => $client_view_vault,
             'client_view_poam' => $client_view_poam,
             'client_edit_results' => $client_edit_results,
-            'client_add_comments' => $client_add_comments,
             'client_manage_evidence' => $client_manage_evidence,
             'client_edit_poam' => $client_edit_poam,
             'updated_by' => $updated_by,

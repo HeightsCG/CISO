@@ -276,7 +276,7 @@ return array(
             'detection_date' => null,
             'scheduled_completion_date' => null,
             'completion_date' => null
-        ), $rules, null, '2026-11-05');
+        ), $rules, '2026-11-05');
         Assert::same('Not assigned', $item['owner_label'], 'owner marker');
         Assert::same('Not set', $item['scheduled_label'], 'date marker');
         Assert::same('None recorded', $item['comments_label'], 'comments marker');

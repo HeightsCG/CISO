@@ -82,7 +82,6 @@ class ReportPoam extends ReportBuilder
 
         try {
             $this->options['generated'] = date('Y-m-d H:i:s');
-            $clock = $model->clock_date($assessment_id, $this->company_id);
             $rows = $model->load_items($assessment_id, $this->company_id);
             $milestones = $model->load_milestones(0, $assessment_id, $this->company_id);
             $evidence = $model->load_evidence(0, $assessment_id, $this->company_id, true);
@@ -97,7 +96,7 @@ class ReportPoam extends ReportBuilder
         $items = array();
 
         foreach ($rows as $row) {
-            $items[] = Poam::present($row, $rules, $clock, $today);
+            $items[] = Poam::present($row, $rules, $today);
         }
 
         $by_item = array();
@@ -127,7 +126,6 @@ class ReportPoam extends ReportBuilder
         $this->data = array(
             'sync' => $sync,
             'rules' => $rules,
-            'clock' => $clock,
             'today' => $today,
             'items' => $items,
             'open' => array_values(array_filter($items, function ($item) {
@@ -356,13 +354,7 @@ class ReportPoam extends ReportBuilder
             $eligible = count(array_filter($d['open'], function ($item) {
                 return $item['source_eligibility'] === 'eligible';
             }));
-            $text = '';
-            if ($rules['closeout_days'] !== null) {
-                $text = ($d['clock'] !== null
-                    ? 'Conditional status date: '.Poam::date_label($d['clock']).'. Every open item must be closed and confirmed by a POA&M closeout assessment by '.Poam::date_label(date('Y-m-d', strtotime($d['clock'].' +'.(int) $rules['closeout_days'].' days'))).'.'
-                    : 'Conditional status date: not recorded. The '.(int) $rules['closeout_days'].'-day closeout deadline cannot be calculated until it is recorded.')."\n\n";
-            }
-            $text .= $eligible.' of '.count($d['open']).' open '.(count($d['open']) === 1 ? 'item is' : 'items are').' eligible for the POA&M; '.(count($d['open']) - $eligible).' must be MET at the assessment for Conditional status.';
+            $text = $eligible.' of '.count($d['open']).' open '.(count($d['open']) === 1 ? 'item is' : 'items are').' eligible for the POA&M; '.(count($d['open']) - $eligible).' must be MET at the assessment for Conditional status.';
             $blocks[] = self::text($text);
             $rows = array();
             foreach ($d['open'] as $item) {
@@ -537,13 +529,6 @@ class ReportPoam extends ReportBuilder
             $rows[] = array(
                 'Framework eligibility',
                 trim($item['eligibility_label']."\n".$item['source_eligibility_note'])
-            );
-        }
-
-        if ($rules['profile'] === 'conditional') {
-            $rows[] = array(
-                'Closeout deadline',
-                $item['closeout_date'] !== null ? Poam::date_label($item['closeout_date']) : 'Not recorded (no Conditional status date)'
             );
         }
 
@@ -822,11 +807,6 @@ class ReportPoam extends ReportBuilder
             $widths[] = 8;
         }
 
-        if ($rules['profile'] === 'conditional') {
-            $head[] = 'Closeout deadline';
-            $widths[] = 16;
-        }
-
         $head = array_merge($head, array(
             'Responsible owner',
             'Resources required',
@@ -881,7 +861,7 @@ class ReportPoam extends ReportBuilder
 
         $open_rows = array();
         foreach ($d['open'] as $item) {
-            $open_rows[] = $this->item_row($item, $eligibility, $rules['profile'] === 'conditional', $fedramp);
+            $open_rows[] = $this->item_row($item, $eligibility, $fedramp);
         }
 
         $closed_rows = array();
@@ -1020,7 +1000,7 @@ class ReportPoam extends ReportBuilder
         );
     }
 
-    private function item_row(array $item, bool $eligibility, bool $conditional, bool $fedramp): array
+    private function item_row(array $item, bool $eligibility, bool $fedramp): array
     {
         $d = $this->data();
         $milestones = $d['milestones_of'][(int) $item['id']] ?? array();
@@ -1043,10 +1023,6 @@ class ReportPoam extends ReportBuilder
         if ($eligibility) {
             $row[] = trim($item['eligibility_label'].' '.$item['source_eligibility_note']);
             $row[] = $item['source_points'] !== null ? (int) $item['source_points'] : '';
-        }
-
-        if ($conditional) {
-            $row[] = $item['closeout_date'] !== null ? Poam::date_label($item['closeout_date']) : 'Not recorded';
         }
 
         $row = array_merge($row, array(

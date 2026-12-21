@@ -5,6 +5,8 @@ class ApiController extends Controller {
     public $json = 1;
     public $public_actions = array(
         'loginAction',
+        'mfa_verifyAction',
+        'mfa_switchAction',
         'forgot_passwordAction',
         'reset_passwordAction',
         'request_demoAction'
@@ -27,7 +29,6 @@ class ApiController extends Controller {
     public $invoices_model;
     public $subscriptions_model;
     public $poam_model;
-    public $item_comments_model;
     public $leads_model;
     public $time_entries_model;
 
@@ -44,7 +45,6 @@ class ApiController extends Controller {
         $this->dashboard_model = new DashboardModel();
         $this->invoices_model = new InvoicesModel();
         $this->poam_model = new PoamModel();
-        $this->item_comments_model = new ItemCommentsModel();
         $this->leads_model = new LeadsModel();
         $this->time_entries_model = new TimeEntriesModel();
     }
@@ -143,6 +143,31 @@ class ApiController extends Controller {
             }
         }
 
+        $mfa_methods = $this->mfa_methods($company);
+
+        if (count($mfa_methods) > 0) {
+            $csrf_token = Session::get(CSRF::SESSION_KEY);
+            $_SESSION = array();
+            Session::set(CSRF::SESSION_KEY, $csrf_token);
+            session_regenerate_id(true);
+            Session::set('mfa_user_id', (int) $user['user_id']);
+            Session::set('mfa_started', time());
+            Session::set('mfa_attempts', 0);
+
+            echo json_encode($this->mfa_challenge($user, $mfa_methods, ''));
+            exit;
+        }
+
+        $this->finish_login($user, $company);
+    }
+
+    /**
+     * Everything that turns a checked identity into a signed-in session. The
+     * session is emptied first, keeping only the CSRF token, so nothing from
+     * a half-finished sign-in or an earlier account survives into it.
+     */
+    private function finish_login(array $user, array $company): void
+    {
         $csrf_token = Session::get(CSRF::SESSION_KEY);
         $_SESSION = array();
         Session::set(CSRF::SESSION_KEY, $csrf_token);
@@ -155,9 +180,206 @@ class ApiController extends Controller {
 
         Session::set('last_activity', time());
 
-        $response['success'] = true;
-        $response['message'] = 'Signed in successfully';
-        echo json_encode($response);
+        echo json_encode(array(
+            'success' => true,
+            'message' => 'Signed in successfully'
+        ));
+    }
+
+    /** The second-factor methods the firm requires, or none when MFA is off. */
+    private function mfa_methods(array $company): array
+    {
+        if ((int) ($company['mfa_enabled'] ?? 0) !== 1) {
+            return array();
+        }
+
+        $methods = array();
+
+        foreach (explode(',', (string) ($company['mfa_methods'] ?? '')) as $method) {
+            $method = trim($method);
+            if (in_array($method, array('authenticator', 'email'), true) && !in_array($method, $methods, true)) {
+                $methods[] = $method;
+            }
+        }
+
+        return $methods;
+    }
+
+    /**
+     * Picks the step the person sees after their password: their authenticator
+     * app if enrolled, setting one up if the firm allows apps and they have
+     * none, otherwise a code by email. $preferred lets them switch.
+     */
+    private function mfa_challenge(array $user, array $methods, string $preferred): array
+    {
+        $can_app = in_array('authenticator', $methods, true);
+        $can_email = in_array('email', $methods, true);
+        $response = array(
+            'success' => true,
+            'message' => '',
+            'can_email' => $can_email,
+            'can_app' => $can_app
+        );
+
+        Session::destroyValue('mfa_new_secret');
+
+        if ($can_app && $preferred !== 'email') {
+
+            if ((string) ($user['mfa_totp_secret'] ?? '') !== '') {
+                Session::set('mfa_mode', 'authenticator');
+                $response['mfa'] = 'authenticator';
+                return $response;
+            }
+
+            $secret = Totp::new_secret();
+            Session::set('mfa_mode', 'enroll');
+            Session::set('mfa_new_secret', $secret);
+            $response['mfa'] = 'enroll';
+            $response['secret'] = trim(chunk_split($secret, 4, ' '));
+            $response['uri'] = Totp::uri($secret, (string) $user['user_email'], Main::site_name());
+            return $response;
+        }
+
+        Session::set('mfa_mode', 'email');
+        $response['mfa'] = 'email';
+        $response['email'] = $this->mask_email((string) $user['user_email']);
+
+        $sent_at = strtotime((string) ($user['mfa_email_sent_at'] ?? ''));
+        $live = strtotime((string) ($user['mfa_email_expires'] ?? '')) > time();
+
+        if ($live && $sent_at > 0 && time() - $sent_at < 60) {
+            return $response;
+        }
+
+        $raw_code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $this->user_model->set_mfa_email_code($user['user_id'], $raw_code);
+        $this->notifications_model->send_mfa_code($user['user_email'], $user['first_name'], $raw_code);
+
+        return $response;
+    }
+
+    private function mask_email(string $email): string
+    {
+        $parts = explode('@', $email, 2);
+
+        if (count($parts) !== 2 || $parts[0] === '') {
+            return $email;
+        }
+
+        return mb_substr($parts[0], 0, 1).str_repeat('*', max(2, mb_strlen($parts[0]) - 1)).'@'.$parts[1];
+    }
+
+    /** The account part-way through a sign-in, or null once it has lapsed. */
+    private function mfa_pending_user(): ?array
+    {
+        $user_id = (int) Session::get('mfa_user_id');
+
+        if ($user_id <= 0 || time() - (int) Session::get('mfa_started') > 600) {
+            return null;
+        }
+
+        $rows = $this->user_model->get_user_by_id($user_id);
+
+        if (empty($rows) || $rows[0]['user_status'] !== 'Active') {
+            return null;
+        }
+
+        return $rows[0];
+    }
+
+    private function mfa_abandon(string $message): void
+    {
+        $csrf_token = Session::get(CSRF::SESSION_KEY);
+        $_SESSION = array();
+        Session::set(CSRF::SESSION_KEY, $csrf_token);
+
+        echo json_encode(array(
+            'success' => false,
+            'restart' => true,
+            'message' => $message
+        ));
+        exit;
+    }
+
+    public function mfa_switchAction(){
+
+        $user = $this->mfa_pending_user();
+
+        if ($user === null) {
+            $this->mfa_abandon('Your sign-in timed out. Sign in again.');
+        }
+
+        $company_rows = $this->companies_model->get_company($user['company_id']);
+        $methods = $this->mfa_methods(is_array($company_rows) && count($company_rows) === 1 ? $company_rows[0] : array());
+        $preferred = ((string) ($this->post['method'] ?? '') === 'email' ? 'email' : 'authenticator');
+
+        if (!in_array($preferred, $methods, true)) {
+            echo json_encode(array(
+                'success' => false,
+                'message' => 'That method is not allowed for your organization'
+            ));
+            exit;
+        }
+
+        echo json_encode($this->mfa_challenge($user, $methods, $preferred));
+    }
+
+    public function mfa_verifyAction(){
+
+        $user = $this->mfa_pending_user();
+
+        if ($user === null) {
+            $this->mfa_abandon('Your sign-in timed out. Sign in again.');
+        }
+
+        $attempts = (int) Session::get('mfa_attempts') + 1;
+        Session::set('mfa_attempts', $attempts);
+
+        if ($attempts > 5) {
+            $this->mfa_abandon('Too many incorrect codes. Sign in again.');
+        }
+
+        $code = preg_replace('/\D/', '', (string) ($this->post['code'] ?? ''));
+        $mode = (string) Session::get('mfa_mode');
+        $verified = false;
+
+        if (strlen($code) === 6 && $mode === 'authenticator' && (string) ($user['mfa_totp_secret'] ?? '') !== '') {
+            $last_step = ($user['mfa_totp_last_step'] === null ? null : (int) $user['mfa_totp_last_step']);
+            $step = Totp::matching_step((string) $user['mfa_totp_secret'], $code, $last_step);
+            if ($step !== null) {
+                $this->user_model->set_mfa_totp($user['user_id'], $user['mfa_totp_secret'], $step);
+                $verified = true;
+            }
+        }
+
+        if (strlen($code) === 6 && $mode === 'enroll' && (string) Session::get('mfa_new_secret') !== '') {
+            $secret = (string) Session::get('mfa_new_secret');
+            $step = Totp::matching_step($secret, $code, null);
+            if ($step !== null) {
+                $this->user_model->set_mfa_totp($user['user_id'], $secret, $step);
+                $verified = true;
+            }
+        }
+
+        if (strlen($code) === 6 && $mode === 'email' && (string) ($user['mfa_email_code'] ?? '') !== '') {
+            if (strtotime((string) $user['mfa_email_expires']) > time() && hash_equals((string) $user['mfa_email_code'], hash('sha256', $code))) {
+                $this->user_model->clear_mfa_email_code($user['user_id']);
+                $verified = true;
+            }
+        }
+
+        if (!$verified) {
+            echo json_encode(array(
+                'success' => false,
+                'message' => 'That code is not right. Check it and try again.'
+            ));
+            exit;
+        }
+
+        $rows = $this->user_model->get_user_by_id($user['user_id']);
+        $company_rows = $this->companies_model->get_company($rows[0]['company_id']);
+
+        $this->finish_login($rows[0], (is_array($company_rows) && count($company_rows) === 1) ? $company_rows[0] : array());
     }
 
     public function forgot_passwordAction(){
@@ -1962,6 +2184,7 @@ class ApiController extends Controller {
         }
 
         $this->assessments_model->set_assessment_status($assessment_id, Session::get('company_id'), 'Complete', Session::get('user_id'));
+        ReportStates::sync($assessment_id, (int) Session::get('company_id'), (int) Session::get('user_id'));
 
         $response['success'] = true;
         $response['message'] = 'Assessment complete';
@@ -2759,7 +2982,12 @@ class ApiController extends Controller {
             'failed_login_count',
             'last_failed_login',
             'locked_until',
-            'password_changed_at'
+            'password_changed_at',
+            'mfa_totp_secret',
+            'mfa_totp_last_step',
+            'mfa_email_code',
+            'mfa_email_expires',
+            'mfa_email_sent_at'
         );
 
         foreach ($user as $key => $value) {
@@ -3492,21 +3720,30 @@ class ApiController extends Controller {
             exit;
         }
 
-        $flag = function (string $key): int {
-            return ($this->post[$key] ?? '') === '1' ? 1 : 0;
-        };
+        $dashboard = (string) ($this->post['dashboard'] ?? '');
+        $controls = (string) ($this->post['controls'] ?? '');
+        $vault = (string) ($this->post['vault'] ?? '');
+        $poam = (string) ($this->post['poam'] ?? '');
+
+        if (!in_array($dashboard, array('none', 'view'), true)
+            || !in_array($controls, array('none', 'view', 'edit'), true)
+            || !in_array($vault, array('none', 'view', 'edit'), true)
+            || !in_array($poam, array('none', 'view', 'edit'), true)) {
+            $response['message'] = 'Choose an access level for every area';
+            echo json_encode($response);
+            exit;
+        }
 
         $this->assessments_model->save_client_access(
             $assessment_id,
             Session::get('company_id'),
-            $flag('client_view_dashboard'),
-            $flag('client_view_controls'),
-            $flag('client_view_vault'),
-            $flag('client_view_poam'),
-            $flag('client_edit_results'),
-            $flag('client_add_comments'),
-            $flag('client_manage_evidence'),
-            $flag('client_edit_poam'),
+            $dashboard === 'view' ? 1 : 0,
+            $controls === 'none' ? 0 : 1,
+            $vault === 'none' ? 0 : 1,
+            $poam === 'none' ? 0 : 1,
+            $controls === 'edit' ? 1 : 0,
+            $vault === 'edit' ? 1 : 0,
+            $poam === 'edit' ? 1 : 0,
             Session::get('user_id')
         );
 
@@ -6976,24 +7213,6 @@ class ApiController extends Controller {
     }
 
     /** Move the reports to Draft, In Review or Final; Final needs every narrative section current and approved. */
-    public function report_status_setAction(){
-
-        $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
-        $this->refuse_unless_report_staff($assessment_id);
-
-        if ($this->input('report_status') === 'Final') {
-            $this->refuse_unless_company_admin();
-        }
-
-        echo json_encode(ReportStates::set_status(
-            $assessment_id,
-            (int) Session::get('company_id'),
-            (int) Session::get('user_id'),
-            $this->input('report_status')
-        ));
-        exit;
-    }
-
     private function refuse_unless_report_staff(int $assessment_id): void
     {
         if (Session::get('user_type') !== 'staff' || !$this->owns_assessment($assessment_id)) {
@@ -7108,6 +7327,8 @@ class ApiController extends Controller {
             Session::get('user_id')
         );
 
+        ReportStates::sync($assessment_id, (int) Session::get('company_id'), (int) Session::get('user_id'));
+
         echo json_encode(array(
             'success' => true,
             'message' => 'ok',
@@ -7155,6 +7376,8 @@ class ApiController extends Controller {
             $narrative_status,
             Session::get('user_id')
         );
+
+        ReportStates::sync($assessment_id, (int) Session::get('company_id'), (int) Session::get('user_id'));
 
         echo json_encode(array(
             'success' => true,
@@ -7219,7 +7442,7 @@ class ApiController extends Controller {
 
     /* ------------------------------------------------------------------ poam */
 
-    /** The POA&M register of an assessment, after a sync: records, framework rules, overview counts and the clock date. */
+    /** The POA&M register of an assessment, after a sync: records, framework rules, overview counts. */
     public function poam_listAction(){
 
         $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
@@ -7459,41 +7682,6 @@ class ApiController extends Controller {
         exit;
     }
 
-    /** Records the CMMC Conditional status date the closeout period runs from; empty clears it. */
-    public function poam_clock_saveAction(){
-
-        $response = array(
-            'success' => false,
-            'message' => 'Something went wrong'
-        );
-
-        $assessment_id = (int) ($this->post['assessment_id'] ?? 0);
-        $this->refuse_unless_report_staff($assessment_id);
-
-        $assessment = $this->assessments_model->get_assessment($assessment_id, Session::get('company_id'));
-        $poam_clock_date = $this->input('poam_clock_date');
-
-        if (Poam::profile((string) $assessment[0]['framework_key']) !== 'conditional') {
-            $this->poam_fail('The Conditional status date applies to CMMC Level 2 and Level 3 only');
-        }
-
-        if ($poam_clock_date !== '' && !Poam::valid_date($poam_clock_date)) {
-            $this->poam_fail('Enter a valid Conditional status date');
-        }
-
-        if ($poam_clock_date > date('Y-m-d')) {
-            $this->poam_fail('The Conditional status date cannot be in the future');
-        }
-
-        $this->poam_model->save_clock_date($assessment_id, Session::get('company_id'), $poam_clock_date === '' ? null : $poam_clock_date, (int) Session::get('user_id'));
-
-        $response['success'] = true;
-        $response['message'] = 'Saved';
-        $response['poam_clock_date'] = $poam_clock_date;
-        echo json_encode($response);
-        exit;
-    }
-
     /**
      * The client's view of their own assessment's register. client_id comes
      * from the session; close and reopen are not offered.
@@ -7656,12 +7844,11 @@ class ApiController extends Controller {
         }
 
         $rules = Poam::framework_rules((string) $analysis['assessment']['framework_key'], $analysis['definition']);
-        $clock_date = $this->poam_model->clock_date($assessment_id, $company_id);
         $today = date('Y-m-d');
         $items = array();
 
         foreach ($this->poam_model->load_items($assessment_id, $company_id) as $row) {
-            $item = Poam::present($row, $rules, $clock_date, $today);
+            $item = Poam::present($row, $rules, $today);
             unset($item['source_hash']);
             $items[] = $item;
         }
@@ -7687,8 +7874,6 @@ class ApiController extends Controller {
                 'internal_only' => $rules['internal_only'],
                 'closeout_days' => $rules['closeout_days']
             ),
-            'clock_date' => $clock_date,
-            'closeout_date' => $rules['profile'] === 'conditional' && $clock_date !== null && $rules['closeout_days'] !== null ? date('Y-m-d', strtotime($clock_date.' +'.(int) $rules['closeout_days'].' days')) : null,
             'overview' => array(
                 'open' => $overview['open'],
                 'closed' => $overview['closed'],
@@ -7709,7 +7894,7 @@ class ApiController extends Controller {
     {
         $company_id = (int) Session::get('company_id');
         $rules = Poam::framework_rules((string) $item['framework_key'], FrameworkLibrary::get((string) $item['framework_key']));
-        $presented = Poam::present($item, $rules, $item['poam_clock_date'], date('Y-m-d'));
+        $presented = Poam::present($item, $rules, date('Y-m-d'));
         unset($presented['source_hash']);
 
         if ($portal) {
@@ -7952,176 +8137,6 @@ class ApiController extends Controller {
     }
 
     private function poam_fail(string $message): void
-    {
-        echo json_encode(array(
-            'success' => false,
-            'message' => $message
-        ));
-        exit;
-    }
-
-    /* ------------------------------------------------------- control comments */
-
-    /** The comments on one control of the signed-in client's own assessment. */
-    public function portal_item_comments_loadAction(){
-
-        $item = $this->comment_portal_item($this->poam_post_id('item_id'), true);
-
-        $this->comment_list($item);
-    }
-
-    public function portal_item_comment_addAction(){
-
-        $item = $this->comment_portal_item($this->poam_post_id('item_id'));
-
-        $this->comment_add($item);
-    }
-
-    /** Removes one of the caller's own comments on a control of their own client. */
-    public function portal_item_comment_deleteAction(){
-
-        $comment = $this->comment_row($this->poam_post_id('comment_id'));
-
-        $this->comment_portal_item((int) $comment['assessment_item_id']);
-
-        $this->comment_delete($comment);
-    }
-
-    /** The comments on one control of an assessment in the organisation. */
-    public function item_comments_loadAction(){
-
-        $item = $this->comment_staff_item($this->poam_post_id('item_id'));
-
-        $this->comment_list($item);
-    }
-
-    public function item_comment_addAction(){
-
-        $item = $this->comment_staff_item($this->poam_post_id('item_id'));
-
-        $this->comment_add($item);
-    }
-
-    public function item_comment_deleteAction(){
-
-        $comment = $this->comment_row($this->poam_post_id('comment_id'));
-
-        $this->comment_staff_item((int) $comment['assessment_item_id']);
-
-        $this->comment_delete($comment);
-    }
-
-    /** A control of the signed-in client's own assessment, for portal users only. */
-    private function comment_portal_item(int $item_id, bool $read = false): array
-    {
-        $item = $this->portal_item_row($item_id, $read);
-
-        if ($item === null || !$this->portal_allows((int) $item['assessment_id'], array($read ? 'client_view_controls' : 'client_add_comments'), $read)) {
-            $this->comment_fail('That control could not be found');
-        }
-
-        return $item;
-    }
-
-    private function comment_staff_item(int $item_id): array
-    {
-        if (Session::get('user_type') !== 'staff' || $item_id === 0) {
-            $this->comment_fail('That control could not be found');
-        }
-
-        $rows = $this->assessments_model->get_item($item_id, Session::get('company_id'));
-
-        if (!is_array($rows) || count($rows) !== 1) {
-            $this->comment_fail('That control could not be found');
-        }
-
-        return $rows[0];
-    }
-
-    private function comment_row(int $comment_id): array
-    {
-        if ($comment_id === 0) {
-            $this->comment_fail('That comment could not be found');
-        }
-
-        $rows = $this->item_comments_model->get_comment($comment_id, Session::get('company_id'));
-
-        if (count($rows) !== 1) {
-            $this->comment_fail('That comment could not be found');
-        }
-
-        return $rows[0];
-    }
-
-    private function comment_list(array $item): void
-    {
-        echo json_encode(array(
-            'success' => true,
-            'comments' => $this->item_comments_model->load_comments(
-                (int) $item['id'],
-                Session::get('company_id'),
-                (int) Session::get('user_id')
-            )
-        ));
-        exit;
-    }
-
-    private function comment_add(array $item): void
-    {
-        if (!is_string($this->post['comment_text'] ?? '')) {
-            $this->comment_fail('Enter a comment');
-        }
-
-        $comment_text = $this->input('comment_text');
-        $error = ItemCommentsModel::text_error($comment_text);
-
-        if ($error !== '') {
-            $this->comment_fail($error);
-        }
-
-        $comment_id = $this->item_comments_model->add_comment(
-            Session::get('company_id'),
-            (int) $item['assessment_id'],
-            (int) $item['id'],
-            $comment_text,
-            (int) Session::get('user_id')
-        );
-
-        if (empty($comment_id)) {
-            $this->comment_fail('That comment could not be saved');
-        }
-
-        echo json_encode(array(
-            'success' => true,
-            'message' => 'Comment added'
-        ));
-        exit;
-    }
-
-    private function comment_delete(array $comment): void
-    {
-        if (!ItemCommentsModel::may_delete($comment, (int) Session::get('user_id'))) {
-            $this->comment_fail('You can only remove your own comments');
-        }
-
-        $rows = $this->item_comments_model->delete_comment(
-            (int) $comment['id'],
-            Session::get('company_id'),
-            (int) Session::get('user_id')
-        );
-
-        if ($rows !== 1) {
-            $this->comment_fail('That comment could not be found');
-        }
-
-        echo json_encode(array(
-            'success' => true,
-            'message' => 'Comment removed'
-        ));
-        exit;
-    }
-
-    private function comment_fail(string $message): void
     {
         echo json_encode(array(
             'success' => false,

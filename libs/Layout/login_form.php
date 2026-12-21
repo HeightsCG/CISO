@@ -19,6 +19,7 @@
 <script src="https://code.jquery.com/jquery-4.0.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="/js/api.data.js"></script>
 
 <script>
@@ -35,7 +36,56 @@ $(document).ready(function () {
     $(document).ajaxComplete(function () {
         set_loading("do_login", false);
         set_loading("do_forgot", false);
+        set_loading("do_mfa", false);
+        set_loading("mfa_switch", false);
     });
+
+    var mfa_method = "";
+
+    function show_mfa(obj) {
+
+        mfa_method = obj.mfa;
+
+        $("#login_view").prop("hidden", true);
+        $("#forgot_view").prop("hidden", true);
+        $("#mfa_view").prop("hidden", false);
+        $("#mfa_code").val("").removeClass("is-invalid");
+        $("#mfa_qr").empty().prop("hidden", obj.mfa !== "enroll");
+        $("#mfa_secret").text(obj.secret || "").prop("hidden", obj.mfa !== "enroll");
+
+        if (obj.mfa === "enroll") {
+            $("#mfa_title").text("Set Up Your Authenticator App");
+            $("#mfa_note").text("Scan this code with your authenticator app, or enter the key below, then type the 6-digit code it shows.");
+            new QRCode(document.getElementById("mfa_qr"), {
+                text: obj.uri,
+                width: 176,
+                height: 176
+            });
+        } else if (obj.mfa === "authenticator") {
+            $("#mfa_title").text("Enter Your Code");
+            $("#mfa_note").text("Open your authenticator app and type the 6-digit code for " + "<?php echo htmlspecialchars(Main::site_name(), ENT_QUOTES, 'UTF-8'); ?>" + ".");
+        } else {
+            $("#mfa_title").text("Check Your Email");
+            $("#mfa_note").text("We sent a 6-digit code to " + obj.email + ". It expires in 10 minutes.");
+        }
+
+        if (obj.mfa === "email" && obj.can_app) {
+            $("#mfa_switch").text("Use My Authenticator App Instead").data("method", "authenticator").prop("hidden", false);
+        } else if (obj.mfa !== "email" && obj.can_email) {
+            $("#mfa_switch").text("Email Me a Code Instead").data("method", "email").prop("hidden", false);
+        } else {
+            $("#mfa_switch").prop("hidden", true);
+        }
+
+        $("#mfa_code").focus();
+    }
+
+    function restart_sign_in() {
+        $("#mfa_view").prop("hidden", true);
+        $("#login_view").prop("hidden", false);
+        $("#p_word").val("");
+        $("#u_name").focus();
+    }
 
     $("#show_forgot").click(function(){
         $("#login_view").prop("hidden", true);
@@ -80,7 +130,9 @@ $(document).ready(function () {
 
         ApiDataSvc.apiCall('post', 'login', obj, function (data) {
             var obj = JSON.parse(data);
-            if (obj.success) {
+            if (obj.success && obj.mfa) {
+                show_mfa(obj);
+            } else if (obj.success) {
                 toastr.success(obj.message);
                 set_loading("do_login", true);
                 setTimeout(function() {
@@ -91,6 +143,75 @@ $(document).ready(function () {
             }
         });
 
+    });
+
+    $("#mfa_code").on("input", function () {
+        var digits = $(this).val().replace(/\D/g, "").slice(0, 6);
+        $(this).val(digits);
+        if (digits.length === 6) {
+            $("#do_mfa").click();
+        }
+    });
+
+    $("#mfa_code").on("keydown", function (e) {
+        if (e.key === "Enter") {
+            $("#do_mfa").click();
+        }
+    });
+
+    $("#do_mfa").click(function () {
+
+        if ($("#do_mfa").prop("disabled")) {
+            return;
+        }
+
+        $("#mfa_code").removeClass("is-invalid");
+
+        if ($("#mfa_code").val().length !== 6) {
+            $("#mfa_code").addClass("is-invalid");
+            toastr.error("Enter the 6-digit code.");
+            return;
+        }
+
+        set_loading("do_mfa", true);
+
+        ApiDataSvc.apiCall('post', 'mfa_verify', { code: $("#mfa_code").val() }, function (data) {
+            var obj = JSON.parse(data);
+            if (obj.success) {
+                toastr.success(obj.message);
+                set_loading("do_mfa", true);
+                setTimeout(function () {
+                    location.reload();
+                }, 1000);
+            } else if (obj.restart) {
+                toastr.error(obj.message);
+                restart_sign_in();
+            } else {
+                $("#mfa_code").addClass("is-invalid").val("").focus();
+                toastr.error(obj.message);
+            }
+        });
+    });
+
+    $("#mfa_switch").click(function () {
+
+        set_loading("mfa_switch", true);
+
+        ApiDataSvc.apiCall('post', 'mfa_switch', { method: $("#mfa_switch").data("method") }, function (data) {
+            var obj = JSON.parse(data);
+            if (obj.success) {
+                show_mfa(obj);
+            } else if (obj.restart) {
+                toastr.error(obj.message);
+                restart_sign_in();
+            } else {
+                toastr.error(obj.message);
+            }
+        });
+    });
+
+    $("#mfa_back").click(function () {
+        restart_sign_in();
     });
 
     $("#do_forgot").click(function(){
@@ -207,6 +328,20 @@ $(document).ready(function () {
                 <button type="button" id="do_login" class="btn btn--primary btn--block land__submit">Sign In</button>
                 <button type="button" id="show_forgot" class="land__text-btn">Forgot Your Password?</button>
                 <p class="land__card-foot">New to CISO.aero? <a href="/demo">Book a Demo</a></p>
+            </div>
+
+            <div class="land__form" id="mfa_view" hidden>
+                <h2 class="land__form-title" id="mfa_title">Enter Your Code</h2>
+                <p class="land__form-note" id="mfa_note"></p>
+                <div class="land__mfa-qr" id="mfa_qr" hidden></div>
+                <p class="land__mfa-secret" id="mfa_secret" hidden></p>
+                <div class="land__field">
+                    <label for="mfa_code">6-digit code</label>
+                    <input type="text" id="mfa_code" class="form-control land__mfa-code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="6">
+                </div>
+                <button type="button" id="do_mfa" class="btn btn--primary btn--block land__submit">Verify</button>
+                <button type="button" id="mfa_switch" class="land__text-btn" hidden></button>
+                <button type="button" id="mfa_back" class="land__text-btn">Back to Sign In</button>
             </div>
 
             <div class="land__form" id="forgot_view" hidden>

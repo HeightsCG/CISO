@@ -66,7 +66,6 @@ $item = array(
     'priority_override' => 'High',
     'evidence_count' => 3,
     'framework_key' => 'nist-csf-2',
-    'poam_clock_date' => null,
     'created_by' => 1,
     'updated_by' => 1
 );
@@ -350,7 +349,7 @@ return array(
         $end = strpos($model, 'public function portal_unlink_evidence(');
         Assert::true($start !== false && $end !== false && $end > $start, 'the portal link methods can be found');
         $link = substr($model, $start, $end - $start);
-        $unlink = substr($model, $end, strpos($model, 'public function save_clock_date(') - $end);
+        $unlink = substr($model, $end, strpos($model, 'public static function portal_owns(') - $end);
 
         Assert::true(strpos($link, 'public function portal_link_evidence($item_id, $company_id, $evidence_id, $evidence_title, $user_id)') !== false, 'no role parameter at all');
         Assert::true(strpos($link, "'evidence_role' => Poam::PORTAL_EVIDENCE_ROLE") !== false, 'the stored role is forced');
@@ -441,7 +440,7 @@ return array(
             return strpos($name, 'poam_') === 0;
         }, ARRAY_FILTER_USE_KEY);
 
-        Assert::true(count($staff) >= 12, 'the staff POA&M actions are found');
+        Assert::true(count($staff) >= 11, 'the staff POA&M actions are found');
 
         foreach ($staff as $name => $body) {
             Assert::true(strpos($body, '$this->poam_staff_item(') !== false || strpos($body, '$this->refuse_unless_report_staff(') !== false, $name.' is guarded');

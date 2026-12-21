@@ -207,7 +207,6 @@ class ReportJobsModel extends Model {
             'company_id' => $company_id
         );
         $sql = "SELECT
-                    a.poam_clock_date,
                     (SELECT MAX(h.id) FROM poam_history h WHERE h.assessment_id = a.id and h.company_id = a.company_id) AS history_id,
                     (SELECT COUNT(*) FROM poam_history h WHERE h.assessment_id = a.id and h.company_id = a.company_id) AS history_count,
                     (SELECT MAX(i.date_updated) FROM poam_items i WHERE i.assessment_id = a.id and i.company_id = a.company_id) AS items_updated,
