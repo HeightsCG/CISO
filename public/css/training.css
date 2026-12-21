@@ -1,0 +1,35 @@
+.tset__group {
+    margin-bottom: var(--space-5, 20px);
+}
+
+.tset__title {
+    font-size: var(--fs-sm, 13px);
+    font-weight: 600;
+    text-transform: none;
+    margin: 0 0 var(--space-3, 12px);
+    color: var(--text-muted, #555);
+}
+
+.tset .form-group {
+    margin-bottom: var(--space-4, 16px);
+}
+
+.tset .form-group > label {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.tset__inherit {
+    margin-top: 6px;
+}
+
+.tset__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#tab_training .card + .card {
+    margin-top: var(--space-4, 16px);
+}

@@ -1,6 +1,15 @@
 <?php
 class ApiController extends Controller {
 
+    use TrainingApiBase;
+    use TrainingApiSettings;
+    use TrainingApiLibrary;
+    use TrainingApiPrograms;
+    use TrainingApiLearners;
+    use TrainingApiSchedule;
+    use TrainingApiDirectory;
+    use TrainingApiResults;
+
     public $protected = 1;
     public $json = 1;
     public $public_actions = array(

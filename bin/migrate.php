@@ -154,6 +154,9 @@ $applied = array(
     },
     '2026-11-28-control-comments' => function () use ($table) {
         return $table('item_comments');
+    },
+    '2026-12-21-training' => function () use ($table) {
+        return $table('training_history');
     }
 );
 

@@ -75,6 +75,8 @@ class UsersModel extends Model {
                 WHERE
                     c.id = :company_id
                     and
+                    u.role_id <> ".TrainingAccess::LEARNER_ROLE_ID."
+                    and
                     u.deleted = 0
                 ORDER BY
                     u.first_name,
@@ -94,6 +96,8 @@ class UsersModel extends Model {
                     company_id = :company_id 
                     and 
                     user_type = 'staff' 
+                    and 
+                    role_id <> ".TrainingAccess::LEARNER_ROLE_ID."
                     and 
                     deleted = 0";
         $rows = parent::select($sql, $where);
@@ -596,6 +600,8 @@ class UsersModel extends Model {
                     user_roles r
                 WHERE 
                     r.deleted = 0
+                    and
+                    r.id <> ".TrainingAccess::LEARNER_ROLE_ID."
                 ORDER BY 
                     r.role_name";
         return parent::select($sql);
