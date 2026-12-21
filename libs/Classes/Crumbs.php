@@ -146,6 +146,12 @@ class Crumbs
                     array('Users', '')
                 );
 
+            case 'training/my':
+            case 'training/take':
+            case 'training/certificate':
+            case 'training/team':
+                return self::training_learner_trail($method, $view);
+
             case 'profile/index':
                 return array(
                     array('My Profile', '')
@@ -173,7 +179,64 @@ class Crumbs
                 );
         }
 
+        if ($controller === 'training') {
+            return self::training_trail($method, $view);
+        }
+
         return array();
+    }
+
+    /** Staff training pages: Training, the area, then the record named in $view->crumb_title. */
+    private static function training_trail(string $method, $view): array
+    {
+        $areas = array(
+            'library' => array('Library', '/training/library'),
+            'module' => array('Library', '/training/library'),
+            'module_preview' => array('Library', '/training/library'),
+            'program' => array('Programs', '/training'),
+            'program_preview' => array('Programs', '/training'),
+            'templates' => array('Templates', '/training/templates'),
+            'learners' => array('Learners', '/training/learners'),
+            'learner' => array('Learners', '/training/learners'),
+            'results' => array('Results', '/training/results'),
+            'emails' => array('Email Log', '/training/emails'),
+            'directory' => array('Directory Sync', '/training/directory')
+        );
+        $trail = array(
+            array('Training', '/training')
+        );
+
+        if (isset($areas[$method])) {
+            $trail[] = $areas[$method];
+        }
+
+        $title = (string) ($view->crumb_title ?? '');
+
+        if ($title !== '') {
+            $trail[] = array($title, '');
+        }
+
+        $trail[count($trail) - 1][1] = '';
+
+        return $trail;
+    }
+
+    private static function training_learner_trail(string $method, $view): array
+    {
+        $trail = array(
+            array('My Training', '/training/my')
+        );
+        $title = (string) ($view->crumb_title ?? '');
+
+        if ($method === 'team') {
+            $trail[] = array('My Team', '');
+        } elseif ($title !== '') {
+            $trail[] = array($title, '');
+        }
+
+        $trail[count($trail) - 1][1] = '';
+
+        return $trail;
     }
 
     private static function billing($client_id, $client_name, $label): array

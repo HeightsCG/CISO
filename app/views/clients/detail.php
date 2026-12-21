@@ -44,6 +44,7 @@
                     <p class="tiles__empty" id="client_assessments_empty"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading assessments&hellip;</p>
                 </div>
             </div>
+            <?php if (is_file(Main::app_path().'/app/views/partials/client_training_panel.php')) { require Main::app_path().'/app/views/partials/client_training_panel.php'; } ?>
         </div>
         <div class="col-lg-4">
             <div class="panel record__panel">
