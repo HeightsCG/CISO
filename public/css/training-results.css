@@ -1,16 +1,14 @@
 .results__filters {
+    flex-wrap: nowrap;
     margin-left: 0;
     width: 100%;
 }
 
 .results__client,
-.results__program {
-    flex: 1 1 220px;
-}
-
+.results__program-filter,
 .results__date {
-    flex: 0 1 170px;
-    min-width: 150px;
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .results__tabs {
@@ -93,6 +91,12 @@
 }
 
 @media (max-width: 600px) {
+    .results__filters {
+        flex-wrap: wrap;
+    }
+
+    .results__client,
+    .results__program-filter,
     .results__date {
         flex: 1 1 140px;
     }
@@ -100,8 +104,20 @@
     .results__bar {
         width: 60px;
     }
+
+    .results__hide-sm {
+        display: none;
+    }
 }
 
 .results__pane {
     overflow-x: auto;
+}
+
+.results__nowrap {
+    white-space: nowrap;
+}
+
+.results__pane > .tiles__empty {
+    padding: var(--space-4);
 }

@@ -7,17 +7,6 @@
             <?php if ($this->can_edit) { ?>
             <button type="button" class="btn btn--primary btn--add" data-bs-toggle="modal" data-bs-target="#tp_new_modal" aria-label="New Program" title="New Program"><i class="fa-regular fa-plus"></i></button>
             <?php } ?>
-            <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More Actions"><i class="fa-regular fa-ellipsis"></i></button>
-                <ul class="dropdown-menu dropdown-menu-end headline__menu">
-                    <li><a class="dropdown-item" href="/training/templates"><i class="fa-regular fa-copy"></i> Templates</a></li>
-                    <li><a class="dropdown-item" href="/training/library"><i class="fa-regular fa-books"></i> Library</a></li>
-                    <li><a class="dropdown-item" href="/training/learners"><i class="fa-regular fa-users"></i> Learners</a></li>
-                    <li><a class="dropdown-item" href="/training/results"><i class="fa-regular fa-chart-simple"></i> Results</a></li>
-                    <li><a class="dropdown-item" href="/training/directory"><i class="fa-regular fa-arrows-rotate"></i> Directory Sync</a></li>
-                    <li><a class="dropdown-item" href="/training/emails"><i class="fa-regular fa-envelope"></i> Email Log</a></li>
-                </ul>
-            </div>
         </div>
     </header>
 
@@ -50,13 +39,13 @@
             </div>
         </div>
         <div class="panel__body panel__body--flush listpage__body">
-            <table class="data listpage__table" id="tp_table" hidden>
+            <table class="data listpage__table tprog__table" id="tp_table" hidden>
                 <thead>
                     <tr>
                         <th scope="col">Program</th>
                         <th scope="col">Client</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Starts</th>
+                        <th scope="col" id="tp_starts_head">Starts</th>
                         <th scope="col" class="num">Months</th>
                         <th scope="col" class="num">Learners</th>
                     </tr>
@@ -76,7 +65,20 @@
 $(document).ready(function () {
 
     var programs = [];
-    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var MONTHS = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec'
+    ];
     var TONE = {
         'Draft': 'status--info',
         'Scheduled': '',
@@ -100,6 +102,9 @@ $(document).ready(function () {
         var status = $('#tp_status_filter').val();
         var html = '';
         var shown = 0;
+        var has_start = programs.some(function (p) {
+            return Boolean(p.start_date);
+        });
 
         programs.forEach(function (p) {
             if (client !== '' && client !== null && String(p.client_id) !== client) {
@@ -114,21 +119,22 @@ $(document).ready(function () {
             shown++;
             html += '<tr class="rowlink">'
                 + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + Number(p.id) + '">' + esc(p.title) + '</a></td>'
-                + '<td>' + esc(p.client_name) + '</td>'
+                + '<td class="tprog__nowrap">' + esc(p.client_name) + '</td>'
                 + '<td><span class="status ' + (TONE[p.program_status] || '') + '">' + esc(p.program_status) + '</span></td>'
-                + '<td>' + esc(nice_date(p.start_date)) + '</td>'
+                + (has_start ? '<td>' + esc(nice_date(p.start_date)) + '</td>' : '')
                 + '<td class="num">' + Number(p.length_months) + '</td>'
                 + '<td class="num">' + Number(p.enrolled_count) + '</td>'
                 + '</tr>';
         });
 
+        $('#tp_starts_head').prop('hidden', !has_start);
         $('#tp_list').html(html);
         $('#tp_table').prop('hidden', shown === 0);
         $('#tp_empty').prop('hidden', shown > 0).text(programs.length === 0 ? 'No programs yet.' : 'No programs match.');
     }
 
-    $('#tp_search').on('input', render);
-    $('#tp_client_filter, #tp_status_filter').on('change', render);
+    $("#tp_search").on("input", render);
+    $("#tp_client_filter, #tp_status_filter").change(render);
 
     ApiDataSvc.apiCall('post', 'training_program_list', {
         kind: 'Program'
@@ -177,7 +183,7 @@ $(document).ready(function () {
         });
     }
 
-    $('#tsched_attention_list').on('click', '.tsched-attention__start', function () {
+    $("#tsched_attention_list").on("click", ".tsched-attention__start", function () {
         var button = $(this);
 
         set_loading(button, true);

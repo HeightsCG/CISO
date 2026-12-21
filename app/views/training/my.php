@@ -1,17 +1,21 @@
 <div class="page page--list">
-    <header class="headline">
+    <header class="headline mytraining__headline">
         <div class="headline__text">
             <h1 class="headline__title">My Training</h1>
-            <?php if ($this->has_active) { ?>
-            <p class="headline__sub"><?php if (count($this->overdue) > 0) { ?><span class="status status--critical"></span><?php echo count($this->overdue); ?> Overdue<?php } elseif (count($this->current) > 0) { ?><span class="status status--info"></span><?php echo count($this->current); ?> To Do<?php } else { ?><span class="status status--ok"></span>All Caught Up<?php } ?></p>
-            <?php } ?>
         </div>
         <?php if ($this->has_record) { ?>
-        <div class="headline__actions">
+        <div class="headline__actions mytraining__actions">
             <?php if ($this->is_manager) { ?>
-            <a class="btn btn--secondary btn--pill" href="/training/team"><i class="fa-regular fa-users" aria-hidden="true"></i> My Team</a>
+            <a class="btn btn--primary btn--pill" href="/training/team"><i class="fa-regular fa-users" aria-hidden="true"></i> My Team</a>
+            <div class="dropdown">
+                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More Actions"><i class="fa-regular fa-ellipsis"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end headline__menu">
+                    <li><a class="dropdown-item" href="/training/certificate"><i class="fa-regular fa-award"></i> My Certificates</a></li>
+                </ul>
+            </div>
+            <?php } else { ?>
+            <a class="btn btn--primary btn--pill" href="/training/certificate"><i class="fa-regular fa-award" aria-hidden="true"></i> My Certificates</a>
             <?php } ?>
-            <a class="btn btn--secondary btn--pill" href="/training/certificate"><i class="fa-regular fa-award" aria-hidden="true"></i> My Certificates</a>
         </div>
         <?php } ?>
     </header>
@@ -82,7 +86,7 @@
                     <tr class="rowlink">
                         <td><a class="rowlink__a listpage__name" href="/training/take/id/<?php echo (int) $row['id']; ?>"><?php echo htmlspecialchars($row['module_title'], ENT_QUOTES, 'UTF-8'); ?></a></td>
                         <td><?php echo htmlspecialchars($row['program_title'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><span class="status <?php echo $row['assignment_status'] === 'In Progress' ? 'status--moderate' : 'status--info'; ?>"></span><?php echo $row['assignment_status'] === 'In Progress' ? 'In Progress' : 'Not Started'; ?></td>
+                        <td><span class="status <?php echo $row['assignment_status'] === 'In Progress' ? 'status--moderate' : 'status--info'; ?>"><?php echo $row['assignment_status'] === 'In Progress' ? 'In Progress' : 'Not Started'; ?></span></td>
                         <td><?php echo date('M j, Y', strtotime($row['due_at'])); ?></td>
                     </tr>
                     <?php } ?>
@@ -115,8 +119,8 @@
                     <tr class="rowlink">
                         <td><a class="rowlink__a listpage__name" href="/training/take/id/<?php echo (int) $row['id']; ?>"><?php echo htmlspecialchars($row['module_title'], ENT_QUOTES, 'UTF-8'); ?></a></td>
                         <td><?php echo htmlspecialchars($row['program_title'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td class="num"><?php if ($row['best_score'] !== null) { echo htmlspecialchars(rtrim(rtrim((string) $row['best_score'], '0'), '.'), ENT_QUOTES, 'UTF-8').'%'; } ?></td>
-                        <td><?php if (!empty($row['completed_at'])) { echo date('M j, Y', strtotime($row['completed_at'])); } ?></td>
+                        <td class="num"><?php echo htmlspecialchars($row['score_label'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?php echo htmlspecialchars($row['completed_label'], ENT_QUOTES, 'UTF-8'); ?></td>
                     </tr>
                     <?php } ?>
                 </tbody>

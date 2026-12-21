@@ -2,7 +2,6 @@
     <header class="headline">
         <div class="headline__text">
             <h1 class="headline__title">My Team</h1>
-            <p class="headline__sub" id="team_sub" hidden></p>
         </div>
     </header>
 
@@ -15,10 +14,11 @@
                 <thead>
                     <tr>
                         <th scope="col">Name</th>
+                        <th scope="col" class="results__hide-sm">Department</th>
                         <th scope="col" class="num">Current</th>
                         <th scope="col" class="num">Overdue</th>
-                        <th scope="col" class="num">Completed</th>
-                        <th scope="col">Last Activity</th>
+                        <th scope="col" class="num results__hide-sm">Completed</th>
+                        <th scope="col" class="results__hide-sm">Last Activity</th>
                     </tr>
                 </thead>
                 <tbody id="team_list"></tbody>
@@ -49,35 +49,30 @@ $(document).ready(function () {
         var term = $('#team_search').val().trim().toLowerCase();
         var html = '';
         var shown = 0;
-        var overdue = 0;
 
         for (var i = 0; i < team.length; i++) {
             var p = team[i];
-            overdue += p.overdue > 0 ? 1 : 0;
             var text = (p.name + ' ' + p.department + ' ' + p.job_title).toLowerCase();
             if (term !== '' && text.indexOf(term) === -1) {
                 continue;
             }
             shown++;
-            var sub = [p.job_title, p.department].filter(Boolean).join(', ');
             html += '<tr>'
-                + '<td><span class="listpage__name">' + esc(p.name) + '</span>' + (sub !== '' ? '<span class="listpage__sub">' + esc(sub) + '</span>' : '') + '</td>'
+                + '<td><span class="listpage__name">' + esc(p.name) + '</span></td>'
+                + '<td class="results__hide-sm">' + esc(p.department) + (p.job_title ? '<span class="listpage__sub">' + esc(p.job_title) + '</span>' : '') + '</td>'
                 + '<td class="num">' + p.current + '</td>'
-                + '<td class="num">' + (p.overdue > 0 ? '<span class="listpage__status"><span class="status status--critical"></span>' + p.overdue + '</span>' : '0') + '</td>'
-                + '<td class="num">' + p.completed + '</td>'
-                + '<td>' + esc(day(p.last_activity)) + '</td>'
+                + '<td class="num">' + (p.overdue > 0 ? '<span class="status status--critical">' + p.overdue + '</span>' : '0') + '</td>'
+                + '<td class="num results__hide-sm">' + p.completed + '</td>'
+                + '<td class="results__hide-sm">' + esc(day(p.last_activity)) + '</td>'
                 + '</tr>';
         }
 
         $('#team_list').html(html);
         $('#team_table').prop('hidden', shown === 0);
         $('#team_empty').prop('hidden', shown > 0).text(team.length === 0 ? 'Nobody reports to you yet.' : 'Nobody matches your search.');
-        $('#team_sub').prop('hidden', team.length === 0).html(overdue > 0
-            ? '<span class="status status--critical"></span>' + overdue + ' With Overdue Training'
-            : '<span class="status status--ok"></span>Everyone Up to Date');
     }
 
-    $('#team_search').on('input', render);
+    $("#team_search").on("input", render);
 
     ApiDataSvc.apiCall('post', 'learn_team_load', {}, function (data) {
         var obj = JSON.parse(data);

@@ -3,8 +3,19 @@
     flex-direction: column;
 }
 
+.player__meta {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--fs-meta);
+    color: var(--text-secondary);
+}
+
+.player__due,
 .player__minutes {
-    margin-left: var(--space-3);
+    white-space: nowrap;
 }
 
 .player__panel {
@@ -355,11 +366,6 @@
         width: 100%;
     }
 
-    .player__minutes {
-        display: block;
-        margin-left: 0;
-    }
-
     .learners__client {
         min-width: 0;
         width: 100%;
@@ -367,6 +373,15 @@
 }
 
 @media (max-width: 600px) {
+    .mytraining__headline {
+        flex-wrap: wrap;
+        row-gap: var(--space-3);
+    }
+
+    .mytraining__actions {
+        flex-wrap: wrap;
+    }
+
     .mytraining__body table.data th:nth-child(2),
     .mytraining__body table.data td:nth-child(2) {
         display: none;

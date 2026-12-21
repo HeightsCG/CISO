@@ -2,7 +2,6 @@
     <header class="headline">
         <div class="headline__text">
             <h1 class="headline__title" id="tp_title"><?php echo htmlspecialchars($this->program['title'], ENT_QUOTES, 'UTF-8'); ?></h1>
-            <p class="tprog__meta" id="tp_meta"></p>
         </div>
         <div class="headline__actions">
             <?php if ($this->can_launch && $this->program['program_kind'] === 'Program') { ?>
@@ -66,6 +65,8 @@
                     <p class="tiles__empty" id="tp_tracks_empty" hidden>No tracks yet. Every slot is for everyone.</p>
                 </div>
                 <div class="tab-pane fade" id="tp_tab_settings" role="tabpanel" aria-labelledby="tp_tab_settings_btn">
+                    <h3 class="tprog__subhead">Details</h3>
+                    <dl class="datalist datalist--record tprog__facts" id="tp_facts"></dl>
                     <div id="tp_settings_form" class="tset">
                         <p class="tiles__empty"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading settings&hellip;</p>
                     </div>
@@ -470,7 +471,7 @@
                     <p id="tp_ready_text"></p>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="tp_launch_confirm">
-                        <label class="form-check-label" for="tp_launch_confirm">I have checked this program and want to launch it</label>
+                        <label class="form-check-label" for="tp_launch_confirm">Ready to Launch</label>
                     </div>
                 </div>
             </div>

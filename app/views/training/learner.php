@@ -2,14 +2,13 @@
     <header class="headline">
         <div class="headline__text">
             <h1 class="headline__title"><?php echo htmlspecialchars(trim($this->learner['first_name'].' '.$this->learner['last_name']), ENT_QUOTES, 'UTF-8'); ?></h1>
-            <p class="headline__sub"><span class="status <?php echo $this->learner['learner_status'] === 'Active' ? 'status--ok' : ($this->learner['learner_status'] === 'Paused' ? 'status--moderate' : 'status--critical'); ?>"></span><?php echo htmlspecialchars($this->learner['learner_status'], ENT_QUOTES, 'UTF-8'); ?> &middot; <?php echo htmlspecialchars($this->client_name, ENT_QUOTES, 'UTF-8'); ?></p>
         </div>
         <div class="headline__actions">
             <?php if ($this->learner['learner_status'] === 'Active') { ?>
             <button type="button" class="btn btn--primary btn--pill" id="do_enroll_open"><i class="fa-regular fa-user-plus"></i> Enroll</button>
             <?php } ?>
             <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
+                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More Actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
                     <li><button type="button" class="dropdown-item" id="do_edit_open"><i class="fa-regular fa-pen"></i> Edit Details</button></li>
                     <?php if ($this->can_invite) { ?>
@@ -55,7 +54,7 @@
                                 <td><?php echo htmlspecialchars((string) $row['track_name'], ENT_QUOTES, 'UTF-8'); ?></td>
                                 <td><?php echo date('M j, Y', strtotime($row['enrolled_on'])); ?></td>
                                 <td class="num"><?php echo (int) $row['cycle_number']; ?></td>
-                                <td><span class="status <?php echo $row['enrollment_status'] === 'Active' ? 'status--ok' : ($row['enrollment_status'] === 'Completed' ? 'status--info' : 'status--moderate'); ?>"></span><?php echo htmlspecialchars($row['enrollment_status'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><span class="status <?php echo $row['status_tone']; ?>"><?php echo htmlspecialchars($row['enrollment_status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                             </tr>
                             <?php } ?>
                         </tbody>
@@ -88,8 +87,8 @@
                                 <td><?php echo htmlspecialchars($row['module_title'] !== '' ? $row['module_title'] : $row['assignment_kind'], ENT_QUOTES, 'UTF-8'); ?><span class="listpage__sub"><?php echo htmlspecialchars($row['program_title'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                                 <td><?php echo htmlspecialchars($row['calendar_month'], ENT_QUOTES, 'UTF-8'); ?></td>
                                 <td><?php echo date('M j, Y', strtotime($row['due_at'])); ?></td>
-                                <td><?php if ($row['assignment_status'] === 'Completed') { ?><span class="status status--ok"></span>Completed<?php } elseif ($row['assignment_status'] === 'Cancelled') { ?><span class="status status--info"></span>Cancelled<?php } elseif ($row['due_at'] < $this->now) { ?><span class="status status--critical"></span>Overdue<?php } else { ?><span class="status status--moderate"></span><?php echo htmlspecialchars($row['assignment_status'], ENT_QUOTES, 'UTF-8'); ?><?php } ?></td>
-                                <td class="num"><?php if ($row['best_score'] !== null) { echo htmlspecialchars(rtrim(rtrim((string) $row['best_score'], '0'), '.'), ENT_QUOTES, 'UTF-8').'%'; } ?></td>
+                                <td><span class="status <?php echo $row['status_tone']; ?>"><?php echo htmlspecialchars($row['status_label'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                                <td class="num"><?php echo htmlspecialchars($row['score_label'], ENT_QUOTES, 'UTF-8'); ?></td>
                             </tr>
                             <?php } ?>
                         </tbody>
@@ -102,10 +101,16 @@
             <div class="panel record__panel">
                 <div class="panel__head">
                     <h2 class="panel__title">Details</h2>
-                    <button type="button" class="btn btn--icon" id="do_edit_icon" aria-label="Edit details" title="Edit details"><i class="fa-regular fa-pen"></i></button>
+                    <button type="button" class="btn btn--icon" id="do_edit_icon" aria-label="Edit Details" title="Edit Details"><i class="fa-regular fa-pen"></i></button>
                 </div>
                 <div class="panel__body">
                     <dl class="datalist datalist--record">
+                        <dt>Status</dt>
+                        <dd><span class="status <?php echo $this->learner_tone; ?>"><?php echo htmlspecialchars($this->learner['learner_status'], ENT_QUOTES, 'UTF-8'); ?></span></dd>
+                        <?php if ($this->client_name !== '') { ?>
+                        <dt>Client</dt>
+                        <dd><?php echo htmlspecialchars($this->client_name, ENT_QUOTES, 'UTF-8'); ?></dd>
+                        <?php } ?>
                         <dt>Email Address</dt>
                         <dd><?php echo htmlspecialchars($this->learner['email'], ENT_QUOTES, 'UTF-8'); ?></dd>
                         <?php if ($this->learner['department'] !== '') { ?>

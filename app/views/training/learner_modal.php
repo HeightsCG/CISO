@@ -137,7 +137,7 @@ $(document).ready(function () {
         $('#lm_first_name').focus();
     });
 
-    $(document).on('click', '.do_invite_copy', function () {
+    $(document).on("click", ".do_invite_copy", function () {
         var input = document.getElementById($(this).data('target'));
         input.select();
         if (navigator.clipboard) {

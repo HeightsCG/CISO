@@ -2,7 +2,6 @@
     <header class="headline">
         <div class="headline__text">
             <h1 class="headline__title">Email Log</h1>
-            <p class="headline__sub"><span class="headline__status <?php echo $this->email_live ? 'is-ok' : 'is-muted'; ?>"><?php echo $this->email_live ? 'Monthly Email Is Live' : 'Logged Only, Nothing Is Delivered'; ?></span></p>
         </div>
     </header>
 
@@ -10,6 +9,7 @@
         <div class="panel__head roster__toolbar">
             <input type="search" id="tse_search" class="input roster__search" placeholder="Search by learner or subject" autocomplete="off" spellcheck="false" aria-label="Search Emails">
             <div class="roster__filters">
+                <span class="badge <?php echo $this->email_live ? 'badge--active' : 'badge--inactive'; ?> tsched-mode" title="<?php echo $this->email_live ? 'Monthly Email Is Live' : 'Logged Only, Nothing Is Delivered'; ?>"><?php echo $this->email_live ? 'Live' : 'Logged Only'; ?></span>
                 <div class="roster__filter">
                     <label for="tse_client" class="visually-hidden">Client</label>
                     <select id="tse_client" class="form-control" data-style="form-control" data-live-search="true">
@@ -98,13 +98,13 @@ $(document).ready(function () {
                 + '<td>' + esc(e.client_name) + '</td>'
                 + '<td>' + esc(e.month) + '</td>'
                 + '<td>' + esc(e.subject) + '</td>'
-                + '<td><span class="status ' + (TONE[e.delivery_status] || '') + '"></span>' + esc(e.delivery_status) + '</td>'
+                + '<td><span class="status ' + (TONE[e.delivery_status] || '') + '">' + esc(e.delivery_status) + '</span></td>'
                 + '</tr>';
         });
 
         $('#tse_list').html(html);
         $('#tse_table').prop('hidden', shown === 0);
-        $('#tse_empty').prop('hidden', shown > 0).text(emails.length === 0 ? 'No emails for this choice.' : 'No emails match your search.');
+        $('#tse_empty').prop('hidden', shown > 0).text(emails.length === 0 ? 'No emails yet.' : 'No emails match your search.');
     }
 
     function load() {
@@ -125,10 +125,10 @@ $(document).ready(function () {
         });
     }
 
-    $('#tse_search').on('input', render);
-    $('#tse_client, #tse_month').on('change', load);
+    $("#tse_search").on("input", render);
+    $("#tse_client, #tse_month").change(load);
 
-    $('#tse_list').on('click', '.tsched-open', function () {
+    $("#tse_list").on("click", ".tsched-open", function () {
         var button = $(this);
 
         set_loading(button, true);
@@ -146,7 +146,7 @@ $(document).ready(function () {
             $('#tse_modal_title').text(e.subject);
             $('#tse_to').text(e.learner + ' <' + e.to_email + '>');
             $('#tse_month_label').text(e.month);
-            $('#tse_status').html('<span class="status ' + (TONE[e.delivery_status] || '') + '"></span>' + esc(e.delivery_status));
+            $('#tse_status').html('<span class="status ' + (TONE[e.delivery_status] || '') + '">' + esc(e.delivery_status) + '</span>');
             $('#tse_items').text(e.item_count);
             $('#tse_note').text(e.delivery_note).prop('hidden', e.delivery_note === '');
             $('#tse_frame').attr('srcdoc', e.body);

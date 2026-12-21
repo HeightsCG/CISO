@@ -153,8 +153,8 @@ $(document).ready(function () {
     }
 
     function header(item) {
-        var badge = item.required ? "" : ' <span class="badge">Optional</span>';
-        var status = is_done(at) ? ' <span class="player__done"><span class="status status--ok"></span>Done</span>' : "";
+        var badge = item.required ? "" : ' <span class="badge badge--inactive">Optional</span>';
+        var status = is_done(at) ? ' <span class="player__done"><span class="status status--ok">Done</span></span>' : "";
         return '<p class="player__kind">' + esc(type_label(item)) + badge + status + "</p>"
             + '<h2 class="player__title" id="player_heading" tabindex="-1">' + esc(item.title) + "</h2>";
     }
@@ -365,7 +365,7 @@ $(document).ready(function () {
         html += '<ol class="player__results">';
         $.each(obj.questions, function (i, q) {
             html += '<li class="player__result"><p class="player__result-q">' + esc(q.prompt) + "</p>"
-                + '<p><span class="status ' + (q.correct ? "status--ok" : "status--critical") + '"></span>' + (q.correct ? "Correct" : "Incorrect") + ". Your answer: " + esc(q.chosen_text) + "</p>";
+                + '<p><span class="status ' + (q.correct ? "status--ok" : "status--critical") + '">' + (q.correct ? "Correct" : "Incorrect") + "</span> Your answer: " + esc(q.chosen_text) + "</p>";
             if (!q.correct) {
                 html += "<p>Correct answer: " + esc(q.correct_text) + "</p>";
             }
@@ -390,7 +390,7 @@ $(document).ready(function () {
     }
 
     function render_signoff(item) {
-        var html = (item.policy_name ? "<p><strong>" + esc(item.policy_name) + "</strong></p>" : "") + '<div class="player__policy" tabindex="0" aria-label="Policy text">' + paragraphs(item.policy_text) + "</div>";
+        var html = (item.policy_name ? "<p><strong>" + esc(item.policy_name) + "</strong></p>" : "") + '<div class="player__policy" tabindex="0" aria-label="Policy Text">' + paragraphs(item.policy_text) + "</div>";
         var signed = P.signoffs[at];
 
         if (signed) {
@@ -409,7 +409,7 @@ $(document).ready(function () {
     function bind(item) {
         var index = at;
 
-        $step.find(".do_goto").on("click", function () {
+        $step.find(".do_goto").click(function () {
             show(parseInt($(this).data("index"), 10));
         });
 
@@ -418,7 +418,7 @@ $(document).ready(function () {
         } else if (item.type === "quiz") {
             bind_quiz(item, index);
         } else if (item.type === "signoff") {
-            $("#sign_submit").on("click", function () {
+            $("#sign_submit").click(function () {
                 var name = $("#sign_name").val().trim();
                 $("#sign_name").removeClass("is-invalid");
                 if (name.length < 3) {
@@ -521,8 +521,8 @@ $(document).ready(function () {
         var text = "";
         if (item.exercise_type === "sorting") {
             $.each(f.cards || [], function (i, card) {
-                $("#card_result_" + card.index).html('<p><span class="status ' + (card.correct ? "status--ok" : "status--critical") + '"></span>'
-                    + (card.correct ? "Correct" : "Belongs in " + esc(card.category)) + "</p>"
+                $("#card_result_" + card.index).html('<p><span class="status ' + (card.correct ? "status--ok" : "status--critical") + '">'
+                    + (card.correct ? "Correct" : "Belongs in " + esc(card.category)) + "</span></p>"
                     + (card.explanation ? '<p class="player__muted">' + esc(card.explanation) + "</p>" : ""));
             });
             text = f.right + " of " + f.total + " sorted correctly.";
@@ -552,7 +552,7 @@ $(document).ready(function () {
             return;
         }
 
-        $("#ex_submit").on("click", function () {
+        $("#ex_submit").click(function () {
             if (item.exercise_type === "upload") {
                 upload(item, index);
                 return;
@@ -590,7 +590,7 @@ $(document).ready(function () {
     }
 
     function bind_branch(index) {
-        $step.find(".do_branch").on("click", function () {
+        $step.find(".do_branch").click(function () {
             var choice = parseInt($(this).data("choice"), 10);
             var path = (branch_path[index] || []).concat([choice]);
             $step.find(".do_branch").prop("disabled", true);
@@ -626,7 +626,7 @@ $(document).ready(function () {
                 $("#branch_area").html(html);
                 announce((f.feedback || "") + " " + (f.ended ? obj.outcome : ""));
                 $("#branch_area .player__scenario").attr("tabindex", "-1").last().focus();
-                $("#branch_restart").on("click", function () {
+                $("#branch_restart").click(function () {
                     branch_path[index] = [];
                     $("#branch_area").html(render_node(items[index].data.node, ""));
                     bind_branch(index);
@@ -693,7 +693,7 @@ $(document).ready(function () {
     }
 
     function bind_quiz(item, index) {
-        $("#quiz_start").on("click", function () {
+        $("#quiz_start").click(function () {
             set_loading("#quiz_start", true);
             call("learn_quiz_start", index, {}, function (obj) {
                 set_loading("#quiz_start", false);
@@ -711,7 +711,7 @@ $(document).ready(function () {
     }
 
     function bind_quiz_submit(index) {
-        $("#quiz_submit").on("click", function () {
+        $("#quiz_submit").click(function () {
             var answers = {};
             var missing = null;
             $.each(quiz_questions[index], function (n, q) {
@@ -756,7 +756,7 @@ $(document).ready(function () {
                     return;
                 }
                 $("#quiz_area").html(render_results(obj));
-                $step.find(".do_goto").on("click", function () {
+                $step.find(".do_goto").click(function () {
                     show(parseInt($(this).data("index"), 10));
                 });
                 bind_quiz(items[index], index);
@@ -789,7 +789,7 @@ $(document).ready(function () {
             html += "</ul>";
         }
         $step.html(html);
-        $step.find(".do_goto").on("click", function () {
+        $step.find(".do_goto").click(function () {
             show(parseInt($(this).data("index"), 10));
         });
         $("#player_step_label").text("Summary");
@@ -817,7 +817,7 @@ $(document).ready(function () {
         focus_heading();
     }
 
-    $("#player_next").on("click", function () {
+    $("#player_next").click(function () {
         if (at >= items.length - 1) {
             show_summary();
             return;
@@ -825,7 +825,7 @@ $(document).ready(function () {
         show(at + 1);
     });
 
-    $("#player_back").on("click", function () {
+    $("#player_back").click(function () {
         if (finished) {
             $("#player_next").prop("disabled", false);
             show(at);

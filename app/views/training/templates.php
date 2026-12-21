@@ -57,7 +57,7 @@ $(document).ready(function () {
             }
             shown++;
             html += '<tr class="rowlink">'
-                + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + Number(t.id) + '">' + esc(t.title) + '</a>' + (t.program_status === 'Archived' ? ' <span class="badge">Archived</span>' : '') + '</td>'
+                + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + Number(t.id) + '">' + esc(t.title) + '</a>' + (t.program_status === 'Archived' ? ' <span class="badge badge--inactive">Archived</span>' : '') + '</td>'
                 + '<td>' + esc(t.type_name || '') + '</td>'
                 + '<td class="num">' + Number(t.length_months) + '</td>'
                 + '<td class="num">' + Number(t.slot_count) + '</td>'
@@ -83,9 +83,9 @@ $(document).ready(function () {
         });
     }
 
-    $('#tt_search').on('input', render);
+    $("#tt_search").on("input", render);
 
-    $('#tp_samples').on('click', function () {
+    $("#tp_samples").click(function () {
         set_loading('#tp_samples', true);
         ApiDataSvc.apiCall('post', 'training_template_samples', {}, function (data) {
             var obj = JSON.parse(data);

@@ -34,7 +34,19 @@ var TrainingModuleEditor = (function () {
         track: 'Track'
     };
 
-    var UPLOAD_TYPES = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt', 'docx', 'xlsx', 'pptx', 'csv'];
+    var UPLOAD_TYPES = [
+        'pdf',
+        'png',
+        'jpg',
+        'jpeg',
+        'gif',
+        'webp',
+        'txt',
+        'docx',
+        'xlsx',
+        'pptx',
+        'csv'
+    ];
 
     function clone(value) {
         return JSON.parse(JSON.stringify(value));
@@ -51,39 +63,149 @@ var TrainingModuleEditor = (function () {
         return TYPE_ICONS[item.type === 'exercise' ? item.exercise_type : item.type] || 'fa-square';
     }
 
+    function new_choice(text, correct) {
+        return {
+            text: text,
+            correct: correct
+        };
+    }
+
+    function new_option(best) {
+        return {
+            text: '',
+            best: best,
+            feedback: ''
+        };
+    }
+
+    function new_card(category) {
+        return {
+            text: '',
+            category: category,
+            explanation: ''
+        };
+    }
+
+    function new_branch(next) {
+        return {
+            text: '',
+            next: next,
+            feedback: ''
+        };
+    }
+
+    function new_ending(outcome) {
+        return {
+            text: '',
+            end: true,
+            outcome: outcome
+        };
+    }
+
     function new_item(type, exercise_type) {
         if (type === 'lesson') {
-            return {type: 'lesson', title: '', required: true, body: ''};
+            return {
+                type: 'lesson',
+                title: '',
+                required: true,
+                body: ''
+            };
         }
         if (type === 'signoff') {
-            return {type: 'signoff', title: '', required: true, policy_text: ''};
+            return {
+                type: 'signoff',
+                title: '',
+                required: true,
+                policy_text: ''
+            };
         }
         if (type === 'quiz') {
-            return {type: 'quiz', title: 'Knowledge Check', required: true, questions: [new_question()]};
+            return {
+                type: 'quiz',
+                title: 'Knowledge Check',
+                required: true,
+                questions: [
+                    new_question()
+                ]
+            };
         }
         var data = {};
         if (exercise_type === 'checklist') {
-            data = {items: []};
+            data = {
+                items: []
+            };
         } else if (exercise_type === 'sorting') {
-            data = {categories: ['Safe', 'Suspicious'], cards: [{text: '', category: 'Safe', explanation: ''}, {text: '', category: 'Suspicious', explanation: ''}]};
+            data = {
+                categories: [
+                    'Safe',
+                    'Suspicious'
+                ],
+                cards: [
+                    new_card('Safe'),
+                    new_card('Suspicious')
+                ]
+            };
         } else if (exercise_type === 'choose_response') {
-            data = {scenario: '', options: [{text: '', best: true, feedback: ''}, {text: '', best: false, feedback: ''}]};
+            data = {
+                scenario: '',
+                options: [
+                    new_option(true),
+                    new_option(false)
+                ]
+            };
         } else if (exercise_type === 'branching') {
-            data = {start: 'n1', nodes: {
-                n1: {text: '', choices: [{text: '', next: 'n2', feedback: ''}, {text: '', next: 'n3', feedback: ''}]},
-                n2: {text: '', end: true, outcome: 'good'},
-                n3: {text: '', end: true, outcome: 'poor'}
-            }};
+            data = {
+                start: 'n1',
+                nodes: {
+                    n1: {
+                        text: '',
+                        choices: [
+                            new_branch('n2'),
+                            new_branch('n3')
+                        ]
+                    },
+                    n2: new_ending('good'),
+                    n3: new_ending('poor')
+                }
+            };
         } else if (exercise_type === 'written') {
-            data = {prompt: '', guidance: '', min_words: 20};
+            data = {
+                prompt: '',
+                guidance: '',
+                min_words: 20
+            };
         } else if (exercise_type === 'upload') {
-            data = {prompt: '', accept: ['pdf', 'png', 'jpg'], max_mb: 5};
+            data = {
+                prompt: '',
+                accept: [
+                    'pdf',
+                    'png',
+                    'jpg'
+                ],
+                max_mb: 5
+            };
         }
-        return {type: 'exercise', exercise_type: exercise_type, title: '', required: true, instructions: '', data: data};
+        return {
+            type: 'exercise',
+            exercise_type: exercise_type,
+            title: '',
+            required: true,
+            instructions: '',
+            data: data
+        };
     }
 
     function new_question() {
-        return {prompt: '', choices: [{text: '', correct: true}, {text: '', correct: false}, {text: '', correct: false}], explanation: '', lesson: 1};
+        return {
+            prompt: '',
+            choices: [
+                new_choice('', true),
+                new_choice('', false),
+                new_choice('', false)
+            ],
+            explanation: '',
+            lesson: 1
+        };
     }
 
     function field(id, label, control, cols) {
@@ -139,7 +261,11 @@ var TrainingModuleEditor = (function () {
         if (isNaN(d.getTime())) {
             return String(value);
         }
-        return d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+        return d.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
     }
 
     function start(root_selector) {
@@ -173,19 +299,7 @@ var TrainingModuleEditor = (function () {
 
         function render_header() {
             var m = state.module;
-            var status_cls = m.module_status === 'Published' ? 'is-ok' : 'is-muted';
-            var status_text = m.module_status;
-            if (m.module_status === 'Published' && m.published_version_number > 0) {
-                status_text += ', Version ' + m.published_version_number;
-            }
-            var sub = '<span class="headline__status ' + status_cls + '">' + esc(status_text) + '</span>';
-            sub += '<span>' + esc(m.review_status) + '</span>';
-            if (m.has_unpublished_changes) {
-                sub += '<span>Unpublished Changes</span>';
-            }
-            sub += '<span><code>' + esc(m.module_key) + '</code></span>';
             $('#tmod_title').text(state.content.title || m.title);
-            $('#tmod_sub').html(sub);
             $('#do_archive').prop('hidden', m.module_status === 'Archived');
             $('#do_unarchive').prop('hidden', m.module_status !== 'Archived');
             $('#do_publish_open').prop('disabled', m.module_status === 'Archived');
@@ -198,9 +312,25 @@ var TrainingModuleEditor = (function () {
             return '<dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd>';
         }
 
+        function status_row() {
+            var m = state.module;
+            var cls = m.module_status === 'Published' ? 'status--ok' : (m.module_status === 'Archived' ? 'status--info' : 'status--moderate');
+            var text = m.module_status;
+            if (m.module_status === 'Published' && m.published_version_number > 0) {
+                text += ', Version ' + m.published_version_number;
+            }
+            var html = '<dt>Status</dt><dd><span class="status ' + cls + '">' + esc(text) + '</span>';
+            if (m.has_unpublished_changes) {
+                html += ' <span class="badge badge--inactive">Unpublished Changes</span>';
+            }
+            html += '</dd>';
+            html += '<dt>Review</dt><dd><span class="status ' + (m.review_status === 'Reviewed' ? 'status--ok' : 'status--moderate') + '">' + esc(m.review_status) + '</span></dd>';
+            return html;
+        }
+
         function render_meta() {
             var c = state.content;
-            var html = '';
+            var html = status_row();
             html += meta_row('Program Type', c.program_type || state.module.type_name);
             html += meta_row('Role', ROLE_NAMES[c.module_role] || c.module_role);
             html += meta_row('Level', c.level);
@@ -209,6 +339,7 @@ var TrainingModuleEditor = (function () {
             html += meta_row('Standards', (c.standards || []).join(', '));
             html += meta_row('Summary', c.summary);
             html += meta_row('Goal', c.goal);
+            html += '<dt>Key</dt><dd><code>' + esc(state.module.module_key) + '</code></dd>';
             $('#tmod_meta').html(html);
         }
 
@@ -275,7 +406,7 @@ var TrainingModuleEditor = (function () {
                         + small_button('tmod__remove', 'Remove', 'fa-trash', ' data-index="' + i + '"')
                         + '</span>';
                 } else {
-                    html += '<span class="badge">' + (item.required ? 'Required' : 'Optional') + '</span>';
+                    html += '<span class="badge badge--inactive">' + (item.required ? 'Required' : 'Optional') + '</span>';
                 }
                 html += '</li>';
             });
@@ -368,9 +499,19 @@ var TrainingModuleEditor = (function () {
             if (d.type === 'lesson') {
                 html += '<div class="row">' + field('ie_body', 'Lesson Text', textarea('ie_body', d.body, 14, 30000) + '<small class="form-text">Leave a blank line between paragraphs. Start a line with a hyphen and a space for a bullet.</small>') + '</div>';
             } else if (d.type === 'signoff') {
-                html += '<div class="row">' + field('ie_policy_name', 'Policy', select('ie_policy_name', [['', 'No Policy Named']].concat(state.policy_choices.map(function (p) {
-                    return [p, p];
-                })), d.policy_name || '')) + '</div>';
+                var policy_options = [
+                    [
+                        '',
+                        'No Policy Named'
+                    ]
+                ];
+                state.policy_choices.forEach(function (p) {
+                    policy_options.push([
+                        p,
+                        p
+                    ]);
+                });
+                html += '<div class="row">' + field('ie_policy_name', 'Policy', select('ie_policy_name', policy_options, d.policy_name || '')) + '</div>';
                 html += '<div class="row">' + field('ie_policy', 'Policy Statement', textarea('ie_policy', d.policy_text, 5, 5000)) + '</div>';
             } else if (d.type === 'quiz') {
                 html += quiz_html(d);
@@ -450,12 +591,26 @@ var TrainingModuleEditor = (function () {
                 return [id, 'Step ' + id];
             });
             var html = '<div class="row">' + field('ie_start', 'First Step', select('ie_start', id_options, dd.start), 'col-md-4') + '</div>';
+            var kind_options = [
+                [
+                    'continue',
+                    'Offers Choices'
+                ],
+                [
+                    'good',
+                    'Ends Well'
+                ],
+                [
+                    'poor',
+                    'Ends Poorly'
+                ]
+            ];
             ids.forEach(function (id, j) {
                 var node = dd.nodes[id];
                 var kind = node.end ? (node.outcome === 'good' ? 'good' : 'poor') : 'continue';
                 html += '<div class="tmod__block"><div class="tmod__block-head"><h3 class="tmod__subhead">Step ' + esc(id) + '</h3>' + small_button('ie_node_remove', 'Remove Step', 'fa-trash', ' data-node="' + esc(id) + '"') + '</div><div class="row">'
                     + field('ie_node_text_' + j, 'Situation', textarea('ie_node_text_' + j, node.text, 3, 3000), 'col-md-8')
-                    + field('ie_node_kind_' + j, 'This Step', select('ie_node_kind_' + j, [['continue', 'Offers Choices'], ['good', 'Ends Well'], ['poor', 'Ends Poorly']], kind), 'col-md-4')
+                    + field('ie_node_kind_' + j, 'This Step', select('ie_node_kind_' + j, kind_options, kind), 'col-md-4')
                     + '</div>';
                 if (!node.end) {
                     (node.choices || []).forEach(function (c, k) {
@@ -480,7 +635,12 @@ var TrainingModuleEditor = (function () {
                 return [i + 1, 'Lesson ' + (i + 1) + ': ' + t];
             });
             if (lesson_options.length === 0) {
-                lesson_options = [[1, 'Add a lesson first']];
+                lesson_options = [
+                    [
+                        1,
+                        'Add a Lesson First'
+                    ]
+                ];
             }
             var html = '';
             (d.questions || []).forEach(function (q, j) {
@@ -582,7 +742,9 @@ var TrainingModuleEditor = (function () {
                         delete node.end;
                         delete node.outcome;
                         if (!Array.isArray(node.choices)) {
-                            node.choices = [{text: '', next: dd.start, feedback: ''}];
+                            node.choices = [
+                                new_branch(dd.start)
+                            ];
                         }
                     } else {
                         node.end = true;
@@ -625,22 +787,22 @@ var TrainingModuleEditor = (function () {
             render_form();
         }
 
-        $('#item_modal_body').on('change', '#ie_categories', function () {
+        $("#item_modal_body").on("change", "#ie_categories", function () {
             rerender(function () {});
         });
 
-        $('#item_modal_body').on('change', '[id^="ie_node_kind_"]', function () {
+        $("#item_modal_body").on("change", "[id^='ie_node_kind_']", function () {
             rerender(function () {});
         });
 
-        $('#item_modal_body').on('click', '.ie_add', function () {
+        $("#item_modal_body").on("click", ".ie_add", function () {
             var list = $(this).data('list');
             rerender(function (d) {
                 if (list === 'cards') {
-                    d.data.cards.push({text: '', category: d.data.categories[0] || '', explanation: ''});
+                    d.data.cards.push(new_card(d.data.categories[0] || ''));
                 } else if (list === 'options') {
                     if (d.data.options.length < 6) {
-                        d.data.options.push({text: '', best: false, feedback: ''});
+                        d.data.options.push(new_option(false));
                     }
                 } else if (list === 'questions') {
                     d.questions.push(new_question());
@@ -648,7 +810,7 @@ var TrainingModuleEditor = (function () {
             });
         });
 
-        $('#item_modal_body').on('click', '.ie_remove', function () {
+        $("#item_modal_body").on("click", ".ie_remove", function () {
             var list = $(this).data('list');
             var index = Number($(this).data('index'));
             rerender(function (d) {
@@ -665,16 +827,16 @@ var TrainingModuleEditor = (function () {
             });
         });
 
-        $('#item_modal_body').on('click', '.ie_qchoice_add', function () {
+        $("#item_modal_body").on("click", ".ie_qchoice_add", function () {
             var j = Number($(this).data('question'));
             rerender(function (d) {
                 if (d.questions[j].choices.length < 5) {
-                    d.questions[j].choices.push({text: '', correct: false});
+                    d.questions[j].choices.push(new_choice('', false));
                 }
             });
         });
 
-        $('#item_modal_body').on('click', '.ie_qchoice_remove', function () {
+        $("#item_modal_body").on("click", ".ie_qchoice_remove", function () {
             var j = Number($(this).data('question'));
             var k = Number($(this).data('index'));
             rerender(function (d) {
@@ -689,17 +851,17 @@ var TrainingModuleEditor = (function () {
             });
         });
 
-        $('#item_modal_body').on('click', '.ie_node_add', function () {
+        $("#item_modal_body").on("click", ".ie_node_add", function () {
             rerender(function (d) {
                 var n = 1;
                 while (d.data.nodes['n' + n]) {
                     n++;
                 }
-                d.data.nodes['n' + n] = {text: '', end: true, outcome: 'good'};
+                d.data.nodes['n' + n] = new_ending('good');
             });
         });
 
-        $('#item_modal_body').on('click', '.ie_node_remove', function () {
+        $("#item_modal_body").on("click", ".ie_node_remove", function () {
             var id = String($(this).data('node'));
             rerender(function (d) {
                 if (Object.keys(d.data.nodes).length <= 2) {
@@ -721,17 +883,17 @@ var TrainingModuleEditor = (function () {
             });
         });
 
-        $('#item_modal_body').on('click', '.ie_choice_add', function () {
+        $("#item_modal_body").on("click", ".ie_choice_add", function () {
             var id = String($(this).data('node'));
             rerender(function (d) {
                 var node = d.data.nodes[id];
                 if (node.choices.length < 6) {
-                    node.choices.push({text: '', next: d.data.start, feedback: ''});
+                    node.choices.push(new_branch(d.data.start));
                 }
             });
         });
 
-        $('#item_modal_body').on('click', '.ie_choice_remove', function () {
+        $("#item_modal_body").on("click", ".ie_choice_remove", function () {
             var id = String($(this).data('node'));
             var k = Number($(this).data('index'));
             rerender(function (d) {
@@ -741,7 +903,7 @@ var TrainingModuleEditor = (function () {
             });
         });
 
-        $('#do_item_save').on('click', function () {
+        $("#do_item_save").click(function () {
             read_form();
             if (editing.draft.title === '') {
                 $('#ie_title').addClass('is-invalid').focus();
@@ -758,7 +920,7 @@ var TrainingModuleEditor = (function () {
             });
         });
 
-        $('#tmod_add_menu').on('click', '[data-add]', function () {
+        $("#tmod_add_menu").on("click", "[data-add]", function () {
             if (state.content.items.length >= 40) {
                 toastr.error('A module may have at most 40 items.');
                 return;
@@ -766,18 +928,18 @@ var TrainingModuleEditor = (function () {
             open_item(-1, new_item($(this).data('add'), $(this).data('exercise')));
         });
 
-        $('#tmod_items').on('click', '.tmod__open', function () {
+        $("#tmod_items").on("click", ".tmod__open", function () {
             var index = Number($(this).data('index'));
             open_item(index, state.content.items[index]);
         });
 
-        $('#tmod_items').on('click', '.tmod__req', function () {
+        $("#tmod_items").on("click", ".tmod__req", function () {
             var index = Number($(this).data('index'));
             state.content.items[index].required = !state.content.items[index].required;
             save(state.content.items[index].required ? 'Marked required' : 'Marked optional', this);
         });
 
-        $('#tmod_items').on('click', '.tmod__up, .tmod__down', function () {
+        $("#tmod_items").on("click", ".tmod__up, .tmod__down", function () {
             var index = Number($(this).data('index'));
             var target = $(this).hasClass('tmod__up') ? index - 1 : index + 1;
             var items = state.content.items;
@@ -789,7 +951,7 @@ var TrainingModuleEditor = (function () {
             save('Order saved', this);
         });
 
-        $('#tmod_items').on('click', '.tmod__remove', function () {
+        $("#tmod_items").on("click", ".tmod__remove", function () {
             var index = Number($(this).data('index'));
             ask('Remove Item', 'Remove "' + (state.content.items[index].title || 'this item') + '" from the draft? Published versions keep it.', 'Remove Item', function (done) {
                 state.content.items.splice(index, 1);
@@ -819,9 +981,9 @@ var TrainingModuleEditor = (function () {
             modal('details_modal').show();
         }
 
-        $('#do_details_open, #do_details_open_icon').on('click', open_details);
+        $("#do_details_open, #do_details_open_icon").click(open_details);
 
-        $('#do_details_save').on('click', function () {
+        $("#do_details_save").click(function () {
             var title = $('#d_title').val().trim();
             if (title === '') {
                 $('#d_title').addClass('is-invalid').focus();
@@ -872,7 +1034,7 @@ var TrainingModuleEditor = (function () {
             modal('tmod_confirm_modal').show();
         }
 
-        $('#do_tmod_confirm').on('click', function () {
+        $("#do_tmod_confirm").click(function () {
             if (!pending_confirm) {
                 return;
             }
@@ -900,13 +1062,13 @@ var TrainingModuleEditor = (function () {
             });
         }
 
-        $('#do_copy').on('click', function () {
+        $("#do_copy").click(function () {
             simple_action('training_module_copy', '#do_copy', function (obj) {
                 window.location.href = '/training/module/id/' + obj.module_id;
             });
         });
 
-        $('#do_archive').on('click', function () {
+        $("#do_archive").click(function () {
             ask('Archive Module', 'Archive this module? It leaves the library list, and programs that already use it keep their published version.', 'Archive', function (done) {
                 simple_action('training_module_archive', '#do_tmod_confirm', function (obj) {
                     toastr.success(obj.message);
@@ -916,14 +1078,14 @@ var TrainingModuleEditor = (function () {
             });
         });
 
-        $('#do_unarchive').on('click', function () {
+        $("#do_unarchive").click(function () {
             simple_action('training_module_unarchive', '#do_unarchive', function (obj) {
                 toastr.success(obj.message);
                 load();
             });
         });
 
-        $('#do_publish_open').on('click', function () {
+        $("#do_publish_open").click(function () {
             var blocked = state.errors.length > 0;
             var errors = '';
             state.errors.forEach(function (e) {
@@ -940,7 +1102,7 @@ var TrainingModuleEditor = (function () {
             modal('publish_modal').show();
         });
 
-        $('#do_publish').on('click', function () {
+        $("#do_publish").click(function () {
             set_loading('#do_publish', true);
             ApiDataSvc.apiCall('post', 'training_module_publish', {
                 module_id: module_id,

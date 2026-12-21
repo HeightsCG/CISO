@@ -2,7 +2,6 @@
     <header class="headline">
         <div class="headline__text">
             <h1 class="headline__title" id="tmod_title"></h1>
-            <p class="headline__sub" id="tmod_sub"></p>
         </div>
         <div class="headline__actions">
             <?php if ($this->can_publish) { ?>
@@ -11,7 +10,7 @@
             <a class="btn btn--primary btn--pill" href="/training/module_preview/id/<?php echo (int) $this->module_id; ?>" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> Preview</a>
             <?php } ?>
             <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
+                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More Actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
                     <?php if ($this->can_publish) { ?>
                     <li><a class="dropdown-item" href="/training/module_preview/id/<?php echo (int) $this->module_id; ?>" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> Preview</a></li>
@@ -147,10 +146,9 @@
                         <div class="form-group">
                             <label for="d_role">Role</label>
                             <select id="d_role" class="form-select" data-style="form-control">
-                                <option value="monthly">Monthly</option>
-                                <option value="onboarding">Onboarding</option>
-                                <option value="assessment">Assessment</option>
-                                <option value="track">Track</option>
+                                <?php foreach ($this->roles as $value => $label) { ?>
+                                <option value="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php } ?>
                             </select>
                         </div>
                     </div>
@@ -158,9 +156,9 @@
                         <div class="form-group">
                             <label for="d_level">Level</label>
                             <select id="d_level" class="form-select" data-style="form-control">
-                                <option value="Foundational">Foundational</option>
-                                <option value="Intermediate">Intermediate</option>
-                                <option value="Advanced">Advanced</option>
+                                <?php foreach ($this->levels as $level) { ?>
+                                <option value="<?php echo htmlspecialchars($level, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($level, ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php } ?>
                             </select>
                         </div>
                     </div>

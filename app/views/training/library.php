@@ -5,10 +5,10 @@
         </div>
         <div class="headline__actions">
             <?php if ($this->can_edit) { ?>
-            <button type="button" class="btn btn--primary btn--pill" id="do_module_add_open"><i class="fa-regular fa-plus"></i> Add Module</button>
+            <button type="button" class="btn btn--primary btn--add" id="do_module_add_open" aria-label="Add Module" title="Add Module"><i class="fa-regular fa-plus"></i></button>
             <?php } ?>
             <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
+                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More Actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
                     <?php if ($this->can_edit) { ?>
                     <li><button type="button" class="dropdown-item" id="do_import_open"><i class="fa-regular fa-file-import"></i> Import</button></li>
@@ -25,11 +25,13 @@
     </header>
 
     <div class="panel listpage">
-        <div class="panel__head roster__toolbar">
-            <input type="search" id="library_search" class="input roster__search" placeholder="Search modules" autocomplete="off" spellcheck="false" aria-label="Search modules">
-            <div class="roster__filters tlib__filters">
+        <div class="panel__head roster__toolbar tlib__head">
+            <input type="search" id="library_search" class="input roster__search" placeholder="Search modules" autocomplete="off" spellcheck="false" aria-label="Search Modules">
+        </div>
+        <div class="panel__head tlib__head tlib__filterbar">
+            <div class="tlib__filters">
                 <div class="roster__filter">
-                    <select id="filter_type" class="form-select" aria-label="Filter by program type">
+                    <select id="filter_type" class="form-select" data-style="form-control" aria-label="Filter by Program Type">
                         <option value="">All Program Types</option>
                         <?php foreach ($this->program_types as $type) { ?>
                         <option value="<?php echo (int) $type['id']; ?>"><?php echo htmlspecialchars($type['type_name'], ENT_QUOTES, 'UTF-8'); ?></option>
@@ -37,25 +39,25 @@
                     </select>
                 </div>
                 <div class="roster__filter">
-                    <select id="filter_topic" class="form-select" data-live-search="true" aria-label="Filter by topic">
+                    <select id="filter_topic" class="form-select" data-live-search="true" data-style="form-control" aria-label="Filter by Topic">
                         <option value="">All Topics</option>
                     </select>
                 </div>
                 <div class="roster__filter">
-                    <select id="filter_level" class="form-select" aria-label="Filter by level">
+                    <select id="filter_level" class="form-select" data-style="form-control" aria-label="Filter by Level">
                         <option value="">All Levels</option>
-                        <option value="Foundational">Foundational</option>
-                        <option value="Intermediate">Intermediate</option>
-                        <option value="Advanced">Advanced</option>
+                        <?php foreach ($this->levels as $level) { ?>
+                        <option value="<?php echo htmlspecialchars($level, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($level, ENT_QUOTES, 'UTF-8'); ?></option>
+                        <?php } ?>
                     </select>
                 </div>
                 <div class="roster__filter">
-                    <select id="filter_standard" class="form-select" data-live-search="true" aria-label="Filter by standard">
+                    <select id="filter_standard" class="form-select" data-live-search="true" data-style="form-control" aria-label="Filter by Standard">
                         <option value="">All Standards</option>
                     </select>
                 </div>
                 <div class="roster__filter">
-                    <select id="filter_status" class="form-select" aria-label="Filter by status">
+                    <select id="filter_status" class="form-select" data-style="form-control" aria-label="Filter by Status">
                         <option value="">Draft and Published</option>
                         <option value="Draft">Draft</option>
                         <option value="Published">Published</option>
@@ -63,19 +65,18 @@
                     </select>
                 </div>
                 <div class="roster__filter">
-                    <select id="filter_review" class="form-select" aria-label="Filter by review status">
+                    <select id="filter_review" class="form-select" data-style="form-control" aria-label="Filter by Review Status">
                         <option value="">Any Review Status</option>
                         <option value="Needs Review">Needs Review</option>
                         <option value="Reviewed">Reviewed</option>
                     </select>
                 </div>
                 <div class="roster__filter">
-                    <select id="filter_role" class="form-select" aria-label="Filter by role">
+                    <select id="filter_role" class="form-select" data-style="form-control" aria-label="Filter by Role">
                         <option value="">All Roles</option>
-                        <option value="monthly">Monthly</option>
-                        <option value="onboarding">Onboarding</option>
-                        <option value="assessment">Assessment</option>
-                        <option value="track">Track</option>
+                        <?php foreach ($this->roles as $value => $label) { ?>
+                        <option value="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></option>
+                        <?php } ?>
                     </select>
                 </div>
             </div>
@@ -84,13 +85,11 @@
             <table class="data listpage__table tlib__table" id="library_table" hidden>
                 <thead>
                     <tr>
-                        <th scope="col" class="tlib__check"><input type="checkbox" class="form-check-input" id="library_check_all" aria-label="Select all shown modules"></th>
+                        <th scope="col" class="tlib__check"><input type="checkbox" class="form-check-input" id="library_check_all" aria-label="Select All Shown Modules"></th>
                         <th scope="col">Module</th>
-                        <th scope="col">Program Type</th>
-                        <th scope="col">Role</th>
-                        <th scope="col">Level</th>
+                        <th scope="col" class="tlib__hide-sm">Role</th>
                         <th scope="col">Status</th>
-                        <th scope="col">Review</th>
+                        <th scope="col" class="tlib__hide-sm">Review</th>
                     </tr>
                 </thead>
                 <tbody id="library_list"></tbody>
@@ -130,10 +129,9 @@
                         <div class="form-group">
                             <label for="add_role">Role</label>
                             <select id="add_role" class="form-select" data-style="form-control">
-                                <option value="monthly">Monthly</option>
-                                <option value="onboarding">Onboarding</option>
-                                <option value="assessment">Assessment</option>
-                                <option value="track">Track</option>
+                                <?php foreach ($this->roles as $value => $label) { ?>
+                                <option value="<?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php } ?>
                             </select>
                         </div>
                     </div>
@@ -141,9 +139,9 @@
                         <div class="form-group">
                             <label for="add_level">Level</label>
                             <select id="add_level" class="form-select" data-style="form-control">
-                                <option value="Foundational">Foundational</option>
-                                <option value="Intermediate">Intermediate</option>
-                                <option value="Advanced">Advanced</option>
+                                <?php foreach ($this->levels as $level) { ?>
+                                <option value="<?php echo htmlspecialchars($level, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($level, ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php } ?>
                             </select>
                         </div>
                     </div>
@@ -223,12 +221,7 @@ $(document).ready(function () {
     var import_token = '';
     var timer = null;
 
-    var ROLE_NAMES = {
-        monthly: 'Monthly',
-        onboarding: 'Onboarding',
-        assessment: 'Assessment',
-        track: 'Track'
-    };
+    var ROLE_NAMES = <?php echo json_encode($this->roles, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
     function status_html(m) {
         var cls = m.module_status === 'Published' ? 'ok' : (m.module_status === 'Archived' ? 'info' : 'moderate');
@@ -238,7 +231,7 @@ $(document).ready(function () {
         }
         var html = '<span class="status status--' + cls + '">' + esc(text) + '</span>';
         if (m.has_unpublished_changes) {
-            html += ' <span class="badge">Unpublished Changes</span>';
+            html += ' <span class="badge badge--inactive">Unpublished Changes</span>';
         }
         return html;
     }
@@ -249,14 +242,13 @@ $(document).ready(function () {
 
         for (var i = 0; i < modules.length; i++) {
             var m = modules[i];
+            var sub = m.module_level ? m.type_name + ', ' + m.module_level : m.type_name;
             html += '<tr class="rowlink">'
                 + '<td class="tlib__check"><input type="checkbox" class="form-check-input tlib__pick" data-id="' + m.id + '" aria-label="Select ' + esc(m.title) + '"' + (selected[m.id] ? ' checked' : '') + '></td>'
-                + '<td><a class="rowlink__a listpage__name" href="/training/module/id/' + m.id + '">' + esc(m.title) + '</a><span class="roster__sub">' + esc(m.topics.join(', ')) + '</span></td>'
-                + '<td>' + esc(m.type_name) + '</td>'
-                + '<td>' + esc(ROLE_NAMES[m.module_role] || m.module_role) + '</td>'
-                + '<td>' + esc(m.module_level) + '</td>'
+                + '<td><a class="rowlink__a listpage__name" href="/training/module/id/' + m.id + '">' + esc(m.title) + '</a><span class="listpage__sub">' + esc(sub) + '</span></td>'
+                + '<td class="tlib__nowrap tlib__hide-sm">' + esc(ROLE_NAMES[m.module_role] || m.module_role) + '</td>'
                 + '<td>' + status_html(m) + '</td>'
-                + '<td><span class="status status--' + (m.review_status === 'Reviewed' ? 'ok' : 'moderate') + '">' + esc(m.review_status) + '</span></td>'
+                + '<td class="tlib__nowrap tlib__hide-sm"><span class="status status--' + (m.review_status === 'Reviewed' ? 'ok' : 'moderate') + '">' + esc(m.review_status) + '</span></td>'
                 + '</tr>';
         }
 
@@ -312,20 +304,20 @@ $(document).ready(function () {
         });
     }
 
-    $('#library_search').on('input', function () {
+    $("#library_search").on("input", function () {
         clearTimeout(timer);
         timer = setTimeout(load, 250);
     });
 
-    $('.tlib__filters select').on('change', load);
+    $(".tlib__filters select").change(load);
 
-    $('#library_list').on('click', '.tlib__pick', function (event) {
+    $("#library_list").on("click", ".tlib__pick", function (event) {
         event.stopPropagation();
         selected[$(this).data('id')] = this.checked;
         render();
     });
 
-    $('#library_check_all').on('change', function () {
+    $("#library_check_all").change(function () {
         var on = this.checked;
         modules.forEach(function (m) {
             selected[m.id] = on;
@@ -333,7 +325,7 @@ $(document).ready(function () {
         render();
     });
 
-    $('#do_export_selection').on('click', function () {
+    $("#do_export_selection").click(function () {
         var ids = modules.filter(function (m) {
             return selected[m.id];
         }).map(function (m) {
@@ -351,7 +343,7 @@ $(document).ready(function () {
         window.location.href = '/training/library_export/ids/' + ids.join('-');
     });
 
-    $('#do_load_starter').on('click', function () {
+    $("#do_load_starter").click(function () {
         set_loading('#do_load_starter', true);
         ApiDataSvc.apiCall('post', 'training_library_load_starter', {}, function (data) {
             set_loading('#do_load_starter', false);
@@ -366,7 +358,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#do_module_add_open').on('click', function () {
+    $("#do_module_add_open").click(function () {
         $('#add_title').val('').removeClass('is-invalid');
         $('#add_summary').val('');
         modal('module_add_modal').show();
@@ -376,7 +368,7 @@ $(document).ready(function () {
         $('#add_title').focus();
     });
 
-    $('#do_module_create').on('click', function () {
+    $("#do_module_create").click(function () {
 
         var title = $('#add_title').val().trim();
 
@@ -465,14 +457,14 @@ $(document).ready(function () {
         import_token = obj.token;
     }
 
-    $('#do_import_open').on('click', function () {
+    $("#do_import_open").click(function () {
         import_reset();
         modal('import_modal').show();
     });
 
-    $('#import_back').on('click', import_reset);
+    $("#import_back").click(import_reset);
 
-    $('#do_import_check').on('click', function () {
+    $("#do_import_check").click(function () {
 
         var file = $('#import_file')[0].files[0];
         var text = $('#import_text').val().trim();
@@ -523,7 +515,7 @@ $(document).ready(function () {
         }, done);
     });
 
-    $('#do_import_confirm').on('click', function () {
+    $("#do_import_confirm").click(function () {
 
         set_loading('#do_import_confirm', true);
 

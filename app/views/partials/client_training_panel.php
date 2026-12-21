@@ -8,17 +8,17 @@
                 <label class="form-check-label" for="client_training_switch" id="client_training_switch_label">Training Off</label>
             </div>
             <?php } else { ?>
-            <span class="status status--info" id="client_training_state"></span>
+            <span class="status status--info" id="client_training_state" hidden></span>
             <?php } ?>
         </div>
     </div>
-    <div class="panel__body panel__body--flush">
+    <div class="panel__body panel__body--flush tclient__body">
         <table class="data listpage__table" id="client_training_table" hidden>
             <thead>
                 <tr>
                     <th scope="col">Program</th>
                     <th scope="col">Status</th>
-                    <th scope="col" class="num">Months</th>
+                    <th scope="col" class="num tclient__hide-sm">Months</th>
                     <th scope="col" class="num">Learners</th>
                 </tr>
             </thead>
@@ -45,7 +45,7 @@ $(document).ready(function () {
     function show_state(on) {
         $('#client_training_switch').prop('checked', on);
         $('#client_training_switch_label').text(on ? 'Training On' : 'Training Off');
-        $('#client_training_state').text(on ? 'Training On' : 'Training Off').toggleClass('status--ok', on).toggleClass('status--info', !on);
+        $('#client_training_state').text(on ? 'Training On' : 'Training Off').toggleClass('status--ok', on).toggleClass('status--info', !on).prop('hidden', false);
     }
 
     function load_training() {
@@ -62,7 +62,7 @@ $(document).ready(function () {
                 html += '<tr class="rowlink">'
                     + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + Number(p.id) + '">' + esc(p.title) + '</a></td>'
                     + '<td><span class="status ' + (TONE[p.program_status] || '') + '">' + esc(p.program_status) + '</span></td>'
-                    + '<td class="num">' + Number(p.length_months) + '</td>'
+                    + '<td class="num tclient__hide-sm">' + Number(p.length_months) + '</td>'
                     + '<td class="num">' + Number(p.enrolled_count) + '</td>'
                     + '</tr>';
             });
@@ -74,7 +74,7 @@ $(document).ready(function () {
         });
     }
 
-    $('#client_training_switch').on('change', function () {
+    $("#client_training_switch").change(function () {
         var on = $(this).is(':checked');
         set_loading('#client_training_switch', true);
         ApiDataSvc.apiCall('post', 'training_client_toggle', {

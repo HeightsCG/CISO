@@ -2,11 +2,6 @@
     <header class="headline">
         <div class="headline__text">
             <h1 class="headline__title"><?php echo htmlspecialchars((string) ($this->content['title'] ?? $this->module['title']), ENT_QUOTES, 'UTF-8'); ?></h1>
-            <p class="headline__sub">
-                <span class="headline__status <?php echo $this->version_label === 'Draft' ? 'is-muted' : 'is-ok'; ?>">Preview of <?php echo htmlspecialchars($this->version_label, ENT_QUOTES, 'UTF-8'); ?></span>
-                <?php if (!empty($this->content['estimated_minutes'])) { ?><span><?php echo (int) $this->content['estimated_minutes']; ?> Minutes</span><?php } ?>
-                <?php if (!empty($this->content['level'])) { ?><span><?php echo htmlspecialchars((string) $this->content['level'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?>
-            </p>
         </div>
         <div class="headline__actions">
             <a class="btn btn--primary btn--pill" href="/training/module/id/<?php echo (int) $this->module['id']; ?>"><i class="fa-regular fa-pen"></i> Open Module</a>
@@ -15,21 +10,37 @@
 
     <div class="tprev__body">
         <?php if (count($this->missing_fields) > 0) { ?>
-        <div class="alert alert-warning" role="status">These merge fields are empty in Training settings, so learners would see a placeholder: <?php echo htmlspecialchars(implode(', ', array_map(function ($f) { return ucwords(strtolower(str_replace('_', ' ', $f))); }, $this->missing_fields)), ENT_QUOTES, 'UTF-8'); ?>.</div>
+        <div class="alert alert-warning" role="status">These merge fields are empty in Training settings, so learners would see a placeholder: <?php echo htmlspecialchars(implode(', ', $this->missing_labels), ENT_QUOTES, 'UTF-8'); ?>.</div>
         <?php } ?>
 
-        <?php if (!empty($this->content['goal'])) { ?>
         <section class="panel">
-            <div class="panel__head"><h2 class="panel__title">Goal</h2></div>
-            <div class="panel__body"><p><?php echo htmlspecialchars((string) $this->content['goal'], ENT_QUOTES, 'UTF-8'); ?></p></div>
+            <div class="panel__head">
+                <h2 class="panel__title">Details</h2>
+                <span class="badge <?php echo $this->version_label === 'Draft' ? 'badge--inactive' : 'badge--active'; ?>">Preview of <?php echo htmlspecialchars($this->version_label, ENT_QUOTES, 'UTF-8'); ?></span>
+            </div>
+            <div class="panel__body">
+                <dl class="datalist datalist--record">
+                    <?php if (!empty($this->content['level'])) { ?>
+                    <dt>Level</dt>
+                    <dd><?php echo htmlspecialchars((string) $this->content['level'], ENT_QUOTES, 'UTF-8'); ?></dd>
+                    <?php } ?>
+                    <?php if (!empty($this->content['estimated_minutes'])) { ?>
+                    <dt>Estimated Minutes</dt>
+                    <dd><?php echo (int) $this->content['estimated_minutes']; ?></dd>
+                    <?php } ?>
+                    <?php if (!empty($this->content['goal'])) { ?>
+                    <dt>Goal</dt>
+                    <dd><?php echo htmlspecialchars((string) $this->content['goal'], ENT_QUOTES, 'UTF-8'); ?></dd>
+                    <?php } ?>
+                </dl>
+            </div>
         </section>
-        <?php } ?>
 
         <?php foreach ($this->content['items'] as $position => $item) { ?>
         <section class="panel tprev__item">
             <div class="panel__head">
                 <h2 class="panel__title"><?php echo (int) $position + 1; ?>. <?php echo htmlspecialchars((string) ($item['title'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h2>
-                <span class="badge"><?php echo !empty($item['required']) ? 'Required' : 'Optional'; ?></span>
+                <span class="badge badge--inactive"><?php echo !empty($item['required']) ? 'Required' : 'Optional'; ?></span>
             </div>
             <div class="panel__body tprev__content">
                 <?php if (($item['type'] ?? '') === 'lesson') { ?>
@@ -101,7 +112,7 @@
                     <?php } elseif (($item['exercise_type'] ?? '') === 'branching') { ?>
                     <?php foreach ((array) ($item['data']['nodes'] ?? array()) as $node_id => $node) { ?>
                     <div class="tprev__node">
-                        <p class="tprev__prompt"><span class="badge">Step <?php echo htmlspecialchars((string) $node_id, ENT_QUOTES, 'UTF-8'); ?><?php echo (string) $node_id === (string) ($item['data']['start'] ?? '') ? ', First' : ''; ?></span> <?php echo htmlspecialchars((string) ($node['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+                        <p class="tprev__prompt"><span class="badge badge--inactive">Step <?php echo htmlspecialchars((string) $node_id, ENT_QUOTES, 'UTF-8'); ?><?php echo (string) $node_id === (string) ($item['data']['start'] ?? '') ? ', First' : ''; ?></span> <?php echo htmlspecialchars((string) ($node['text'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
                         <?php if (!empty($node['end'])) { ?>
                         <p class="tprev__meta"><span class="status status--<?php echo ($node['outcome'] ?? '') === 'good' ? 'ok' : 'high'; ?>"><?php echo ($node['outcome'] ?? '') === 'good' ? 'Ends Well' : 'Ends Poorly'; ?></span></p>
                         <?php } else { ?>

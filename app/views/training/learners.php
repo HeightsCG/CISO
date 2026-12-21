@@ -4,9 +4,9 @@
             <h1 class="headline__title">Learners</h1>
         </div>
         <div class="headline__actions">
-            <button type="button" class="btn btn--primary btn--add" id="do_learner_add" aria-label="New learner" title="New learner"><i class="fa-regular fa-plus"></i></button>
+            <button type="button" class="btn btn--primary btn--add" id="do_learner_add" aria-label="New Learner" title="New Learner"><i class="fa-regular fa-plus"></i></button>
             <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
+                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More Actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
                     <li><button type="button" class="dropdown-item" id="do_csv_open"><i class="fa-regular fa-file-import"></i> Import CSV</button></li>
                     <li><button type="button" class="dropdown-item" id="do_enroll_open"><i class="fa-regular fa-user-plus"></i> Enroll in Program</button></li>
@@ -17,7 +17,7 @@
 
     <div class="panel listpage">
         <div class="panel__head roster__toolbar">
-            <input type="search" id="learner_search" class="input roster__search" placeholder="Search learners" autocomplete="off" spellcheck="false" aria-label="Search learners">
+            <input type="search" id="learner_search" class="input roster__search" placeholder="Search learners" autocomplete="off" spellcheck="false" aria-label="Search Learners">
             <div class="roster__filters">
                 <div class="roster__filter learners__client">
                     <label for="learner_client" class="visually-hidden">Client</label>
@@ -148,7 +148,7 @@ $(document).ready(function () {
 
     function status_dot(status) {
         var cls = status === 'Active' ? 'status--ok' : (status === 'Paused' ? 'status--moderate' : 'status--critical');
-        return '<span class="status ' + cls + '"></span>' + esc(status);
+        return '<span class="status ' + cls + '">' + esc(status) + '</span>';
     }
 
     function render() {
@@ -177,7 +177,7 @@ $(document).ready(function () {
                 + '<td><a class="rowlink__a listpage__name" href="/training/learner/id/' + l.id + '">' + esc(l.name) + '</a>'
                 + '<span class="listpage__sub">' + esc(l.email) + '</span></td>'
                 + '<td>' + esc(l.department) + (l.job_title ? '<span class="listpage__sub">' + esc(l.job_title) + '</span>' : '') + '</td>'
-                + '<td>' + esc(l.manager_name) + (l.is_manager ? ' <span class="badge">Manager</span>' : '') + '</td>'
+                + '<td>' + esc(l.manager_name) + (l.is_manager ? ' <span class="badge badge--inactive">Manager</span>' : '') + '</td>'
                 + '<td class="num">' + l.program_count + '</td>'
                 + '<td>' + status_dot(l.status) + '</td>'
                 + '</tr>';
@@ -213,9 +213,9 @@ $(document).ready(function () {
         });
     }
 
-    $('#learner_search').on('input', render);
-    $('#learner_status').on('change', render);
-    $('#learner_client').on('change', load);
+    $("#learner_search").on("input", render);
+    $("#learner_status").change(render);
+    $("#learner_client").change(load);
 
     learner_form.saved = load;
 
@@ -231,7 +231,7 @@ $(document).ready(function () {
         modal('csv_modal').show();
     });
 
-    $('#csv_file').on('change', function () {
+    $("#csv_file").change(function () {
         $('#csv_preview, #csv_counts').prop('hidden', true);
         $('#do_csv_apply').prop('disabled', true);
     });
@@ -294,13 +294,13 @@ $(document).ready(function () {
                 var result = '';
 
                 if (r.errors.length > 0) {
-                    result = '<span class="status status--critical"></span>Skipped<ul class="learners__errors">';
+                    result = '<span class="status status--critical">Skipped</span><ul class="learners__errors">';
                     for (var e = 0; e < r.errors.length; e++) {
                         result += '<li>' + esc(r.errors[e]) + '</li>';
                     }
                     result += '</ul>';
                 } else {
-                    result = '<span class="status ' + (r.action === 'Add' ? 'status--ok' : 'status--info') + '"></span>' + (r.action === 'Add' ? 'Will Add' : 'Will Update');
+                    result = '<span class="status ' + (r.action === 'Add' ? 'status--ok' : 'status--info') + '">' + (r.action === 'Add' ? 'Will Add' : 'Will Update') + '</span>';
                 }
 
                 html += '<tr>'
@@ -383,7 +383,7 @@ $(document).ready(function () {
         modal('enroll_modal').show();
     });
 
-    $('#enroll_all').on('change', function () {
+    $("#enroll_all").change(function () {
         $('.enroll_pick').prop('checked', $(this).is(':checked'));
     });
 

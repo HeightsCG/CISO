@@ -19,7 +19,7 @@
                         <?php } ?>
                     </select>
                 </div>
-                <div class="roster__filter results__program">
+                <div class="roster__filter results__program-filter">
                     <label for="results_program" class="visually-hidden">Program</label>
                     <select id="results_program" class="form-control" data-style="form-control" aria-label="Program">
                         <option value="0">All Programs</option>
@@ -282,7 +282,7 @@ $(document).ready(function () {
             'Cancelled': 'status--info',
             'Nothing Assigned': 'status--info'
         };
-        return '<span class="listpage__status"><span class="status ' + (map[status] || 'status--moderate') + '"></span>' + esc(status) + '</span>';
+        return '<span class="status ' + (map[status] || 'status--moderate') + '">' + esc(status) + '</span>';
     }
 
     function range_ok(from, to) {
@@ -417,11 +417,11 @@ $(document).ready(function () {
         });
     }
 
-    $('#results_client').on('change', function () {
+    $("#results_client").change(function () {
         load(false);
     });
 
-    $('#results_program, #results_from, #results_to').on('change', function () {
+    $("#results_program, #results_from, #results_to").change(function () {
         load(true);
     });
 
@@ -510,11 +510,11 @@ $(document).ready(function () {
         });
     }
 
-    $(document).on('click', '.do_learner', function () {
+    $(document).on("click", ".do_learner", function () {
         open_learner(parseInt($(this).data('id'), 10), true, this);
     });
 
-    $('.do_learner_export').on('click', function () {
+    $(".do_learner_export").click(function () {
         var from = $('#results_from').val();
         var to = $('#results_to').val();
         if (!learner || !range_ok(from, to)) {
@@ -539,7 +539,7 @@ $(document).ready(function () {
         return null;
     }
 
-    $(document).on('click', '.do_correct_open', function () {
+    $(document).on("click", ".do_correct_open", function () {
         var type = $(this).data('type');
         var id = parseInt($(this).data('id'), 10);
         var row = find_record(type, id);
@@ -573,7 +573,7 @@ $(document).ready(function () {
         modal('correct_modal').show();
     });
 
-    $('#do_correct').on('click', function () {
+    $("#do_correct").click(function () {
         var reason = $('#correct_reason').val().trim();
         var score = String($('#correct_score').val()).trim();
         $('#correct_reason').toggleClass('is-invalid', reason === '');
@@ -613,7 +613,7 @@ $(document).ready(function () {
 
     var allowing = null;
 
-    $(document).on('click', '.do_allow_open', function () {
+    $(document).on("click", ".do_allow_open", function () {
         var row = find_record('quiz', parseInt($(this).data('id'), 10));
         if (!row) {
             return;
@@ -624,7 +624,7 @@ $(document).ready(function () {
         modal('allow_modal').show();
     });
 
-    $('#do_allow').on('click', function () {
+    $("#do_allow").click(function () {
         var reason = $('#allow_reason').val().trim();
         $('#allow_reason').toggleClass('is-invalid', reason === '');
         if (reason === '') {
@@ -652,7 +652,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#do_export_open').on('click', function () {
+    $("#do_export_open").click(function () {
         var options = '<option value="0">Everyone in ' + esc($('#results_client option:selected').text()) + '</option>';
         if (results) {
             for (var i = 0; i < results.learners.length; i++) {
@@ -668,7 +668,7 @@ $(document).ready(function () {
         modal('export_modal').show();
     });
 
-    $('#do_export').on('click', function () {
+    $("#do_export").click(function () {
         var from = $('#export_from').val();
         var to = $('#export_to').val();
         if (!range_ok(from, to)) {

@@ -319,10 +319,10 @@ $(document).ready(function () {
             'Error': 'status--critical',
             'Disconnected': 'status--info'
         };
-        return '<span class="listpage__status"><span class="status ' + (map[status] || 'status--info') + '"></span>' + esc(status) + '</span>';
+        return '<span class="status ' + (map[status] || 'status--info') + '">' + esc(status) + '</span>';
     }
 
-    function change_dot(status) {
+    function change_dot(status, text) {
         var map = {
             'Applied': 'status--ok',
             'Approved': 'status--ok',
@@ -330,7 +330,7 @@ $(document).ready(function () {
             'Rejected': 'status--info',
             'Failed': 'status--critical'
         };
-        return '<span class="status ' + (map[status] || 'status--info') + '"></span>';
+        return '<span class="status ' + (map[status] || 'status--info') + '">' + text + '</span>';
     }
 
     function provider_label(provider) {
@@ -356,13 +356,13 @@ $(document).ready(function () {
                 + '<td class="num">' + parseInt(c.learner_count, 10) + '</td>';
 
             if (data.can_manage) {
-                html += '<td class="directory__actions">';
+                html += '<td><div class="directory__actions">';
                 if (live) {
                     html += '<button type="button" class="btn btn--secondary btn--sm do_sync" data-id="' + c.id + '">Sync Now</button>'
                         + '<button type="button" class="btn btn--secondary btn--sm do_check" data-id="' + c.id + '">Check Connection</button>'
                         + '<button type="button" class="btn btn--secondary btn--sm do_settings" data-id="' + c.id + '">Settings</button>';
                 }
-                html += '</td>';
+                html += '</div></td>';
             }
 
             html += '</tr>';
@@ -388,10 +388,10 @@ $(document).ready(function () {
                 + '<td>' + esc(h.reason) + '<span class="listpage__sub">' + esc(h.date_label) + '</span></td>';
 
             if (data.can_manage) {
-                html += '<td class="directory__actions">'
+                html += '<td><div class="directory__actions">'
                     + '<button type="button" class="btn btn--secondary btn--sm do_decide" data-id="' + h.id + '" data-decision="Approve">Approve</button>'
                     + '<button type="button" class="btn btn--secondary btn--sm do_decide" data-id="' + h.id + '" data-decision="Reject">Reject</button>'
-                    + '</td>';
+                    + '</div></td>';
             }
 
             html += '</tr>';
@@ -415,7 +415,7 @@ $(document).ready(function () {
 
             html += '<tr>'
                 + '<td>' + name + '<span class="listpage__sub">' + esc(ch.client_name) + '</span></td>'
-                + '<td><span class="listpage__status">' + change_dot(ch.status) + esc(ch.type) + ', ' + esc(ch.status) + '</span>'
+                + '<td>' + change_dot(ch.status, esc(ch.type) + ', ' + esc(ch.status))
                 + (ch.decided_by ? '<span class="listpage__sub">' + esc(ch.decided_by) + '</span>' : '') + '</td>'
                 + '<td>' + esc(ch.summary) + '</td>'
                 + '<td class="directory__when">' + esc(ch.date_label) + '</td>'
@@ -584,23 +584,23 @@ $(document).ready(function () {
         });
     }
 
-    $('#conn_list').on('click', '.do_sync', function () {
+    $("#conn_list").on("click", ".do_sync", function () {
         call(this, 'training_directory_sync', {
             connection_id: $(this).data('id')
         });
     });
 
-    $('#conn_list').on('click', '.do_check', function () {
+    $("#conn_list").on("click", ".do_check", function () {
         call(this, 'training_directory_check', {
             connection_id: $(this).data('id')
         });
     });
 
-    $('#conn_list').on('click', '.do_settings', function () {
+    $("#conn_list").on("click", ".do_settings", function () {
         open_settings(parseInt($(this).data('id'), 10));
     });
 
-    $('#held_list').on('click', '.do_decide', function () {
+    $("#held_list").on("click", ".do_decide", function () {
         call(this, 'training_directory_decide', {
             change_id: $(this).data('id'),
             decision: $(this).data('decision')
@@ -620,11 +620,11 @@ $(document).ready(function () {
         });
     });
 
-    $('#add_provider').on('change', function () {
+    $("#add_provider").change(function () {
         provider_fields('add', $(this).val());
     });
 
-    $('#add_client').on('change', function () {
+    $("#add_client").change(function () {
         fill_programs('#add_program', parseInt($(this).val(), 10) || 0, 0);
     });
 
@@ -661,7 +661,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#cm_mode').on('change', function () {
+    $("#cm_mode").change(function () {
         $('#cm_groups_wrap').prop('hidden', $(this).val() !== 'Groups');
     });
 

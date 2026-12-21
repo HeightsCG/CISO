@@ -59,8 +59,37 @@ trait TrainingPagesLearners
         $client = $this->training_model->get_client($client_id, $firm);
         $this->view->learner = $learner;
         $this->view->client_name = $client_id === 0 ? 'Own Team' : (string) ($client['company_name'] ?? '');
-        $this->view->enrollments = $model->learner_enrollments($firm, (int) $learner['id']);
-        $this->view->assignments = $model->learner_assignments($firm, (int) $learner['id']);
+        $now = TrainingModel::now();
+        $enrollments = $model->learner_enrollments($firm, (int) $learner['id']);
+        $assignments = $model->learner_assignments($firm, (int) $learner['id']);
+
+        foreach ($enrollments as $index => $row) {
+            $enrollments[$index]['status_tone'] = $row['enrollment_status'] === 'Active'
+                ? 'status--ok'
+                : ($row['enrollment_status'] === 'Completed' ? 'status--info' : 'status--moderate');
+        }
+
+        foreach ($assignments as $index => $row) {
+            $label = (string) $row['assignment_status'];
+            $tone = 'status--moderate';
+            if ($label === 'Completed') {
+                $tone = 'status--ok';
+            } elseif ($label === 'Cancelled') {
+                $tone = 'status--info';
+            } elseif ($row['due_at'] < $now) {
+                $label = 'Overdue';
+                $tone = 'status--critical';
+            }
+            $assignments[$index]['status_label'] = $label;
+            $assignments[$index]['status_tone'] = $tone;
+            $assignments[$index]['score_label'] = $this->learner_score_label($row['best_score']);
+        }
+
+        $this->view->learner_tone = $learner['learner_status'] === 'Active'
+            ? 'status--ok'
+            : ($learner['learner_status'] === 'Paused' ? 'status--moderate' : 'status--critical');
+        $this->view->enrollments = $enrollments;
+        $this->view->assignments = $assignments;
         $this->view->programs = $model->programs_for_client($firm, $client_id);
         $this->view->managers = $model->manager_choices($firm, $client_id, (int) $learner['id']);
         $this->view->history = $this->training_model->load_history($firm, 'learner', (int) $learner['id']);
@@ -69,7 +98,6 @@ trait TrainingPagesLearners
             && (int) $learner['account_role_id'] === TrainingAccess::LEARNER_ROLE_ID
             && $learner['learner_status'] !== 'Removed'
             && ((int) $learner['account_reset_pw'] === 1 || TrainingAccess::is_firm_admin());
-        $this->view->now = TrainingModel::now();
         $this->view->crumb_title = trim($learner['first_name'].' '.$learner['last_name']);
         $this->view->render();
     }
@@ -97,6 +125,11 @@ trait TrainingPagesLearners
         usort($past, function ($a, $b) {
             return strcmp((string) $b['completed_at'], (string) $a['completed_at']);
         });
+
+        foreach ($past as $index => $row) {
+            $past[$index]['score_label'] = $this->learner_score_label($row['best_score']);
+            $past[$index]['completed_label'] = empty($row['completed_at']) ? '' : date('M j, Y', strtotime($row['completed_at']));
+        }
 
         $is_manager = false;
 
@@ -155,6 +188,22 @@ trait TrainingPagesLearners
         $this->view->player = $this->player_data($module, $mode, $assignment, $program_id, array());
         $this->view->crumb_title = (string) ($module['title'] ?? $version['title']);
         $this->view->render();
+    }
+
+    /** A best score as shown in a table, such as 92.5%, or '' when there is none. */
+    private function learner_score_label($score): string
+    {
+        if ($score === null) {
+            return '';
+        }
+
+        $text = (string) $score;
+
+        if (strpos($text, '.') !== false) {
+            $text = rtrim(rtrim($text, '0'), '.');
+        }
+
+        return $text.'%';
     }
 
     /** Everything the player script needs, with no answers in it. */

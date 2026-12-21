@@ -28,7 +28,21 @@ trait TrainingPagesLibrary
         $this->view->program_types = $this->training_model->program_types(TrainingAccess::firm_id());
         $this->view->can_edit = TrainingAccess::can('library.edit');
         $this->view->can_load_starter = TrainingAccess::can('library.publish');
+        $this->view->levels = TrainingImport::LEVELS;
+        $this->view->roles = $this->library_role_choices();
         $this->view->render();
+    }
+
+    /** Module roles as array(value => label), in the order TrainingImport::MODULE_ROLES lists them. */
+    private function library_role_choices(): array
+    {
+        $roles = array();
+
+        foreach (TrainingImport::MODULE_ROLES as $role) {
+            $roles[$role] = ucfirst($role);
+        }
+
+        return $roles;
     }
 
     public function moduleAction()
@@ -49,6 +63,8 @@ trait TrainingPagesLibrary
         $this->view->module_id = (int) $module['id'];
         $this->view->can_edit = TrainingAccess::can('library.edit');
         $this->view->can_publish = TrainingAccess::can('library.publish');
+        $this->view->levels = TrainingImport::LEVELS;
+        $this->view->roles = $this->library_role_choices();
         $this->view->render();
     }
 
@@ -115,6 +131,9 @@ trait TrainingPagesLibrary
         $this->view->content = $filled;
         $this->view->version_label = $version_label;
         $this->view->missing_fields = array_keys($missing);
+        $this->view->missing_labels = array_map(function ($field) {
+            return ucwords(strtolower(str_replace('_', ' ', $field)));
+        }, array_keys($missing));
         $this->view->render();
     }
 

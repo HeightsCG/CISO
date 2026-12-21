@@ -14,7 +14,7 @@
                 <thead>
                     <tr>
                         <th scope="col">Certificate</th>
-                        <th scope="col">Number</th>
+                        <th scope="col" class="results__hide-sm">Number</th>
                         <th scope="col">Issued</th>
                     </tr>
                 </thead>
@@ -22,8 +22,8 @@
                     <?php foreach ($this->certificates as $row) { ?>
                     <tr class="rowlink">
                         <td><a class="rowlink__a listpage__name" href="/training/certificate/id/<?php echo (int) $row['id']; ?>" target="_blank" rel="noopener"><?php echo htmlspecialchars($row['certificate_title'], ENT_QUOTES, 'UTF-8'); ?></a><?php if ($row['period_label'] !== '') { ?><span class="listpage__sub"><?php echo htmlspecialchars($row['period_label'], ENT_QUOTES, 'UTF-8'); ?></span><?php } ?></td>
-                        <td><?php echo htmlspecialchars($row['certificate_number'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?php echo date('M j, Y', strtotime($row['issued_at'])); ?></td>
+                        <td class="results__hide-sm"><?php echo htmlspecialchars($row['certificate_number'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td class="results__nowrap"><?php echo date('M j, Y', strtotime($row['issued_at'])); ?></td>
                     </tr>
                     <?php } ?>
                 </tbody>

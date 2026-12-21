@@ -96,8 +96,8 @@ $(document).ready(function () {
         }
     }
 
-    $('#tp_new_mode').on('change', fill_source);
-    $('#tp_new_source').on('change', pick_source);
+    $("#tp_new_mode").change(fill_source);
+    $("#tp_new_source").change(pick_source);
 
     $('#tp_new_modal').on('show.bs.modal', function () {
         $('#tp_new_modal .is-invalid').removeClass('is-invalid');
@@ -126,7 +126,7 @@ $(document).ready(function () {
         $('#tp_new_name').trigger('focus');
     });
 
-    $('#tp_new_create').on('click', function () {
+    $("#tp_new_create").click(function () {
         var title = $('#tp_new_name').val().trim();
         var length = $('#tp_new_length').val().trim();
         var mode = $('#tp_new_mode').val();

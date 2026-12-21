@@ -20,7 +20,20 @@ $(document).ready(function () {
         'Archived': 'status--info'
     };
 
-    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var MONTHS = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec'
+    ];
 
     var S = {
         program: null,
@@ -163,26 +176,30 @@ $(document).ready(function () {
         restore_focus();
     }
 
+    function fact(label, value) {
+        return '<dt>' + esc(label) + '</dt><dd>' + value + '</dd>';
+    }
+
     function render_head() {
         var p = S.program;
-        var html = '<span class="status ' + (STATUS_TONE[p.program_status] || '') + '">' + esc(p.program_kind === 'Template' ? 'Template' : p.program_status) + '</span>';
+        var html = fact('Status', '<span class="status ' + (STATUS_TONE[p.program_status] || '') + '">' + esc(p.program_kind === 'Template' ? 'Template' : p.program_status) + '</span>');
         if (p.program_kind === 'Program') {
-            html += '<span>' + esc(p.client_name) + '</span>';
+            html += fact('Client', esc(p.client_name));
             if (p.start_date) {
-                html += '<span>Starts ' + esc(nice_date(p.start_date)) + '</span>';
+                html += fact('Starts', esc(nice_date(p.start_date)));
             }
         }
         if (p.type_name) {
-            html += '<span>' + esc(p.type_name) + '</span>';
+            html += fact('Program Type', esc(p.type_name));
         }
-        html += '<span>' + num(p.length_months) + (num(p.length_months) === 1 ? ' Month' : ' Months') + '</span>';
+        html += fact('Length', num(p.length_months) + (num(p.length_months) === 1 ? ' Month' : ' Months'));
         if (p.program_kind === 'Program') {
-            html += '<span>' + S.enrolled + (S.enrolled === 1 ? ' Learner' : ' Learners') + ' Enrolled</span>';
+            html += fact('Learners', S.enrolled + ' Enrolled');
         }
-        $('#tp_meta').html(html);
+        $('#tp_facts').html(html);
         $('#tp_title').text(p.title);
         $('#tp_launch_open').prop('hidden', !(p.program_kind === 'Program' && p.program_status === 'Draft'));
-        $('.tp_status[data-action="pause"]').prop('hidden', ['Scheduled', 'Active'].indexOf(p.program_status) === -1);
+        $('.tp_status[data-action="pause"]').prop('hidden', p.program_status !== 'Scheduled' && p.program_status !== 'Active');
         $('.tp_status[data-action="resume"]').prop('hidden', p.program_status !== 'Paused');
         $('.tp_status[data-action="archive"]').prop('hidden', p.program_status === 'Archived');
         $('#tp_yearly_cert, #tp_yearly_assess').closest('li').prop('hidden', num(p.length_months) < 12 || !S.editable);
@@ -421,7 +438,7 @@ $(document).ready(function () {
         if (g.topics_missing.length > 0) {
             html += '<section class="tgap"><h3 class="tprog__subhead">Topics Not Covered</h3><div class="tgap__chips">';
             g.topics_missing.forEach(function (t) {
-                html += '<span class="badge">' + esc(t) + '</span>';
+                html += '<span class="badge badge--inactive">' + esc(t) + '</span>';
             });
             html += '</div></section>';
         }
@@ -530,14 +547,14 @@ $(document).ready(function () {
         });
     }
 
-    $('#tp_lib_search').on('input', function () {
+    $("#tp_lib_search").on("input", function () {
         clearTimeout(lib_timer);
         lib_timer = setTimeout(search_library, 250);
     });
 
-    $('#tp_lib_type, #tp_lib_topic, #tp_lib_standard, #tp_lib_level').on('change', search_library);
+    $("#tp_lib_type, #tp_lib_topic, #tp_lib_standard, #tp_lib_level").change(search_library);
 
-    $('#tp_lib_list').on('click', '.tp_lib_choose', function () {
+    $("#tp_lib_list").on("click", ".tp_lib_choose", function () {
         var btn = this;
         var module_id = num($(btn).data('id'));
         if (lib.mode === 'swap') {
@@ -581,14 +598,14 @@ $(document).ready(function () {
         };
     }
 
-    $('#tp_months').on('click', '.tp_add', function () {
+    $("#tp_months").on("click", ".tp_add", function () {
         open_library('add', {
             month: num($(this).data('month')),
             kind: $(this).data('kind')
         });
     });
 
-    $('#tp_months').on('click', '.tp_add_cert', function () {
+    $("#tp_months").on("click", ".tp_add_cert", function () {
         var m = num($(this).data('month'));
         api('training_program_slot_add', {
             program_id: PROGRAM_ID,
@@ -608,15 +625,15 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_months').on('click', '.tp_up', function () {
+    $("#tp_months").on("click", ".tp_up", function () {
         move_step(num($(this).closest('.tslot').data('id')), -1);
     });
 
-    $('#tp_months').on('click', '.tp_down', function () {
+    $("#tp_months").on("click", ".tp_down", function () {
         move_step(num($(this).closest('.tslot').data('id')), 1);
     });
 
-    $('#tp_months').on('click', '.tp_swap', function () {
+    $("#tp_months").on("click", ".tp_swap", function () {
         var s = slot_by_id(num($(this).closest('.tslot').data('id')));
         open_library('swap', {
             slot_id: num(s.id),
@@ -625,7 +642,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_months').on('click', '.tp_customize', function () {
+    $("#tp_months").on("click", ".tp_customize", function () {
         var s = slot_by_id(num($(this).closest('.tslot').data('id')));
         ask('Customize Module', 'Make a copy of ' + slot_title(s) + ' for this program only? The library module and every other program stay as they are.', 'Customize', function (btn) {
             api('training_program_customize', {
@@ -646,7 +663,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_months').on('click', '.tp_remove', function () {
+    $("#tp_months").on("click", ".tp_remove", function () {
         var s = slot_by_id(num($(this).closest('.tslot').data('id')));
         ask('Remove from ' + month_name(num(s.month_number)), 'Remove ' + slot_title(s) + ' from ' + month_name(num(s.month_number)) + '?', 'Remove', function (btn) {
             api('training_program_slot_remove', {
@@ -663,7 +680,7 @@ $(document).ready(function () {
         }, true);
     });
 
-    $('#tp_months').on('click', '.tp_slot_settings', function () {
+    $("#tp_months").on("click", ".tp_slot_settings", function () {
         var s = slot_by_id(num($(this).closest('.tslot').data('id')));
         editing_slot = num(s.id);
         $('#tp_slot_title').text(slot_title(s));
@@ -672,7 +689,7 @@ $(document).ready(function () {
         modal('tp_slot_modal').show();
     });
 
-    $('#tp_slot_save').on('click', function () {
+    $("#tp_slot_save").click(function () {
         api('training_program_slot_update', {
             slot_id: editing_slot,
             track_id: $('#tp_slot_track').val() || '0',
@@ -692,7 +709,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_months').on('click', '.tp_move', function () {
+    $("#tp_months").on("click", ".tp_move", function () {
         var s = slot_by_id(num($(this).closest('.tslot').data('id')));
         editing_slot = num(s.id);
         var html = '';
@@ -707,7 +724,7 @@ $(document).ready(function () {
         modal('tp_move_modal').show();
     });
 
-    $('#tp_move_save').on('click', function () {
+    $("#tp_move_save").click(function () {
         var target = num($('#tp_move_month').val());
         var ids = slots_in(target).map(function (x) {
             return num(x.id);
@@ -720,7 +737,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_months').on('click', '.tp_write', function () {
+    $("#tp_months").on("click", ".tp_write", function () {
         write_month = num($(this).data('month'));
         $('#tp_write_title').text('Write New Module for ' + month_name(write_month));
         $('#tp_write_name').val('').removeClass('is-invalid');
@@ -741,7 +758,7 @@ $(document).ready(function () {
         $('#tp_write_name').trigger('focus');
     });
 
-    $('#tp_write_save').on('click', function () {
+    $("#tp_write_save").click(function () {
         var name = $('#tp_write_name').val().trim();
         if (name === '') {
             $('#tp_write_name').addClass('is-invalid').trigger('focus');
@@ -783,13 +800,13 @@ $(document).ready(function () {
         modal('tp_confirm_modal').show();
     }
 
-    $('#tp_confirm_go').on('click', function () {
+    $("#tp_confirm_go").click(function () {
         if (confirm_action) {
             confirm_action('#tp_confirm_go');
         }
     });
 
-    $('#tp_gaps').on('click', '.tp_goto', function () {
+    $("#tp_gaps").on("click", ".tp_goto", function () {
         var el = document.getElementById('tmonth_' + num($(this).data('month')));
         if (el) {
             el.scrollIntoView({
@@ -800,7 +817,7 @@ $(document).ready(function () {
         }
     });
 
-    $('#tp_details_open').on('click', function () {
+    $("#tp_details_open").click(function () {
         var p = S.program;
         $('#tp_det_title').val(p.title).removeClass('is-invalid');
         $('#tp_det_type').html(S.types.map(function (t) {
@@ -829,7 +846,7 @@ $(document).ready(function () {
         }
     });
 
-    $('#tp_details_save').on('click', function () {
+    $("#tp_details_save").click(function () {
         var title = $('#tp_det_title').val().trim();
         if (title === '') {
             $('#tp_det_title').addClass('is-invalid').trigger('focus');
@@ -854,7 +871,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_length_open').on('click', function () {
+    $("#tp_length_open").click(function () {
         var high = S.assigned.length > 0 ? Math.max.apply(null, S.assigned) : 0;
         $('#tp_length_value').val(num(S.program.length_months)).attr('min', Math.max(1, high)).removeClass('is-invalid');
         $('#tp_length_floor').prop('hidden', high === 0).text('Month ' + high + ' has already been assigned, so the program cannot be shorter than ' + high + ' months.');
@@ -864,7 +881,7 @@ $(document).ready(function () {
         modal('tp_length_modal').show();
     });
 
-    $('#tp_length_value').on('input', function () {
+    $("#tp_length_value").on("input", function () {
         $('#tp_length_removed').prop('hidden', true);
         $('#tp_length_confirm').prop('hidden', true);
         $('#tp_length_save').prop('hidden', false);
@@ -909,15 +926,15 @@ $(document).ready(function () {
         });
     }
 
-    $('#tp_length_save').on('click', function () {
+    $("#tp_length_save").click(function () {
         send_length(false, '#tp_length_save');
     });
 
-    $('#tp_length_confirm').on('click', function () {
+    $("#tp_length_confirm").click(function () {
         send_length(true, '#tp_length_confirm');
     });
 
-    $('#tp_fill_open').on('click', function () {
+    $("#tp_fill_open").click(function () {
         api('training_program_fill_suggest', {
             program_id: PROGRAM_ID
         }, '#tp_fill_open', function (obj) {
@@ -942,7 +959,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_fill_apply').on('click', function () {
+    $("#tp_fill_apply").click(function () {
         var picks = [];
         var seen = {};
         var repeat = '';
@@ -978,7 +995,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_yearly_cert').on('click', function () {
+    $("#tp_yearly_cert").click(function () {
         api('training_program_yearly', {
             program_id: PROGRAM_ID,
             slot_kind: 'Certificate'
@@ -992,7 +1009,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_yearly_assess').on('click', function () {
+    $("#tp_yearly_assess").click(function () {
         open_library('yearly', {
             kind: 'Assessment'
         });
@@ -1011,11 +1028,11 @@ $(document).ready(function () {
         modal('tp_track_modal').show();
     }
 
-    $('#tp_track_add').on('click', function () {
+    $("#tp_track_add").click(function () {
         open_track(0);
     });
 
-    $('#tp_tracks').on('click', '.tp_track_edit', function () {
+    $("#tp_tracks").on("click", ".tp_track_edit", function () {
         open_track(num($(this).data('id')));
     });
 
@@ -1023,7 +1040,7 @@ $(document).ready(function () {
         $('#tp_track_name').trigger('focus');
     });
 
-    $('#tp_track_save').on('click', function () {
+    $("#tp_track_save").click(function () {
         var name = $('#tp_track_name').val().trim();
         if (name === '') {
             $('#tp_track_name').addClass('is-invalid').trigger('focus');
@@ -1047,7 +1064,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_track_remove').on('click', function () {
+    $("#tp_track_remove").click(function () {
         api('training_program_track_remove', {
             program_id: PROGRAM_ID,
             track_id: editing_track
@@ -1062,7 +1079,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_template_open').on('click', function () {
+    $("#tp_template_open").click(function () {
         $('#tp_template_name').val(S.program.title + (KIND === 'Template' ? ' Copy' : ' Template')).removeClass('is-invalid');
         modal('tp_template_modal').show();
     });
@@ -1071,7 +1088,7 @@ $(document).ready(function () {
         $('#tp_template_name').trigger('focus').trigger('select');
     });
 
-    $('#tp_template_save').on('click', function () {
+    $("#tp_template_save").click(function () {
         var name = $('#tp_template_name').val().trim();
         if (name === '') {
             $('#tp_template_name').addClass('is-invalid').trigger('focus');
@@ -1090,14 +1107,26 @@ $(document).ready(function () {
         });
     });
 
-    $('.tp_status').on('click', function () {
+    $(".tp_status").click(function () {
         var action = $(this).data('action');
         var labels = {
-            pause: ['Pause Program', 'Pause this program? No new training is assigned while it is paused.', 'Pause Program'],
-            resume: ['Resume Program', 'Resume this program? Monthly training starts being assigned again.', 'Resume Program'],
-            archive: ['Archive', 'Archive ' + S.program.title + '? It can no longer be changed.', 'Archive']
+            pause: {
+                title: 'Pause Program',
+                text: 'Pause this program? No new training is assigned while it is paused.',
+                button: 'Pause Program'
+            },
+            resume: {
+                title: 'Resume Program',
+                text: 'Resume this program? Monthly training starts being assigned again.',
+                button: 'Resume Program'
+            },
+            archive: {
+                title: 'Archive',
+                text: 'Archive ' + S.program.title + '? It can no longer be changed.',
+                button: 'Archive'
+            }
         };
-        ask(labels[action][0], labels[action][1], labels[action][2], function (btn) {
+        ask(labels[action].title, labels[action].text, labels[action].button, function (btn) {
             api('training_program_status', {
                 program_id: PROGRAM_ID,
                 status_action: action
@@ -1111,7 +1140,7 @@ $(document).ready(function () {
         }, action === 'archive');
     });
 
-    $('#tp_launch_open').on('click', function () {
+    $("#tp_launch_open").click(function () {
         $('#tp_ready_loading').prop('hidden', false);
         $('#tp_ready_blockers, #tp_ready_warnings, #tp_ready_ok').prop('hidden', true);
         $('#tp_launch_confirm').prop('checked', false);
@@ -1139,11 +1168,11 @@ $(document).ready(function () {
         });
     });
 
-    $('#tp_launch_confirm').on('change', function () {
+    $("#tp_launch_confirm").change(function () {
         $('#tp_launch_go').prop('disabled', !$(this).is(':checked'));
     });
 
-    $('#tp_launch_go').on('click', function () {
+    $("#tp_launch_go").click(function () {
         api('training_program_launch', {
             program_id: PROGRAM_ID,
             confirm: '1'
@@ -1173,7 +1202,7 @@ $(document).ready(function () {
         settings_form.load();
     }
 
-    $('#tp_settings_save').on('click', function () {
+    $("#tp_settings_save").click(function () {
         settings_form.save('#tp_settings_save', function () {
             load();
         });

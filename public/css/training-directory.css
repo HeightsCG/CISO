@@ -11,14 +11,14 @@
 
 .directory__panel {
     display: flex;
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     flex-direction: column;
     min-height: 0;
     margin-bottom: 0;
 }
 
 .directory__panel--grow {
-    flex: 1 1 auto;
+    flex: 1 1 0;
 }
 
 .directory__scroll {
@@ -36,22 +36,24 @@
 }
 
 .directory .listpage__table tbody td:first-child {
-    width: 32%;
+    width: 24%;
 }
 
-.directory__actions,
 .directory__actions-head {
     text-align: right;
-    white-space: nowrap;
 }
 
-.directory__actions .btn + .btn {
-    margin-left: var(--space-2);
+.directory__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
 }
 
 .directory__error {
     color: var(--critical);
     white-space: normal;
+    overflow-wrap: break-word;
 }
 
 .directory__when {
@@ -118,9 +120,10 @@
         border-bottom: 1px solid var(--border);
     }
 
-    .directory .listpage__table td {
+    body.app .directory table.data.listpage__table tbody td {
         display: block;
         width: auto;
+        height: auto;
         padding: var(--space-1) 0;
         border: 0;
         text-align: left;
@@ -131,14 +134,15 @@
     }
 
     .directory__actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2);
-        white-space: normal;
+        justify-content: flex-start;
     }
 
-    .directory__actions .btn + .btn {
-        margin-left: 0;
+    .directory__error {
+        overflow-wrap: anywhere;
+    }
+
+    .directory__panel--grow {
+        flex: 0 0 auto;
     }
 
     .directory__copy {
