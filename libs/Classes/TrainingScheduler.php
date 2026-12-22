@@ -100,7 +100,13 @@ class TrainingScheduler
         $this->schedule->release_lock();
 
         if ($sync_directories && class_exists('TrainingDirectorySync')) {
-            $totals['directory_syncs'] = $this->sync_directories($only_firm);
+            try {
+                $totals['directory_syncs'] = $this->sync_directories($only_firm);
+                $this->schedule->finish_run($run_id, 'Finished', json_encode($totals));
+            } catch (Throwable $e) {
+                $this->schedule->finish_run($run_id, 'Failed', mb_substr($e->getMessage(), 0, 2000));
+                throw $e;
+            }
         }
 
         return $totals;
