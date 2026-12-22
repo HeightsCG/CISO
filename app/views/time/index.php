@@ -44,9 +44,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p id="notes_context"></p>
                 <div class="form-group">
-                    <label for="notes_text">What was the time spent on?</label>
+                    <label for="notes_text" class="visually-hidden">Notes</label>
                     <textarea class="form-control" id="notes_text" rows="4" maxlength="500"></textarea>
                 </div>
             </div>
@@ -381,7 +380,6 @@ $(document).ready(function () {
         }
 
         notes_target = { row: row, date: date, minutes: minutes };
-        $('#notes_context').text(row.client_name + (row.assessment_name !== '' ? ' · ' + row.assessment_name : '') + ' · ' + input.attr('aria-label').split(', ').pop() + ' · ' + hours(minutes) + ' hours');
         $('#notes_text').val(entry.notes);
         $('#notes_modal').modal('show');
     });

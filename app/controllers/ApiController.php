@@ -351,6 +351,14 @@ class ApiController extends Controller {
 
     public function mfa_verifyAction(){
 
+        if ((int) Session::get('user_id') > 0 && (int) Session::get('mfa_user_id') === 0) {
+            echo json_encode(array(
+                'success' => true,
+                'message' => 'Signed in successfully'
+            ));
+            exit;
+        }
+
         $user = $this->mfa_pending_user();
 
         if ($user === null) {
@@ -1228,9 +1236,9 @@ class ApiController extends Controller {
 
     /**
      * The client whose portal this request is for. A client account always gets
-     * its own. Staff previewing a client's portal get that client only for reads,
-     * and only while the client still belongs to their organisation, so every
-     * write in the portal keeps refusing staff exactly as before.
+     * its own. Staff previewing a client's portal get that client for reads and
+     * changes alike, only while the client still belongs to their organisation,
+     * and every change is recorded under the staff member's own name.
      */
     private function refuse_preview_unless_company_admin(): void
     {
@@ -1320,7 +1328,7 @@ class ApiController extends Controller {
 
         $preview_id = (int) Session::get('portal_preview_client_id');
 
-        if (!$read || Session::get('user_type') !== 'staff' || $preview_id <= 0) {
+        if (Session::get('user_type') !== 'staff' || $preview_id <= 0) {
             return 0;
         }
 
@@ -1597,7 +1605,9 @@ class ApiController extends Controller {
      */
     public function portal_upload_evidenceAction(){
 
-        if (Session::get('user_type') !== 'portal' || empty(Session::get('client_id'))) {
+        $client_id = $this->portal_client_id();
+
+        if ($client_id === 0) {
             echo json_encode(array(
                 'success' => false,
                 'message' => 'That client could not be found'
@@ -1609,7 +1619,7 @@ class ApiController extends Controller {
             $this->portal_refuse('Uploading evidence is not turned on for you');
         }
 
-        $this->post['client_id'] = (int) Session::get('client_id');
+        $this->post['client_id'] = $client_id;
         $this->upload_evidenceAction();
     }
 
@@ -1658,6 +1668,21 @@ class ApiController extends Controller {
         }
 
         $this->save_itemAction();
+    }
+
+    public function load_client_invoicesAction(){
+
+        $this->refuse_unless_company_admin();
+        $this->refuse_unless_plan_allows_billing();
+
+        $client_id = (int) ($this->post['client_id'] ?? 0);
+
+        if (!$this->owns_client($client_id)) {
+            echo json_encode(array());
+            exit;
+        }
+
+        echo json_encode($this->invoices_model->load_invoices(Session::get('company_id'), $client_id));
     }
 
     public function load_client_assessmentsAction(){
@@ -7747,7 +7772,7 @@ class ApiController extends Controller {
             $this->poam_fail('This item is closed. Reopen it to make changes.');
         }
 
-        $evidence = $this->poam_model->client_evidence($evidence_id, (int) Session::get('client_id'), Session::get('company_id'));
+        $evidence = $this->poam_model->client_evidence($evidence_id, $this->portal_client_id(), Session::get('company_id'));
 
         if (count($evidence) !== 1 || (int) $evidence[0]['evidence_private'] !== 0) {
             $this->poam_fail('That evidence could not be found');

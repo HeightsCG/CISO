@@ -45,6 +45,28 @@
                 </div>
             </div>
             <?php if (is_file(Main::app_path().'/app/views/partials/client_training_panel.php')) { require Main::app_path().'/app/views/partials/client_training_panel.php'; } ?>
+            <?php if ((int) Session::get('role_id') === 1) { ?>
+            <div class="panel record__panel mt-4">
+                <div class="panel__head">
+                    <h2 class="panel__title">Invoices</h2>
+                </div>
+                <div class="panel__body panel__body--flush">
+                    <table class="data listpage__table" id="client_invoices_table" hidden>
+                        <thead>
+                            <tr>
+                                <th scope="col">Invoice</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Due</th>
+                                <th scope="col" class="num">Total</th>
+                                <th scope="col" class="num">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="client_invoices_list"></tbody>
+                    </table>
+                    <p class="tiles__empty" id="client_invoices_empty"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading invoices&hellip;</p>
+                </div>
+            </div>
+            <?php } ?>
         </div>
         <div class="col-lg-4">
             <div class="panel record__panel">
@@ -579,6 +601,81 @@ $(document).ready(function () {
         $('#client_assessments_empty').prop('hidden', assessments.length > 0).text('No assessments for this client yet.');
     }
 
+    function invoice_tone(value) {
+        if (value === 'Paid') {
+            return 'badge--active';
+        }
+        if (value === 'Overdue' || value === 'Payment Failed') {
+            return 'badge--critical';
+        }
+        if (value === 'Payment Processing' || value === 'Sending' || value === 'Action Needed') {
+            return 'badge--admin';
+        }
+        if (value === 'Awaiting Payment') {
+            return 'badge--onboarding';
+        }
+        if (value === 'Void' || value === 'Written Off') {
+            return 'badge--inactive';
+        }
+        return 'badge--prospect';
+    }
+
+    function due_text(invoice) {
+        if (invoice.due_date !== null) {
+            return esc(invoice.due_date_display);
+        }
+        if (invoice.due_days === null || invoice.due_days === undefined) {
+            return '';
+        }
+        return parseInt(invoice.due_days, 10) === 0 ? 'On receipt' : 'Net ' + parseInt(invoice.due_days, 10);
+    }
+
+    function render_invoices(invoices) {
+
+        var html = '';
+        var shown = 0;
+
+        for (var i = 0; i < invoices.length; i++) {
+
+            if (invoices[i].invoice_status === 'Draft' || invoices[i].invoice_status === 'Finalizing') {
+                continue;
+            }
+
+            shown++;
+
+            html += '<tr class="rowlink">'
+                + '<td><a class="rowlink__a listpage__name" href="/billing/pdf/id/' + invoices[i].id + '" target="_blank" rel="noopener">' + esc(invoices[i].invoice_number) + '</a><span class="listpage__sub">' + esc(invoices[i].date_created_display) + '</span></td>'
+                + '<td><span class="badge ' + invoice_tone(invoices[i].invoice_status_display) + '">' + esc(invoices[i].invoice_status_display) + '</span></td>'
+                + '<td>' + due_text(invoices[i]) + '</td>'
+                + '<td class="num">' + esc(invoices[i].total_display) + '</td>'
+                + '<td class="num">' + esc(invoices[i].amount_due_display) + '</td>'
+                + '</tr>';
+        }
+
+        $('#client_invoices_list').html(html);
+        $('#client_invoices_table').prop('hidden', shown === 0);
+        $('#client_invoices_empty').prop('hidden', shown > 0).text('No invoices for this client yet.');
+    }
+
+    function load_client_invoices(){
+
+        if ($('#client_invoices_list').length === 0) {
+            return;
+        }
+
+        ApiDataSvc.apiCall('post', 'load_client_invoices', { client_id: client_id }, function (data) {
+
+            var obj = JSON.parse(data);
+
+            if (!Array.isArray(obj)) {
+                $('#client_invoices_empty').text(obj.message || 'Invoices could not be loaded.');
+                return;
+            }
+
+            render_invoices(obj);
+        });
+    }
+
     function load_client_assessments(){
         ApiDataSvc.apiCall('post', 'load_client_assessments', { client_id: client_id }, function (data) {
             render_assessments(JSON.parse(data));
@@ -620,6 +717,7 @@ $(document).ready(function () {
     });
 
     load_client_assessments();
+    load_client_invoices();
 
     var client_id = <?php echo (int) $this->client['id']; ?>;
 

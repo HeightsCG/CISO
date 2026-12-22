@@ -331,7 +331,7 @@ return array(
         }
 
         $link = $portal['portal_poam_evidence_linkAction'];
-        Assert::true(strpos($link, "client_evidence(\$evidence_id, (int) Session::get('client_id'), Session::get('company_id'))") !== false, 'the file must belong to the session client and company');
+        Assert::true(strpos($link, "client_evidence(\$evidence_id, \$this->portal_client_id(), Session::get('company_id'))") !== false, 'the file must belong to the session client and company');
         Assert::true(strpos($link, "(int) \$evidence[0]['evidence_private'] !== 0") !== false, 'a private file is refused');
         Assert::true(strpos($link, '$this->poam_model->portal_link_evidence(') !== false, 'linking goes through the portal model method');
 
