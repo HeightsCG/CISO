@@ -84,9 +84,6 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <?php if (!$this->crypto_ready) { ?>
-                <p class="panel__note">Directory connections need the training encryption key in app.ini.</p>
-                <?php } ?>
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group">
@@ -141,7 +138,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_conn_create" class="btn btn--primary"<?php echo ($this->crypto_ready && ($this->ms_ready || $this->google_ready)) ? '' : ' disabled'; ?>>Add Connection</button>
+                <button type="button" id="do_conn_create" class="btn btn--primary"<?php echo ($this->ms_ready || $this->google_ready) ? '' : ' disabled'; ?>>Add Connection</button>
             </div>
         </div>
     </div>

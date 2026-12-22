@@ -3,11 +3,10 @@
  * Directory connections (Microsoft 365, Google Workspace) and the log of what
  * each sync changed. Every method takes the firm id and scopes by it; client
  * id 0 is the firm's own team. Access tokens and the Google admin email are
- * stored only encrypted with TrainingCrypto and never leave this model except
- * to the sync itself.
+ * stored as plain values and never leave this model except to the sync itself.
  *
  * Column use: tenant_ref holds the Microsoft tenant ID or domain, or the
- * Google Workspace domain. admin_subject_enc holds the encrypted Google admin
+ * Google Workspace domain. admin_subject_enc holds the Google admin
  * email (domain-wide delegation issues no refresh token). include_groups is a
  * JSON list of {id, name}; excluded_ids is JSON {ids: [], patterns: []}.
  */
@@ -170,7 +169,7 @@ class TrainingDirectoryModel extends Model
             'connection_status' => 'Pending Approval',
             'state_token' => bin2hex(random_bytes(32)),
             'access_token_enc' => null,
-            'admin_subject_enc' => $admin_email !== '' ? TrainingCrypto::encrypt($admin_email) : null,
+            'admin_subject_enc' => $admin_email !== '' ? $admin_email : null,
             'token_expires_at' => null,
             'include_mode' => 'Everyone',
             'include_groups' => '[]',
@@ -219,7 +218,7 @@ class TrainingDirectoryModel extends Model
         );
 
         if ($admin_email !== '') {
-            $data['admin_subject_enc'] = TrainingCrypto::encrypt($admin_email);
+            $data['admin_subject_enc'] = $admin_email;
         }
 
         $changed = array();
@@ -399,17 +398,7 @@ class TrainingDirectoryModel extends Model
 
     public function admin_email(array $connection): string
     {
-        $stored = (string) ($connection['admin_subject_enc'] ?? '');
-
-        if ($stored === '') {
-            return '';
-        }
-
-        try {
-            return TrainingCrypto::decrypt($stored);
-        } catch (Throwable $e) {
-            return '';
-        }
+        return (string) ($connection['admin_subject_enc'] ?? '');
     }
 
     /** The cached access token as array(token, expires_unix), or array('', 0). */
@@ -422,17 +411,13 @@ class TrainingDirectoryModel extends Model
             return array('', 0);
         }
 
-        try {
-            return array(TrainingCrypto::decrypt($stored), (int) $expires);
-        } catch (Throwable $e) {
-            return array('', 0);
-        }
+        return array($stored, (int) $expires);
     }
 
     public function store_token(int $company_id, int $connection_id, string $token, int $expires_at): void
     {
         $data = array(
-            'access_token_enc' => TrainingCrypto::encrypt($token),
+            'access_token_enc' => $token,
             'token_expires_at' => date('Y-m-d H:i:s', $expires_at)
         );
         $where = array(

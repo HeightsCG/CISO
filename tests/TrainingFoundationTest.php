@@ -64,14 +64,6 @@ return array(
             }
         }
     },
-    'encryption round trip when configured' => function () {
-        if (!TrainingTestKit::db_ready('encryption round trip') || !TrainingCrypto::configured()) {
-            return;
-        }
-        $stored = TrainingCrypto::encrypt('secret-token');
-        Assert::true(strpos($stored, 'secret-token') === false, 'not plain');
-        Assert::same('secret-token', TrainingCrypto::decrypt($stored), 'round trip');
-    },
     'settings resolve firm then template then program' => function () {
         if (!TrainingTestKit::db_ready('settings resolve')) {
             return;

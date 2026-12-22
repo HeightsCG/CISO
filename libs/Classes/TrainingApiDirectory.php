@@ -129,8 +129,8 @@ trait TrainingApiDirectory
         list($ms_client_id) = TrainingDirectorySync::ms_credentials();
         $google_key = TrainingDirectorySync::google_key();
         $ready = array(
-            'Microsoft' => TrainingDirectorySync::ms_configured() && TrainingCrypto::configured(),
-            'Google' => $google_key !== null && TrainingCrypto::configured()
+            'Microsoft' => TrainingDirectorySync::ms_configured(),
+            'Google' => $google_key !== null
         );
         $connections = array();
 
@@ -268,11 +268,6 @@ trait TrainingApiDirectory
             return;
         }
 
-        if (!TrainingCrypto::configured()) {
-            $this->t_fail('Directory connections need the training encryption key in app.ini.');
-            return;
-        }
-
         if (!in_array($provider, TrainingDirectoryModel::PROVIDERS, true)) {
             $this->t_fail('Choose Microsoft 365 or Google Workspace.');
             return;
@@ -379,11 +374,6 @@ trait TrainingApiDirectory
 
         if ($tenant !== strtolower((string) $connection['tenant_ref']) && $this->directory_model()->tenant_in_use((string) $connection['provider'], $tenant, (int) $connection['id'])) {
             $this->t_fail('Another connection already reads this directory. Each directory can have only one connection.');
-            return;
-        }
-
-        if ($admin_email !== '' && !TrainingCrypto::configured()) {
-            $this->t_fail('Directory connections need the training encryption key in app.ini.');
             return;
         }
 

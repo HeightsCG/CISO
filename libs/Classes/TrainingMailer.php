@@ -41,21 +41,13 @@ class TrainingMailer
         return $flag === '1' && Main::get_environment() === 'production';
     }
 
-    public static function app_url(): string
-    {
-        $config = Main::get_config();
-        $env = (string) Main::get_environment();
-
-        return rtrim((string) ($config[$env]['app_url'] ?? ''), '/');
-    }
-
     public static function assignment_url(int $assignment_id, string $kind): string
     {
         if ($kind === 'Certificate') {
-            return self::app_url().'/training/my';
+            return Main::get_base_domain().'/training/my';
         }
 
-        return self::app_url().'/training/take/id/'.$assignment_id;
+        return Main::get_base_domain().'/training/take/id/'.$assignment_id;
     }
 
     private static function h(string $text): string
@@ -78,7 +70,7 @@ class TrainingMailer
 
         return array(
             'color' => preg_match('/^#[0-9a-fA-F]{6}$/', $color) ? $color : self::DEFAULT_BRAND,
-            'logo' => preg_match('#^https://#', $logo) ? $logo : self::app_url().'/images/logo-light.png'
+            'logo' => preg_match('#^https://#', $logo) ? $logo : Main::get_base_domain().'/images/logo-light.png'
         );
     }
 

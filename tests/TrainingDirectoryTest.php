@@ -480,7 +480,7 @@ if (!class_exists('DirectoryFakeTransport')) {
             DT::true($ok, $message);
             $row = self::connection($cid);
             DT::same('Connected', $row['connection_status']);
-            DT::true(strpos((string) $row['access_token_enc'], $fake->issued[0]) === false, 'encrypted');
+            DT::same($fake->issued[0], (string) $row['access_token_enc'], 'token stored as given');
         }
 
         /** Approval binds a connection to its tenant: refused without it, state must match, changes clear it. */
@@ -663,8 +663,7 @@ if (!class_exists('DirectoryFakeTransport')) {
             DT::same(2, count($fake->issued), 'one new token after the 401');
             DT::same(1, $s['added']);
             $row = self::connection($cid);
-            DT::true(strpos((string) $row['access_token_enc'], $fake->issued[1]) === false && strpos((string) $row['access_token_enc'], 'v1:') === 0, 'token stored encrypted');
-            DT::same($fake->issued[1], TrainingCrypto::decrypt((string) $row['access_token_enc']));
+            DT::same($fake->issued[1], (string) $row['access_token_enc'], 'new token stored as given');
 
             $fake->expire_tokens();
             $fake->token_errors = 1;
