@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.10/dist/css/intlTelInput.min.css">
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.10/dist/js/intlTelInputWithUtils.min.js"></script>
-<div class="page">
+<div class="page page--record">
     <header class="headline">
         <div class="headline__text">
             <h1 class="headline__title"><button type="button" class="headline__edit" id="do_rename_open" aria-label="Edit name"><?php echo htmlspecialchars($this->client['company_name'], ENT_QUOTES, 'UTF-8'); ?></button></h1>
@@ -18,7 +18,7 @@
         </div>
     </header>
 
-    <div class="row g-4">
+    <div class="row g-4 record__columns">
         <div class="col-lg-8">
             <div class="panel record__panel">
                 <div class="panel__head">

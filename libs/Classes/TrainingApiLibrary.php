@@ -1,25 +1,25 @@
 <?php
 /**
- * Content library API actions (training_library_*, training_module_*, training_import_*). Owned by the library area.
- * Staff may view, edit, copy, archive and import; only a firm admin may publish.
+ * Content Library actions for ApiController. Firm staff only; every module
+ * is looked up inside the caller's firm.
  */
 trait TrainingApiLibrary
 {
-    private $library_model_instance = null;
+    private $training_library_model = null;
 
     private function library_model(): TrainingLibraryModel
     {
-        if ($this->library_model_instance === null) {
-            $this->library_model_instance = new TrainingLibraryModel();
+        if ($this->training_library_model === null) {
+            $this->training_library_model = new TrainingLibraryModel();
         }
 
-        return $this->library_model_instance;
+        return $this->training_library_model;
     }
 
-    /** The library module when the caller's firm owns it; refuses otherwise. */
-    private function t_module_or_fail(int $module_id)
+    /** The module when the caller's firm owns it; refuses otherwise. */
+    private function library_module_or_fail(int $module_id)
     {
-        $module = $this->library_model()->get_module(TrainingAccess::firm_id(), $module_id);
+        $module = $module_id > 0 ? $this->library_model()->get_module($module_id, TrainingAccess::firm_id()) : null;
 
         if ($module === null) {
             $this->t_fail('Module not found.');
@@ -28,391 +28,365 @@ trait TrainingApiLibrary
         return $module;
     }
 
-    private function t_choice(string $key, array $allowed): string
+    /** The module as the module page reads it. */
+    private function library_payload(int $module_id): array
     {
-        $value = $this->t_input($key);
+        $firm = TrainingAccess::firm_id();
+        $module = $this->library_model()->get_module($module_id, $firm);
+        $questions = array();
 
-        return in_array($value, $allowed, true) ? $value : '';
+        foreach ($this->library_model()->questions($module_id, $firm) as $question) {
+            $questions[] = array(
+                'question_number' => $question['question_number'],
+                'question_text' => $question['question_text'],
+                'choices' => $question['choices'],
+                'correct_choice' => $question['correct_choice'],
+                'explanation' => $question['explanation']
+            );
+        }
+
+        return array(
+            'id' => (int) $module['id'],
+            'title' => $module['title'],
+            'module_status' => $module['module_status'],
+            'video' => (string) $module['video_key'] === '' ? null : array(
+                'name' => $module['video_name'],
+                'size' => (int) $module['video_size'],
+                'url' => '/training/video/module/'.(int) $module['id'].'/v/'.substr(hash('sha256', $module['video_key']), 0, 12)
+            ),
+            'questions' => $questions
+        );
     }
 
     public function training_library_listAction()
     {
-        if (!TrainingAccess::api_allows('library.view')) {
-            return;
+        if (!TrainingAccess::api_staff()) {
+            exit;
         }
 
-        $company_id = TrainingAccess::firm_id();
-        $model = $this->library_model();
-        $rows = $model->list_modules(
-            $company_id,
-            mb_substr($this->t_input('text'), 0, 200),
-            $this->t_int('program_type_id'),
-            mb_substr($this->t_input('topic'), 0, 60),
-            $this->t_choice('level', TrainingImport::LEVELS),
-            mb_substr($this->t_input('standard'), 0, 120),
-            $this->t_choice('module_status', array('Draft', 'Published', 'Archived')),
-            $this->t_choice('review_status', TrainingImport::REVIEW_STATUSES),
-            $this->t_choice('module_role', TrainingImport::MODULE_ROLES)
-        );
+        if (!$this->t_ready()) {
+            $this->t_ok('', array(
+                'modules' => array()
+            ));
+            exit;
+        }
 
-        $this->t_ok('ok', array(
-            'modules' => $rows,
-            'options' => $model->filter_options($company_id),
-            'can_edit' => TrainingAccess::can('library.edit'),
-            'can_publish' => TrainingAccess::can('library.publish')
+        $modules = array();
+
+        foreach ($this->library_model()->modules(TrainingAccess::firm_id()) as $row) {
+            $modules[] = array(
+                'id' => (int) $row['id'],
+                'title' => $row['title'],
+                'module_status' => $row['module_status']
+            );
+        }
+
+        $this->t_ok('', array(
+            'modules' => $modules
         ));
+        exit;
     }
 
-    public function training_module_loadAction()
+    public function training_library_createAction()
     {
-        if (!TrainingAccess::api_allows('library.view')) {
-            return;
+        if (!TrainingAccess::api_staff()) {
+            exit;
         }
 
-        $module = $this->t_module_or_fail($this->t_int('module_id'));
+        $title = preg_replace('/\s+/', ' ', $this->t_input('title'));
 
-        if ($module === null) {
-            return;
+        if ($title === '') {
+            $this->t_fail('Enter a title.');
+            exit;
         }
 
-        $company_id = TrainingAccess::firm_id();
-        $model = $this->library_model();
-        $content = $module['content'];
-        unset($module['content'], $module['draft_content']);
-        $settings = $model->training()->settings_values($company_id);
-        $standard_choices = is_array($settings['standards'] ?? null) ? $settings['standards'] : array();
-        foreach ($module['standards'] as $standard) {
-            if (!in_array($standard, $standard_choices, true)) {
-                $standard_choices[] = $standard;
-            }
+        if (mb_strlen($title) > 150) {
+            $this->t_fail('The title is too long.');
+            exit;
         }
 
-        $policy_choices = is_array($settings['policies'] ?? null) ? $settings['policies'] : array();
-        foreach (is_array($content['items'] ?? null) ? $content['items'] : array() as $item) {
-            $name = is_array($item) ? trim((string) ($item['policy_name'] ?? '')) : '';
-            if ($name !== '' && !in_array($name, $policy_choices, true)) {
-                $policy_choices[] = $name;
-            }
-        }
+        $id = $this->library_model()->create_module(TrainingAccess::firm_id(), $title, TrainingAccess::user_id());
 
-        $this->t_ok('ok', array(
-            'standard_choices' => array_values($standard_choices),
-            'policy_choices' => array_values($policy_choices),
-            'module' => $module,
-            'content' => $content,
-            'errors' => TrainingImport::validate_module($content),
-            'merge_fields' => $model->merge_report($company_id, $content),
-            'versions' => $model->versions($company_id, (int) $module['id']),
-            'program_types' => $model->training()->program_types($company_id),
-            'can_edit' => TrainingAccess::can('library.edit'),
-            'can_publish' => TrainingAccess::can('library.publish')
-        ));
-    }
-
-    public function training_module_createAction()
-    {
-        if (!TrainingAccess::api_allows('library.edit')) {
-            return;
-        }
-
-        $company_id = TrainingAccess::firm_id();
-        $model = $this->library_model();
-        $title = $this->t_input('title');
-        $type_id = $this->t_int('program_type_id');
-        $role = $this->t_choice('module_role', TrainingImport::MODULE_ROLES);
-        $level = $this->t_choice('level', TrainingImport::LEVELS);
-        $summary = $this->t_input('summary');
-
-        if ($title === '' || mb_strlen($title) > 150) {
-            $this->t_fail('Enter a title of up to 150 characters.');
-            return;
-        }
-
-        if ($model->program_type_name($company_id, $type_id) === '') {
-            $this->t_fail('Choose a program type.');
-            return;
-        }
-
-        if ($role === '' || $level === '') {
-            $this->t_fail('Choose a role and a level.');
-            return;
-        }
-
-        if (mb_strlen($summary) > 1000) {
-            $this->t_fail('The summary must be at most 1000 characters.');
-            return;
-        }
-
-        $id = $model->create_module($company_id, TrainingAccess::user_id(), $title, $type_id, $role, $level, $summary);
-        $this->t_ok('Module created', array(
+        $this->t_ok('Module created.', array(
             'module_id' => $id
         ));
+        exit;
     }
 
-    /** Saves the whole draft (MODULE object posted as JSON). Incomplete drafts may be saved; publishing checks everything. */
-    public function training_module_saveAction()
+    public function training_library_loadAction()
     {
-        if (!TrainingAccess::api_allows('library.edit')) {
-            return;
+        if (!TrainingAccess::api_staff()) {
+            exit;
         }
 
-        $module = $this->t_module_or_fail($this->t_int('module_id'));
+        if ($this->library_module_or_fail($this->t_int('module_id')) === null) {
+            exit;
+        }
+
+        $this->t_ok('', array(
+            'module' => $this->library_payload($this->t_int('module_id'))
+        ));
+        exit;
+    }
+
+    /**
+     * Saves the title and questions. questions is a JSON list of one or two
+     * objects: question_text, choices (list of strings), correct_choice
+     * (index into choices) and explanation.
+     */
+    public function training_library_saveAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $module = $this->library_module_or_fail($this->t_int('module_id'));
 
         if ($module === null) {
-            return;
+            exit;
         }
 
-        $content = $this->t_json_input('content');
+        $title = preg_replace('/\s+/', ' ', $this->t_input('title'));
+        $posted = $this->t_json('questions');
 
-        if (!is_array($content) || TrainingImport::is_list($content)) {
-            $this->t_fail('The module could not be read.');
-            return;
+        if ($title === '') {
+            $this->t_fail('Enter a title.');
+            exit;
         }
 
-        if (strlen(json_encode($content)) > 2000000) {
-            $this->t_fail('The module is too large.');
-            return;
+        if (mb_strlen($title) > 150) {
+            $this->t_fail('The title is too long.');
+            exit;
         }
 
-        $title = $content['title'] ?? null;
-        if (!is_string($title) || trim($title) === '' || mb_strlen($title) > 150) {
-            $this->t_fail('Enter a title of up to 150 characters.');
-            return;
+        if (!is_array($posted) || count($posted) > TrainingLibraryModel::MAX_QUESTIONS) {
+            $this->t_fail('A module has one or two questions.');
+            exit;
         }
 
-        $items = $content['items'] ?? array();
-        if (!TrainingImport::is_list($items) || count($items) > 40) {
-            $this->t_fail('A module may have at most 40 items.');
-            return;
-        }
+        list($error, $questions) = self::library_clean_questions($posted);
 
-        foreach ($items as $item) {
-            if (!is_array($item) || !in_array($item['type'] ?? '', TrainingImport::ITEM_TYPES, true)) {
-                $this->t_fail('An item has an unknown type.');
-                return;
-            }
-        }
-
-        foreach (array_keys($content) as $field) {
-            if (!in_array($field, TrainingImport::MODULE_KEYS, true)) {
-                unset($content[$field]);
-            }
-        }
-
-        $company_id = TrainingAccess::firm_id();
-        $model = $this->library_model();
-        $changed = $model->save_draft($company_id, TrainingAccess::user_id(), (int) $module['id'], $content);
-        $saved = $model->get_module($company_id, (int) $module['id']);
-
-        $this->t_ok($changed ? 'Draft saved' : 'No changes to save', array(
-            'module' => array_diff_key($saved, array('content' => 1, 'draft_content' => 1)),
-            'content' => $saved['content'],
-            'errors' => TrainingImport::validate_module($saved['content']),
-            'merge_fields' => $model->merge_report($company_id, $saved['content'])
-        ));
-    }
-
-    public function training_module_copyAction()
-    {
-        if (!TrainingAccess::api_allows('library.edit')) {
-            return;
-        }
-
-        $module = $this->t_module_or_fail($this->t_int('module_id'));
-
-        if ($module === null) {
-            return;
-        }
-
-        $id = $this->library_model()->copy_module(TrainingAccess::firm_id(), TrainingAccess::user_id(), (int) $module['id']);
-        $this->t_ok('Copy created', array(
-            'module_id' => $id
-        ));
-    }
-
-    public function training_module_archiveAction()
-    {
-        if (!TrainingAccess::api_allows('library.edit')) {
-            return;
-        }
-
-        $module = $this->t_module_or_fail($this->t_int('module_id'));
-
-        if ($module === null) {
-            return;
-        }
-
-        $this->library_model()->archive_module(TrainingAccess::firm_id(), TrainingAccess::user_id(), (int) $module['id']);
-        $this->t_ok('Module archived');
-    }
-
-    public function training_module_unarchiveAction()
-    {
-        if (!TrainingAccess::api_allows('library.edit')) {
-            return;
-        }
-
-        $module = $this->t_module_or_fail($this->t_int('module_id'));
-
-        if ($module === null) {
-            return;
-        }
-
-        $status = $this->library_model()->unarchive_module(TrainingAccess::firm_id(), TrainingAccess::user_id(), (int) $module['id']);
-        $this->t_ok('Module restored', array(
-            'module_status' => $status
-        ));
-    }
-
-    public function training_module_publishAction()
-    {
-        if (!TrainingAccess::api_allows('library.publish')) {
-            return;
-        }
-
-        $module = $this->t_module_or_fail($this->t_int('module_id'));
-
-        if ($module === null) {
-            return;
-        }
-
-        $note = mb_substr($this->t_input('change_note'), 0, 500);
-        $result = $this->library_model()->publish(TrainingAccess::firm_id(), TrainingAccess::user_id(), (int) $module['id'], $note, $this->t_input('mark_reviewed') === '1');
-
-        if (count($result['errors']) > 0) {
-            echo json_encode(array(
-                'success' => false,
-                'message' => 'Fix the problems listed before publishing.',
-                'errors' => $result['errors']
-            ));
-            return;
-        }
-
-        $this->t_ok($result['new_version'] ? 'Published as version '.$result['version_number'] : 'Already published, no changes since version '.$result['version_number'], array(
-            'version_id' => $result['version_id'],
-            'version_number' => $result['version_number'],
-            'new_version' => $result['new_version']
-        ));
-    }
-
-    /** Firm admins: adds the bundled starter modules the firm does not have yet, as Draft and Needs Review. */
-    public function training_library_load_starterAction()
-    {
-        if (!TrainingAccess::api_allows('library.publish')) {
-            return;
-        }
-
-        $result = $this->library_model()->load_starter(TrainingAccess::firm_id(), TrainingAccess::user_id());
-
-        if (count($result['errors']) > 0) {
-            echo json_encode(array(
-                'success' => false,
-                'message' => 'The starter content could not be loaded.',
-                'errors' => $result['errors']
-            ));
-            return;
-        }
-
-        $this->t_ok($result['created'] > 0 ? 'Added '.$result['created'].' starter modules as drafts' : 'The starter content is already in the library', array(
-            'created' => $result['created'],
-            'skipped' => $result['skipped']
-        ));
-    }
-
-    /** Step 1: reads an uploaded .json file or pasted JSON, validates it and returns a preview. Writes nothing. */
-    public function training_import_previewAction()
-    {
-        if (!TrainingAccess::api_allows('library.edit')) {
-            return;
-        }
-
-        $source = 'Pasted JSON';
-        $text = '';
-
-        if (isset($_FILES['import_file']) && is_array($_FILES['import_file'])) {
-            $file = $_FILES['import_file'];
-
-            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_INI_SIZE || ($file['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE || (int) ($file['size'] ?? 0) > TrainingImport::MAX_BYTES) {
-                $this->t_fail('The file must be 5 MB or smaller.');
-                return;
-            }
-
-            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
-                $this->t_fail('The file could not be uploaded.');
-                return;
-            }
-
-            $name = basename((string) $file['name']);
-
-            if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) !== 'json') {
-                $this->t_fail('Choose a .json file.');
-                return;
-            }
-
-            $source = mb_substr($name, 0, 200);
-            $text = (string) file_get_contents((string) $file['tmp_name']);
-        } else {
-            $text = $this->t_input('json_text');
-        }
-
-        list($doc, $error) = TrainingImport::parse($text);
-
-        if ($doc === null) {
+        if ($error !== '') {
             $this->t_fail($error);
-            return;
+            exit;
         }
 
-        $company_id = TrainingAccess::firm_id();
-        $model = $this->library_model();
-        $preview = $model->preview_import($company_id, $doc);
-        $token = $preview['can_import'] ? $model->stash($company_id, TrainingAccess::user_id(), $doc, $source) : '';
+        $firm = TrainingAccess::firm_id();
+        $id = (int) $module['id'];
+        $this->library_model()->save_title($firm, $id, $title, TrainingAccess::user_id());
 
-        $this->t_ok($preview['can_import'] ? 'Ready to import' : 'The file has problems to fix before it can be imported.', array(
-            'token' => $token,
-            'source' => $source,
-            'preview' => $preview
+        foreach ($questions as $index => $question) {
+            $this->library_model()->save_question($firm, $id, $index + 1, $question['question_text'], $question['choices'], $question['correct_choice'], $question['explanation']);
+        }
+
+        $this->library_model()->trim_questions($firm, $id, count($questions));
+        $this->library_model()->enforce_publish_rule($firm, $id, TrainingAccess::user_id());
+
+        $this->t_ok('Module saved.', array(
+            'module' => $this->library_payload($id)
         ));
+        exit;
     }
 
-    /** Step 2: writes the previewed file. */
-    public function training_import_confirmAction()
+    /** Checks posted questions. Returns array(error, clean list). */
+    private static function library_clean_questions(array $posted): array
     {
-        if (!TrainingAccess::api_allows('library.edit')) {
-            return;
+        $clean = array();
+
+        foreach (array_values($posted) as $index => $question) {
+            $label = 'Question '.($index + 1);
+
+            if (!is_array($question)) {
+                return array($label.' could not be read.', array());
+            }
+
+            $text = trim(preg_replace('/\s+/', ' ', (string) ($question['question_text'] ?? '')));
+            $explanation = trim(preg_replace('/\s+/', ' ', (string) ($question['explanation'] ?? '')));
+            $choices = array();
+
+            foreach ((is_array($question['choices'] ?? null) ? $question['choices'] : array()) as $choice) {
+                $choice = trim(preg_replace('/\s+/', ' ', (string) $choice));
+                if ($choice !== '') {
+                    $choices[] = $choice;
+                }
+            }
+
+            $correct = $question['correct_choice'] ?? null;
+
+            if ($text === '') {
+                return array('Enter the text of '.$label.'.', array());
+            }
+
+            if (mb_strlen($text) > 1000) {
+                return array($label.' is too long.', array());
+            }
+
+            if (count($choices) < TrainingLibraryModel::MIN_CHOICES || count($choices) > TrainingLibraryModel::MAX_CHOICES) {
+                return array($label.' needs between '.TrainingLibraryModel::MIN_CHOICES.' and '.TrainingLibraryModel::MAX_CHOICES.' answer choices.', array());
+            }
+
+            foreach ($choices as $choice) {
+                if (mb_strlen($choice) > 500) {
+                    return array('An answer choice in '.$label.' is too long.', array());
+                }
+            }
+
+            if (count(array_unique(array_map('mb_strtolower', $choices))) !== count($choices)) {
+                return array('Two answer choices in '.$label.' are the same.', array());
+            }
+
+            if (!is_numeric($correct) || (int) $correct < 0 || (int) $correct >= count($choices)) {
+                return array('Choose the right answer for '.$label.'.', array());
+            }
+
+            if ($explanation === '') {
+                return array('Enter the explanation for '.$label.'.', array());
+            }
+
+            if (mb_strlen($explanation) > 500) {
+                return array('The explanation for '.$label.' is too long.', array());
+            }
+
+            $clean[] = array(
+                'question_text' => $text,
+                'choices' => $choices,
+                'correct_choice' => (int) $correct,
+                'explanation' => $explanation
+            );
         }
 
-        $company_id = TrainingAccess::firm_id();
-        $user_id = TrainingAccess::user_id();
-        $model = $this->library_model();
-        $stash = $model->unstash($company_id, $user_id, $this->t_input('token'), true);
+        return array('', $clean);
+    }
 
-        if ($stash === null) {
-            $this->t_fail('This preview has expired. Choose the file again.');
-            return;
+    public function training_library_publishAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
         }
 
-        $result = $model->import_document($company_id, $user_id, $stash['doc'], (string) $stash['source']);
+        $module = $this->library_module_or_fail($this->t_int('module_id'));
 
-        if (count($result['errors']) > 0) {
-            echo json_encode(array(
-                'success' => false,
-                'message' => 'The file has problems to fix before it can be imported.',
-                'errors' => $result['errors']
-            ));
-            return;
+        if ($module === null) {
+            exit;
         }
 
-        $parts = array();
-        $parts[] = $result['created'].' new';
-        $parts[] = $result['updated'].' updated';
-        $parts[] = $result['unchanged'].' unchanged';
+        $firm = TrainingAccess::firm_id();
 
-        $this->t_ok('Imported: '.implode(', ', $parts), array(
-            'created' => $result['created'],
-            'updated' => $result['updated'],
-            'unchanged' => $result['unchanged'],
-            'template_id' => $result['template_id'],
-            'template_note' => $result['template_note']
+        if ((string) $module['video_key'] === '') {
+            $this->t_fail('Upload a video before publishing.');
+            exit;
+        }
+
+        if (count($this->library_model()->questions((int) $module['id'], $firm)) === 0) {
+            $this->t_fail('Add at least one question before publishing.');
+            exit;
+        }
+
+        $this->library_model()->set_status($firm, (int) $module['id'], 'Published', TrainingAccess::user_id());
+
+        $this->t_ok('Module published.', array(
+            'module' => $this->library_payload((int) $module['id'])
         ));
+        exit;
+    }
+
+    public function training_library_unpublishAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $module = $this->library_module_or_fail($this->t_int('module_id'));
+
+        if ($module === null) {
+            exit;
+        }
+
+        $this->library_model()->set_status(TrainingAccess::firm_id(), (int) $module['id'], 'Draft', TrainingAccess::user_id());
+
+        $this->t_ok('Module moved to Draft.', array(
+            'module' => $this->library_payload((int) $module['id'])
+        ));
+        exit;
+    }
+
+    /**
+     * Uploads or replaces the video: multipart POST of video_file, module_id
+     * and csrf_token (a file upload, so the page posts FormData directly).
+     */
+    public function training_library_video_uploadAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $module = $this->library_module_or_fail($this->t_int('module_id'));
+
+        if ($module === null) {
+            exit;
+        }
+
+        $file = $_FILES['video_file'] ?? null;
+
+        if (!is_array($file) || is_array($file['error'] ?? null) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
+            $this->t_fail((int) ($file['error'] ?? 0) === UPLOAD_ERR_INI_SIZE ? 'That video is too large.' : 'Choose a video to upload.');
+            exit;
+        }
+
+        if ((int) $file['size'] <= 0 || (int) $file['size'] > TrainingVideo::MAX_BYTES) {
+            $this->t_fail('That video is too large.');
+            exit;
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = (string) finfo_file($finfo, (string) $file['tmp_name']);
+        finfo_close($finfo);
+
+        if (!array_key_exists($mime, TrainingVideo::TYPES)) {
+            $this->t_fail('Upload an MP4, WebM or MOV video.');
+            exit;
+        }
+
+        $firm = TrainingAccess::firm_id();
+        $id = (int) $module['id'];
+        $key = TrainingVideo::new_key($firm, $id, TrainingVideo::TYPES[$mime]);
+
+        if (!TrainingVideo::store($key, (string) $file['tmp_name'], $mime)) {
+            $this->t_fail('The video could not be stored.');
+            exit;
+        }
+
+        $name = mb_substr(preg_replace('/[^\w.\- ()]+/u', '_', basename((string) $file['name'])), 0, 255);
+        $this->library_model()->set_video($firm, $id, $key, $name, $mime, (int) $file['size'], TrainingAccess::user_id());
+        TrainingVideo::delete((string) $module['video_key']);
+
+        $this->t_ok('Video uploaded.', array(
+            'module' => $this->library_payload($id)
+        ));
+        exit;
+    }
+
+    public function training_library_video_removeAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $module = $this->library_module_or_fail($this->t_int('module_id'));
+
+        if ($module === null) {
+            exit;
+        }
+
+        $firm = TrainingAccess::firm_id();
+        $id = (int) $module['id'];
+        $this->library_model()->set_video($firm, $id, '', '', '', 0, TrainingAccess::user_id());
+        $this->library_model()->enforce_publish_rule($firm, $id, TrainingAccess::user_id());
+        TrainingVideo::delete((string) $module['video_key']);
+
+        $this->t_ok('Video removed.', array(
+            'module' => $this->library_payload($id)
+        ));
+        exit;
     }
 }

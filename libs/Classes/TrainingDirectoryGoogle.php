@@ -3,7 +3,7 @@
  * Google Workspace reader over the Admin SDK Directory API with a service
  * account and domain-wide delegation. The service account signs an RS256 JWT
  * (openssl_sign) acting as the customer admin email the firm enters. Scopes:
- * admin.directory.user.readonly and admin.directory.group.readonly. Read only.
+ * admin.directory.user.readonly. Read only.
  */
 class TrainingDirectoryGoogle extends TrainingDirectoryProvider
 {
@@ -12,13 +12,10 @@ class TrainingDirectoryGoogle extends TrainingDirectoryProvider
     const API = 'https://admin.googleapis.com/admin/directory/v1';
 
     const SCOPES = array(
-        'https://www.googleapis.com/auth/admin.directory.user.readonly',
-        'https://www.googleapis.com/auth/admin.directory.group.readonly'
+        'https://www.googleapis.com/auth/admin.directory.user.readonly'
     );
 
     const USER_PAGE = 500;
-
-    const GROUP_PAGE = 200;
 
     private $key;
 
@@ -141,51 +138,6 @@ class TrainingDirectoryGoogle extends TrainingDirectoryProvider
         });
     }
 
-    public function groups(): array
-    {
-        $base = self::API.'/groups?customer=my_customer&maxResults='.self::GROUP_PAGE;
-        $groups = $this->all_pages($base, function (array $page) use ($base) {
-            $out = array();
-            foreach (($page['groups'] ?? array()) as $row) {
-                if (is_array($row) && !empty($row['id'])) {
-                    $out[] = array(
-                        'id' => (string) $row['id'],
-                        'name' => (string) ($row['name'] ?? $row['email'] ?? $row['id'])
-                    );
-                }
-            }
-            $next = (string) ($page['nextPageToken'] ?? '');
-            return array(
-                $out,
-                $next === '' ? '' : $base.'&pageToken='.rawurlencode($next)
-            );
-        });
-        usort($groups, function ($a, $b) {
-            return strcasecmp($a['name'], $b['name']);
-        });
-
-        return $groups;
-    }
-
-    public function group_member_ids(string $group_id): array
-    {
-        $base = self::API.'/groups/'.rawurlencode($group_id).'/members?includeDerivedMembership=true&maxResults='.self::GROUP_PAGE;
-
-        return $this->all_pages($base, function (array $page) use ($base) {
-            $out = array();
-            foreach (($page['members'] ?? array()) as $row) {
-                if (is_array($row) && !empty($row['id']) && strtoupper((string) ($row['type'] ?? 'USER')) === 'USER') {
-                    $out[] = (string) $row['id'];
-                }
-            }
-            $next = (string) ($page['nextPageToken'] ?? '');
-            return array(
-                $out,
-                $next === '' ? '' : $base.'&pageToken='.rawurlencode($next)
-            );
-        });
-    }
-
     protected function probe(): void
     {
         $this->get_json(self::API.'/users?customer=my_customer&maxResults=1');
@@ -203,23 +155,6 @@ class TrainingDirectoryGoogle extends TrainingDirectoryProvider
             $last = $last !== '' ? $last : $split_last;
         }
 
-        $department = '';
-        $title = '';
-        $orgs = is_array($row['organizations'] ?? null) ? $row['organizations'] : array();
-
-        foreach ($orgs as $org) {
-            if (!is_array($org)) {
-                continue;
-            }
-            if ($department === '' || !empty($org['primary'])) {
-                $department = trim((string) ($org['department'] ?? $department));
-                $title = trim((string) ($org['title'] ?? $title));
-            }
-            if (!empty($org['primary'])) {
-                break;
-            }
-        }
-
         $email = strtolower(trim((string) ($row['primaryEmail'] ?? '')));
 
         return array(
@@ -227,8 +162,6 @@ class TrainingDirectoryGoogle extends TrainingDirectoryProvider
             'first_name' => $first,
             'last_name' => $last,
             'email' => $email,
-            'department' => $department,
-            'job_title' => $title,
             'enabled' => empty($row['suspended']) && empty($row['archived']) && empty($row['deletionTime']),
             'guest' => !empty($row['isGuestUser']),
             'service' => self::looks_like_service($email)

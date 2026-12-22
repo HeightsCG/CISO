@@ -48,7 +48,6 @@ class Bootstrap
         }
 
         $this->enforce_portal_scope($c, $m);
-        $this->enforce_learner_scope($c, $m);
 
         $co->$m();
     }
@@ -316,14 +315,6 @@ class Bootstrap
             return;
         }
 
-        if ($name === 'trainingcontroller' && TrainingAccess::is_learner_page($method)) {
-            return;
-        }
-
-        if ($name === 'apicontroller' && TrainingAccess::is_learner_api($method)) {
-            return;
-        }
-
         /* The assistant's actions are shared with staff and scope themselves to
            the caller's client inside AiAssistant. */
         if ($name === 'apicontroller' && strpos($method, 'ai_') === 0) {
@@ -352,43 +343,6 @@ class Bootstrap
 
         if ($name === 'indexcontroller' && !$this->is_post()) {
             header('Location: /portal');
-            exit;
-        }
-
-        Errors::access_denied();
-        exit;
-    }
-
-    /**
-     * A Learner account, staff or portal, reaches only its own training, its
-     * profile and signing out. Every other page and API action is refused.
-     */
-    private function enforce_learner_scope(string $controller_name, string $method): void
-    {
-        if (!TrainingAccess::is_learner_role()) {
-            return;
-        }
-
-        $name = strtolower($controller_name);
-
-        if (in_array($name, array('profilecontroller', 'accountcontroller', 'logoutcontroller'), true)) {
-            return;
-        }
-
-        if ($name === 'trainingcontroller' && TrainingAccess::is_learner_page($method)) {
-            return;
-        }
-
-        if ($name === 'apicontroller' && (TrainingAccess::is_learner_api($method) || in_array($method, array('change_passwordAction', 'save_profileAction', 'logoutAction'), true))) {
-            return;
-        }
-
-        if ($name === 'apicontroller' && $method === 'end_impersonationAction' && (int) Session::get('impersonator_id') > 0) {
-            return;
-        }
-
-        if (in_array($name, array('indexcontroller', 'portalcontroller'), true) && !$this->is_post()) {
-            header('Location: /training/my');
             exit;
         }
 

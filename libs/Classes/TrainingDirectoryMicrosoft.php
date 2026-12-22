@@ -1,9 +1,8 @@
 <?php
 /**
  * Microsoft 365 reader over Microsoft Graph v1.0 with app-only (client
- * credentials) access. Application permissions: User.Read.All and
- * GroupMember.Read.All, approved by the client's administrator through the
- * admin consent link. Read only.
+ * credentials) access. Application permission: User.Read.All, approved by
+ * the client's administrator through the admin consent link. Read only.
  */
 class TrainingDirectoryMicrosoft extends TrainingDirectoryProvider
 {
@@ -13,12 +12,7 @@ class TrainingDirectoryMicrosoft extends TrainingDirectoryProvider
 
     const SCOPE = 'https://graph.microsoft.com/.default';
 
-    const PERMISSIONS = array(
-        'User.Read.All',
-        'GroupMember.Read.All'
-    );
-
-    const USER_FIELDS = 'id,displayName,givenName,surname,mail,userPrincipalName,department,jobTitle,accountEnabled,userType,employeeType';
+    const USER_FIELDS = 'id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled,userType,employeeType';
 
     const PAGE_SIZE = 999;
 
@@ -125,51 +119,6 @@ class TrainingDirectoryMicrosoft extends TrainingDirectoryProvider
         });
     }
 
-    public function groups(): array
-    {
-        $url = self::GRAPH.'/groups?$select=id,displayName&$top='.self::PAGE_SIZE;
-        $groups = $this->all_pages($url, function (array $page) {
-            $out = array();
-            foreach (($page['value'] ?? array()) as $row) {
-                if (is_array($row) && !empty($row['id'])) {
-                    $out[] = array(
-                        'id' => (string) $row['id'],
-                        'name' => (string) ($row['displayName'] ?? $row['id'])
-                    );
-                }
-            }
-            return array(
-                $out,
-                (string) ($page['@odata.nextLink'] ?? '')
-            );
-        });
-        usort($groups, function ($a, $b) {
-            return strcasecmp($a['name'], $b['name']);
-        });
-
-        return $groups;
-    }
-
-    public function group_member_ids(string $group_id): array
-    {
-        $url = self::GRAPH.'/groups/'.rawurlencode($group_id).'/transitiveMembers/microsoft.graph.user?$select=id&$top='.self::PAGE_SIZE.'&$count=true';
-
-        return $this->all_pages($url, function (array $page) {
-            $out = array();
-            foreach (($page['value'] ?? array()) as $row) {
-                if (is_array($row) && !empty($row['id'])) {
-                    $out[] = (string) $row['id'];
-                }
-            }
-            return array(
-                $out,
-                (string) ($page['@odata.nextLink'] ?? '')
-            );
-        }, array(
-            'ConsistencyLevel' => 'eventual'
-        ));
-    }
-
     protected function probe(): void
     {
         $this->get_json(self::GRAPH.'/users?$select=id&$top=1');
@@ -202,8 +151,6 @@ class TrainingDirectoryMicrosoft extends TrainingDirectoryProvider
             'first_name' => $first,
             'last_name' => $last,
             'email' => strtolower($email),
-            'department' => trim((string) ($row['department'] ?? '')),
-            'job_title' => trim((string) ($row['jobTitle'] ?? '')),
             'enabled' => !array_key_exists('accountEnabled', $row) || $row['accountEnabled'] !== false,
             'guest' => strcasecmp((string) ($row['userType'] ?? 'Member'), 'Guest') === 0 || stripos($upn, '#EXT#') !== false,
             'service' => $service

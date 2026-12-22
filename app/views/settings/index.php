@@ -12,7 +12,6 @@
             <button class="nav-link submenu__link" id="tab_branding_btn" data-bs-toggle="pill" data-bs-target="#tab_branding" type="button" role="tab" aria-controls="tab_branding" aria-selected="false">Branding</button>
             <button class="nav-link submenu__link" id="tab_security_btn" data-bs-toggle="pill" data-bs-target="#tab_security" type="button" role="tab" aria-controls="tab_security" aria-selected="false">Security</button>
             <button class="nav-link submenu__link" id="tab_billing_btn" data-bs-toggle="pill" data-bs-target="#tab_billing" type="button" role="tab" aria-controls="tab_billing" aria-selected="false">Billing</button>
-            <button class="nav-link submenu__link" id="tab_training_btn" data-bs-toggle="pill" data-bs-target="#tab_training" type="button" role="tab" aria-controls="tab_training" aria-selected="false">Training</button>
         </nav>
 
         <div class="tab-content settings-panes">
@@ -362,7 +361,6 @@
                     </div>
                 </section>
             </div>
-            <?php require Main::app_path().'/app/views/partials/training_settings_tab.php'; ?>
             <div class="savebar" id="savebar">
                 <span class="savebar__status" id="savebar_text" aria-live="polite"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading settings&hellip;</span>
                 <span class="savebar__actions">
@@ -704,7 +702,7 @@ $(document).ready(function () {
 
     function sync_savebar_visibility() {
         var active = $(".submenu__link.active").attr("id");
-        $("#savebar").prop("hidden", active === "tab_security_btn" || active === "tab_billing_btn" || active === "tab_training_btn");
+        $("#savebar").prop("hidden", active === "tab_security_btn" || active === "tab_billing_btn");
     }
 
     $('.submenu__link').on("shown.bs.tab", function () {

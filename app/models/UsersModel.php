@@ -1,5 +1,7 @@
 <?php
 class UsersModel extends Model {
+    /** user_roles.id of the old Learner role. Leftover Learner accounts from the old Training build stay hidden until the training schema change removes them. */
+    const LEARNER_ROLE_ID = 4;
 
     /**
      * A user belongs to one company. For staff that is their firm; for a client
@@ -75,7 +77,7 @@ class UsersModel extends Model {
                 WHERE
                     c.id = :company_id
                     and
-                    u.role_id <> ".TrainingAccess::LEARNER_ROLE_ID."
+                    u.role_id <> ".self::LEARNER_ROLE_ID."
                     and
                     u.deleted = 0
                 ORDER BY
@@ -97,7 +99,7 @@ class UsersModel extends Model {
                     and 
                     user_type = 'staff' 
                     and 
-                    role_id <> ".TrainingAccess::LEARNER_ROLE_ID."
+                    role_id <> ".self::LEARNER_ROLE_ID."
                     and 
                     deleted = 0";
         $rows = parent::select($sql, $where);
@@ -601,7 +603,7 @@ class UsersModel extends Model {
                 WHERE 
                     r.deleted = 0
                     and
-                    r.id <> ".TrainingAccess::LEARNER_ROLE_ID."
+                    r.id <> ".self::LEARNER_ROLE_ID."
                 ORDER BY 
                     r.role_name";
         return parent::select($sql);
