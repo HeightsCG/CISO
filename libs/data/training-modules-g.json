@@ -140,7 +140,7 @@
                   "correct": true
                 },
                 {
-                  "text": "On day one, before anyone notices",
+                  "text": "On the first day, before anyone notices",
                   "correct": false
                 }
               ],
@@ -400,7 +400,7 @@
                   "correct": true
                 },
                 {
-                  "text": "A routine change, safe because the thread is real",
+                  "text": "A routine change that is safe because the thread history is real",
                   "correct": false
                 },
                 {
@@ -597,7 +597,7 @@
               "prompt": "Which of these is a sign your account may be taken over?",
               "choices": [
                 {
-                  "text": "A newsletter you signed up for arrived",
+                  "text": "A newsletter you signed up for arrived as usual",
                   "correct": false
                 },
                 {
@@ -643,7 +643,7 @@
               "prompt": "Why should you reset your sign-in details from a device you trust?",
               "choices": [
                 {
-                  "text": "Trusted devices create stronger passwords",
+                  "text": "Trusted devices create stronger passwords for you",
                   "correct": false
                 },
                 {
@@ -828,7 +828,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Nothing. Marketing may never get contact details",
+                  "text": "Nothing, since marketing may never get contact details",
                   "correct": false
                 },
                 {
@@ -1149,7 +1149,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Hide the Wi-Fi name from neighbors",
+                  "text": "Hide the Wi-Fi network name from neighbors",
                   "correct": false
                 },
                 {
@@ -1348,7 +1348,7 @@
               "prompt": "You want to post a photo taken at your desk. What should you check first?",
               "choices": [
                 {
-                  "text": "That the lighting and framing look good",
+                  "text": "That the lighting and framing look professional",
                   "correct": false
                 },
                 {
@@ -2135,7 +2135,7 @@
               "prompt": "What does a meeting lobby or waiting room do?",
               "choices": [
                 {
-                  "text": "Records the meeting automatically",
+                  "text": "Records the meeting automatically for later",
                   "correct": false
                 },
                 {
@@ -2235,7 +2235,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Whether the figures were already emailed",
+                  "text": "Whether the figures have already been shared by email",
                   "correct": false
                 },
                 {
@@ -2371,7 +2371,7 @@
               "prompt": "Why are mistakes by insiders especially risky?",
               "choices": [
                 {
-                  "text": "Insiders are more careless than outsiders",
+                  "text": "Insiders are usually more careless than outsiders are",
                   "correct": false
                 },
                 {

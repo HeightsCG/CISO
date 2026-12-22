@@ -575,7 +575,7 @@
               "prompt": "You can open a customer's record. Does that make it acceptable to look up a neighbor who is a customer?",
               "choices": [
                 {
-                  "text": "Yes, because the system allowed you to open it",
+                  "text": "Yes, since the system let you in",
                   "correct": false
                 },
                 {
@@ -598,7 +598,7 @@
               "prompt": "Your project ended three months ago and you still have access to its folder. What should you do?",
               "choices": [
                 {
-                  "text": "Keep it in case the project starts again",
+                  "text": "Keep it in case you need it",
                   "correct": false
                 },
                 {
@@ -652,7 +652,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Whether the folder is backed up every night",
+                  "text": "Whether it is backed up nightly",
                   "correct": false
                 },
                 {
@@ -1304,7 +1304,7 @@
                   "correct": false
                 },
                 {
-                  "text": "In your checked bag, secured with a travel lock",
+                  "text": "In your checked bag, locked",
                   "correct": false
                 },
                 {
@@ -1666,7 +1666,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Ask the same tool to summarize it again",
+                  "text": "Ask the tool to summarize it again",
                   "correct": false
                 },
                 {
@@ -1853,7 +1853,7 @@
                   "correct": false
                 },
                 {
-                  "text": "No. Reply in the thread and ask if it is genuine",
+                  "text": "No. Reply in the thread and ask if it's real",
                   "correct": false
                 }
               ],
@@ -2118,7 +2118,7 @@
                   "correct": false
                 },
                 {
-                  "text": "The files might be needed for a future project",
+                  "text": "They may be needed for a later project",
                   "correct": false
                 }
               ],
@@ -2141,7 +2141,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Give your best guess at what happened to be helpful",
+                  "text": "Give your best guess at what happened",
                   "correct": false
                 }
               ],
@@ -2246,7 +2246,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Senior management, since they signed the contract",
+                  "text": "Senior management, who signed the contract",
                   "correct": false
                 },
                 {
@@ -2323,7 +2323,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Ask a few customers informally whether they mind",
+                  "text": "Ask a few customers if they mind",
                   "correct": false
                 }
               ],
@@ -2448,7 +2448,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Disagreeing with a management decision in a meeting",
+                  "text": "Disagreeing with a management decision",
                   "correct": false
                 },
                 {
@@ -2544,7 +2544,7 @@
                   "correct": false
                 },
                 {
-                  "text": "It is fine if your personal storage has a password",
+                  "text": "It's fine if personal storage has a password",
                   "correct": false
                 },
                 {

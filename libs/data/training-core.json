@@ -134,7 +134,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Yes, just this once, since it’s urgent",
+                  "text": "Yes, just this once, for today only",
                   "correct": false
                 }
               ],
@@ -153,7 +153,7 @@
                   "correct": false
                 },
                 {
-                  "text": "A password-protected spreadsheet in your files",
+                  "text": "A spreadsheet saved in your work folder",
                   "correct": false
                 }
               ],
@@ -262,7 +262,7 @@
                   "correct": false
                 },
                 {
-                  "text": "The length and formatting of the message",
+                  "text": "The word count and length of the message",
                   "correct": false
                 }
               ],
@@ -390,44 +390,44 @@
             ],
             "cards": [
               {
-                "text": "A calendar invite from a coworker's full company address for the weekly team meeting you always attend.",
+                "text": "A calendar invite from a coworker’s full company address for the weekly team meeting you always attend.",
                 "category": "Safe",
                 "explanation": "The full address is right, the request is normal and nothing asks you to log in or open a file."
               },
               {
-                "text": "\"IT Support\" <it-support@company-helpdesk.co> says your mailbox is full and asks you to sign in to keep your email.",
+                "text": "\"IT Support\" <it-support@example-helpdesk.co> says your mailbox is full and asks you to sign in to keep your email.",
                 "category": "Dangerous",
-                "explanation": "Clues: the address ends in .co and is not the company's own, it creates urgency, and it asks you to sign in."
+                "explanation": "Clues: the address ends in .co and is not the company’s own, it creates urgency, and it asks you to sign in."
               },
               {
-                "text": "A known client's real address sends a shared file link that opens a page asking for your email password.",
+                "text": "A known client’s real address sends a shared file link that opens a page asking for your email password.",
                 "category": "Dangerous",
                 "explanation": "Clues: real accounts get stolen, and a file link that asks for your password is the attack. Call the client at a number you already have."
               },
               {
-                "text": "A delivery notice with a QR code to \"reschedule your package\", for an order you don't remember placing.",
+                "text": "A delivery notice with a QR code to \"reschedule your package\", for an order you don’t remember placing.",
                 "category": "Suspicious",
-                "explanation": "Clues: you weren't expecting it, and a QR code is a link you can't read. Check the order on the carrier's site yourself."
+                "explanation": "Clues: you weren’t expecting it, and a QR code is a link you can’t read. Check the order on the carrier’s site yourself."
               },
               {
                 "text": "An unexpected invoice attachment from a vendor you use, asking you to enable content to view it.",
                 "category": "Dangerous",
-                "explanation": "Clues: you didn't expect the file, and turning on content or macros is a common way to run harmful code."
+                "explanation": "Clues: you didn’t expect the file, and turning on content or macros is a common way to run harmful code."
               },
               {
-                "text": "The company newsletter from the communications team's usual address, with links to the company's own site.",
+                "text": "The company newsletter from the communications team’s usual address, with links to the company’s own site.",
                 "category": "Safe",
                 "explanation": "The sender and links match what you already know, and nothing asks for action or a login."
               },
               {
-                "text": "A coworker's real address writes in perfect English asking you to buy gift cards for a client today and keep it quiet.",
-                "category": "Suspicious",
+                "text": "A coworker’s real address writes in perfect English asking you to buy gift cards for a client today and keep it quiet.",
+                "category": "Dangerous",
                 "explanation": "Clues: clean writing proves nothing, and an unusual request with secrecy and a rush means you check with them another way."
               },
               {
                 "text": "\"Payroll\" from a display name you recognize, but the address is a free webmail account, asking you to confirm your bank details.",
                 "category": "Dangerous",
-                "explanation": "Clues: the display name can say anything, the address isn't the company's, and it asks for financial details."
+                "explanation": "Clues: the display name can say anything, the address isn’t the company’s, and it asks for financial details."
               }
             ]
           }
@@ -487,7 +487,7 @@
                   "correct": false
                 },
                 {
-                  "text": "It only matters if you scan it with a work laptop",
+                  "text": "It only matters if you scan it with your work phone",
                   "correct": false
                 }
               ],
@@ -589,7 +589,7 @@
           "instructions": "Using the password manager’s own report, the learner replaces reused or weak work passwords and turns on MFA where it is missing. They confirm each step. The LMS never collects or stores a password.",
           "data": {
             "items": [
-              "I opened the password manager's own report for my work accounts.",
+              "I opened the password manager’s own report for my work accounts.",
               "I replaced every reused or weak work password it listed.",
               "I turned on MFA for every work account where it was missing.",
               "I used the strongest second step each account offers."
@@ -632,7 +632,7 @@
                   "correct": false
                 },
                 {
-                  "text": "A security question only you can answer",
+                  "text": "A security question you set up",
                   "correct": false
                 }
               ],
@@ -771,7 +771,7 @@
                 "explanation": "Internal stays inside the company. Share it through company email or the company intranet, not outside."
               },
               {
-                "text": "A client's signed contract and pricing.",
+                "text": "A client’s signed contract and pricing.",
                 "category": "Confidential",
                 "explanation": "Confidential is limited to people who need it. Send it with the approved secure method to named people only."
               },
@@ -781,12 +781,12 @@
                 "explanation": "Restricted has rules set by law or contract. Use only the approved secure method, and only to people who need it for their job."
               },
               {
-                "text": "A patient's health record from a client project.",
+                "text": "A patient’s health record from a client project.",
                 "category": "Restricted",
                 "explanation": "Health records are restricted. Use only the approved secure method, never personal email or a USB drive."
               },
               {
-                "text": "Next quarter's sales forecast for the leadership team.",
+                "text": "Next quarter’s sales forecast for the leadership team.",
                 "category": "Confidential",
                 "explanation": "Limit it to the people who need it and send it with the approved secure method."
               },
@@ -796,7 +796,7 @@
                 "explanation": "Keep it inside the company. Share it through company systems only."
               },
               {
-                "text": "A customer's payment card number taken over the phone.",
+                "text": "A customer’s payment card number taken over the phone.",
                 "category": "Restricted",
                 "explanation": "Card numbers are restricted. Never email them. Use only the approved secure method."
               }
@@ -967,7 +967,7 @@
               "My screen locks by itself when I step away.",
               "Disk encryption is turned on.",
               "No unknown browser extensions are installed.",
-              "I contacted IT about anything above that failed."
+              "If anything above failed, I contacted IT."
             ]
           }
         },
@@ -1129,10 +1129,11 @@
           "instructions": "The learner works through a short checklist for their router, Wi-Fi, workspace and devices. People who never work remotely do the travel version instead.",
           "data": {
             "items": [
-              "Router: the default admin password is changed and the router is updated. If you never work remotely: I will take only the devices and data I need when I travel.",
-              "Wi-Fi: the network has a strong password, and guests and smart gadgets are on a separate network. If you never work remotely: I will use my phone's hotspot or the approved secure access on public Wi-Fi.",
-              "Workspace: people nearby can't see my screen or hear my calls. If you never work remotely: I keep my screen and calls private in public places.",
-              "Devices: family members don't use my work devices. If you never work remotely: I keep devices with me, not in checked bags, and carry my own charger."
+              "Router: the default admin password is changed and the router is updated, or I never work remotely.",
+              "Wi-Fi: it has a strong password, with guests and smart gadgets on a separate network, or I never work remotely.",
+              "Workspace: people nearby can’t see my screen or hear my calls, at home or in public places.",
+              "Devices: family members don’t use my work devices.",
+              "Travel: I take only the devices and data I need, keep them with me, not in checked bags, and carry my own charger."
             ]
           }
         },
@@ -1296,7 +1297,7 @@
             "start": "n1",
             "nodes": {
               "n1": {
-                "text": "Your phone rings. The caller sounds exactly like a company leader. \"I'm about to board a flight. I need you to send a payment to a new supplier in the next 20 minutes. Keep this between us until it's done.\" What do you do?",
+                "text": "Your phone rings. The caller sounds exactly like a company leader. \"I’m about to board a flight. I need you to send a payment to a new supplier in the next 20 minutes. Keep this between us until it’s done.\" What do you do?",
                 "choices": [
                   {
                     "text": "Start the payment right away.",
@@ -1304,7 +1305,7 @@
                     "feedback": "Money, a rush and secrecy together are the warning signs. A voice can be copied."
                   },
                   {
-                    "text": "Say you'll call back, and end the call.",
+                    "text": "Say you’ll call back, and end the call.",
                     "next": "n2",
                     "feedback": "Good. Judge the request, not the voice."
                   },
@@ -1316,7 +1317,7 @@
                 ]
               },
               "n3": {
-                "text": "The caller answers your questions easily and says, \"I don't have time for this. Just do it.\" What now?",
+                "text": "The caller answers your questions easily and says, \"I don’t have time for this. Just do it.\" What now?",
                 "choices": [
                   {
                     "text": "Send the payment. They passed your questions.",
@@ -1336,12 +1337,12 @@
                   {
                     "text": "The number that just called you.",
                     "next": "bad_callback",
-                    "feedback": "The attacker controls any number they give you, including the one they called from."
+                    "feedback": "The number that called you may be faked or belong to the attacker. Use one you look up yourself."
                   },
                   {
                     "text": "The number in the company directory.",
                     "next": "n4",
-                    "feedback": "Good. That's a number you looked up yourself."
+                    "feedback": "Good. That’s a number you looked up yourself."
                   },
                   {
                     "text": "The number in the follow-up text that just arrived.",
@@ -1381,7 +1382,7 @@
                 "outcome": "poor"
               },
               "good_end": {
-                "text": "You verified the request, refused it and reported it. That's the call back rule working.",
+                "text": "You verified the request, refused it and reported it. That’s the call back rule working.",
                 "end": true,
                 "outcome": "good"
               }
@@ -1546,7 +1547,7 @@
           "required": true,
           "instructions": "The learner gets sample prompts stuffed with sensitive details and rewrites each one to get the same help without the private information.",
           "data": {
-            "prompt": "Rewrite each prompt so it gets the same help without the private information.\n\n1. \"Summarize this contract between us and Northwind Medical, including the pricing and the patient data terms: [full contract pasted].\"\n\n2. \"Write a warning letter to Jane Rivera, employee ID 44821, salary $68,000, about her missed deadlines on the Acme account.\"\n\n3. \"Fix the bug in this code. Our database password is in line 3.\"",
+            "prompt": "Rewrite each prompt so it gets the same help without the private information.\n\n1. \"Summarize this contract between us and Example Medical Group, including the pricing and the patient data terms: [full contract pasted].\"\n\n2. \"Write a warning letter to Alex Sample, employee ID 12345, salary $50,000, about her missed deadlines on the Example Corp account.\"\n\n3. \"Fix the bug in this code. Our database password is in line 3.\"",
             "guidance": "Keep the task and drop the details. Replace names, numbers, contract text, salaries and anything confidential with general descriptions or placeholders, and never include a password.",
             "min_words": 30
           }
@@ -1719,29 +1720,29 @@
                 "explanation": "Nothing has changed and the second approval is done."
               },
               {
-                "text": "A longtime vendor emails to say their bank details have changed and asks you to update them before paying this week's invoice.",
+                "text": "A longtime vendor emails to say their bank details have changed and asks you to update them before paying this week’s invoice.",
                 "category": "Verify",
                 "explanation": "New bank details are a warning sign. Call the vendor at a number already on file before you change anything."
               },
               {
                 "text": "The owner emails from a personal address asking for an urgent wire to a new supplier and says to keep it between you.",
                 "category": "Stop",
-                "explanation": "Rush, secrecy, a new payee and an unusual address. Stop and verify with the owner by a known number."
+                "explanation": "Rush, secrecy, a new payee and an unusual address. Don’t pay. Report it to {{REPORTING_CONTACT}}, then check with the owner by a known number."
               },
               {
-                "text": "An employee emails HR asking to change their direct deposit account before Friday's payroll.",
+                "text": "An employee emails HR asking to change their direct deposit account before Friday’s payroll.",
                 "category": "Verify",
                 "explanation": "Confirm with the employee in person or by a known number before making the change."
               },
               {
                 "text": "An email thread with a client suddenly continues from an address with one letter different, asking you to pay a deposit to a new account.",
                 "category": "Stop",
-                "explanation": "A small change in the address is a warning sign. Don't pay. Verify with the client using a number already on file."
+                "explanation": "A small change in the address is a warning sign. Don’t pay. Report it to {{REPORTING_CONTACT}}, then call the client at a number already on file."
               },
               {
                 "text": "A request to buy gift cards for a client event, with the codes sent back by email.",
                 "category": "Stop",
-                "explanation": "Gift cards are a classic scam payment. Stop and report it."
+                "explanation": "Gift cards are a classic scam payment. Don’t buy them. Report it to {{REPORTING_CONTACT}}."
               },
               {
                 "text": "An invoice that matches a signed purchase order, with bank details already on file, routed through the normal approval steps.",
@@ -1912,7 +1913,7 @@
             "start": "n1",
             "nodes": {
               "n1": {
-                "text": "Monday morning. Several files on your laptop won't open, and their names end in strange letters. What do you do?",
+                "text": "Monday morning. Several files on your laptop won’t open, and their names end in strange letters. What do you do?",
                 "choices": [
                   {
                     "text": "Treat it as a possible attack and act now.",
@@ -1922,7 +1923,7 @@
                   {
                     "text": "Restart the laptop and see if it clears up.",
                     "next": "n_restart",
-                    "feedback": "Restarting can destroy evidence and doesn't stop the attack."
+                    "feedback": "Restarting can destroy evidence and doesn’t stop the attack."
                   }
                 ]
               },
@@ -1931,7 +1932,7 @@
                 "choices": [
                   {
                     "text": "Disconnect from the network, then call the emergency contact.",
-                    "next": "n3",
+                    "next": "n3b",
                     "feedback": "Right. Disconnecting can keep it from spreading."
                   },
                   {
@@ -1957,7 +1958,7 @@
                   {
                     "text": "Try to fix it yourself.",
                     "next": "bad_fix",
-                    "feedback": "Don't try to fix it. You could spread it or destroy evidence."
+                    "feedback": "Don’t try to fix it. You could spread it or destroy evidence."
                   }
                 ]
               },
@@ -1966,7 +1967,7 @@
                 "choices": [
                   {
                     "text": "Call {{EMERGENCY_CONTACT}} by phone.",
-                    "next": "n4",
+                    "next": "n4b",
                     "feedback": "Right. Email may not be safe during an attack."
                   },
                   {
@@ -1977,7 +1978,7 @@
                 ]
               },
               "n3": {
-                "text": "You're disconnected and the laptop is still on. How do you report it?",
+                "text": "You’re disconnected and the laptop is still on. How do you report it?",
                 "choices": [
                   {
                     "text": "Call {{EMERGENCY_CONTACT}} by phone.",
@@ -1996,23 +1997,23 @@
                 "choices": [
                   {
                     "text": "Call {{EMERGENCY_CONTACT}} by phone.",
-                    "next": "n4",
+                    "next": "n4b",
                     "feedback": "Good. Use the phone from here on."
                   }
                 ]
               },
               "n4": {
-                "text": "The response team is on it. A friend who's a reporter texts to ask whether the company was hacked. What do you say?",
+                "text": "The response team is on it. A friend who’s a reporter texts to ask whether the company was hacked. What do you say?",
                 "choices": [
                   {
-                    "text": "Send them to the company's designated contact.",
+                    "text": "Send them to the company’s designated contact.",
                     "next": "good_end",
                     "feedback": "Right. Wrong or early statements can hurt customers and the company."
                   },
                   {
-                    "text": "Tell them what you've seen so far.",
+                    "text": "Tell them what you’ve seen so far.",
                     "next": "poor_press",
-                    "feedback": "Don't talk to the press or post about it."
+                    "feedback": "Don’t talk to the press or post about it."
                   }
                 ]
               },
@@ -2033,6 +2034,41 @@
               },
               "good_end": {
                 "text": "What helped: you spotted the signs, disconnected, called the emergency contact and sent the press to the designated contact. The response team could contain the attack.",
+                "end": true,
+                "outcome": "good"
+              },
+              "n3b": {
+                "text": "You’re disconnected and the laptop is still on. How do you report it?",
+                "choices": [
+                  {
+                    "text": "Call {{EMERGENCY_CONTACT}} by phone.",
+                    "next": "n4b",
+                    "feedback": "Good. Calling keeps the attacker from watching the response."
+                  },
+                  {
+                    "text": "Email the response team.",
+                    "next": "n_email",
+                    "feedback": "The attacker may be reading email."
+                  }
+                ]
+              },
+              "n4b": {
+                "text": "The response team is on it. A friend who’s a reporter texts to ask whether the company was hacked. What do you say?",
+                "choices": [
+                  {
+                    "text": "Send them to the company’s designated contact.",
+                    "next": "good_mixed",
+                    "feedback": "Right. Wrong or early statements can hurt customers and the company."
+                  },
+                  {
+                    "text": "Tell them what you’ve seen so far.",
+                    "next": "poor_press",
+                    "feedback": "Don’t talk to the press or post about it."
+                  }
+                ]
+              },
+              "good_mixed": {
+                "text": "The response team contained the attack. What helped: you disconnected, reported it and sent the press to the designated contact. What made it worse: restarting, shutting down or emailing during the attack cost time or destroyed evidence.",
                 "end": true,
                 "outcome": "good"
               }
@@ -2202,7 +2238,7 @@
               "I reviewed the files I have shared.",
               "I removed links that are open to anyone.",
               "I removed people who no longer need access.",
-              "I disconnected apps I don't use from my work account."
+              "I disconnected apps I don’t use from my work account."
             ]
           }
         },
@@ -2534,7 +2570,7 @@
                   "correct": false
                 },
                 {
-                  "text": "It only matters if you scan it with a work laptop",
+                  "text": "It only matters if you scan it with your work phone",
                   "correct": false
                 }
               ],
