@@ -1,23 +1,12 @@
 <?php
 /**
- * Helpers shared by the training API traits mixed into ApiController. Each
- * area of the training section owns one trait (TrainingApiLibrary, ...), so
- * its actions live in its own file. Action names: training_<area>_* for firm
- * staff, learn_* for learners (the only prefix a learner account may call).
+ * Helpers shared by the Training API traits mixed into ApiController. Each
+ * area owns one trait (TrainingApiLibrary, TrainingApiPrograms, ...).
+ * Staff actions are named training_*; the emailed training page calls the
+ * training_take_* actions, which are public and checked by their token.
  */
 trait TrainingApiBase
 {
-    private $training_model_instance = null;
-
-    private function training_model(): TrainingModel
-    {
-        if ($this->training_model_instance === null) {
-            $this->training_model_instance = new TrainingModel();
-        }
-
-        return $this->training_model_instance;
-    }
-
     /** A posted scalar, entity-decoded and trimmed. */
     private function t_input(string $key): string
     {
@@ -36,7 +25,7 @@ trait TrainingApiBase
     }
 
     /** A posted JSON string decoded to an array, or null when it is not valid JSON. */
-    private function t_json_input(string $key)
+    private function t_json(string $key)
     {
         $raw = $this->t_input($key);
 
@@ -65,27 +54,9 @@ trait TrainingApiBase
         ), $extra));
     }
 
-    /** The client row when the caller's firm owns it (0 = own team); refuses otherwise. */
-    private function t_client_or_fail(int $client_id)
+    /** Whether the database has the Training tables; until it does, lists come back empty. */
+    private function t_ready(): bool
     {
-        $client = $this->training_model()->get_client($client_id, TrainingAccess::firm_id());
-
-        if ($client === null) {
-            $this->t_fail('Client not found.');
-        }
-
-        return $client;
-    }
-
-    /** The program or template when the caller's firm owns it; refuses otherwise. */
-    private function t_program_or_fail(int $program_id)
-    {
-        $program = $this->training_model()->get_program($program_id, TrainingAccess::firm_id());
-
-        if ($program === null) {
-            $this->t_fail('Program not found.');
-        }
-
-        return $program;
+        return TrainingModel::schema_ready();
     }
 }

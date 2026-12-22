@@ -25,13 +25,6 @@
 <script src="https://cdn.datatables.net/buttons/3.2.4/js/buttons.bootstrap5.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
 <script src="https://kit.fontawesome.com/5ec0dddd80.js" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="/css/training.css?v=<?php echo (int) @filemtime(Main::app_path().'/public/css/training.css'); ?>">
-<link rel="stylesheet" href="/css/training-library.css?v=<?php echo (int) @filemtime(Main::app_path().'/public/css/training-library.css'); ?>">
-<link rel="stylesheet" href="/css/training-programs.css?v=<?php echo (int) @filemtime(Main::app_path().'/public/css/training-programs.css'); ?>">
-<link rel="stylesheet" href="/css/training-learners.css?v=<?php echo (int) @filemtime(Main::app_path().'/public/css/training-learners.css'); ?>">
-<link rel="stylesheet" href="/css/training-schedule.css?v=<?php echo (int) @filemtime(Main::app_path().'/public/css/training-schedule.css'); ?>">
-<link rel="stylesheet" href="/css/training-directory.css?v=<?php echo (int) @filemtime(Main::app_path().'/public/css/training-directory.css'); ?>">
-<link rel="stylesheet" href="/css/training-results.css?v=<?php echo (int) @filemtime(Main::app_path().'/public/css/training-results.css'); ?>">
 <script src="/js/api.data.js?v=<?php echo (int) @filemtime(Main::app_path().'/public/js/api.data.js'); ?>"></script>
 <script src="/js/address.autocomplete.js?v=<?php echo (int) @filemtime(Main::app_path().'/public/js/address.autocomplete.js'); ?>"></script>
 <script src="/js/site.js?v=<?php echo (int) @filemtime(Main::app_path().'/public/js/site.js'); ?>"></script>
@@ -78,7 +71,7 @@ $(document).ready(function () {
 </head>
 <body class="app<?php echo !empty($this->preview_client) ? ' is-portal-preview' : ''; ?>">
 
-<div class="shell<?php echo (AiAssistant::configured() && !TrainingAccess::is_learner_role() && Session::get('ai_panel_open') !== 0) ? ' has-assist' : ''; ?>" id="shell">
+<div class="shell<?php echo (AiAssistant::configured() && Session::get('ai_panel_open') !== 0) ? ' has-assist' : ''; ?>" id="shell">
     <aside class="shell__nav" id="shell_nav">
         <div class="shell__brand">
             <img class="shell__logo" src="/images/logo-light.png" alt="CISO.aero">
@@ -86,12 +79,7 @@ $(document).ready(function () {
         <nav class="shell__menu" aria-label="Primary">
             <div class="shell__group">
                 <p class="shell__group-label">Menu</p>
-                <?php if (TrainingAccess::is_learner_role() && empty($this->preview_client)) { ?>
-                <a class="shell__link<?php echo $this->controller == 'training' ? ' is-active' : ''; ?>" href="/training/my">
-                    <i class="fa-thin fa-graduation-cap"></i>
-                    <span>My Training</span>
-                </a>
-                <?php } elseif (Session::get('user_type') === 'portal' || !empty($this->preview_client)) { ?>
+                <?php if (Session::get('user_type') === 'portal' || !empty($this->preview_client)) { ?>
                 <a class="shell__link<?php echo ($this->controller == 'portal' && $this->method != 'invoices') ? ' is-active' : ''; ?>" href="/portal">
                     <i class="fa-thin fa-house"></i>
                     <span>Your Assessments</span>
@@ -100,12 +88,6 @@ $(document).ready(function () {
                 <a class="shell__link<?php echo ($this->controller == 'portal' && $this->method == 'invoices') ? ' is-active' : ''; ?>" href="/portal/invoices">
                     <i class="fa-thin fa-file-invoice-dollar"></i>
                     <span>Invoices</span>
-                </a>
-                <?php } ?>
-                <?php if (Session::get('user_type') === 'portal' && TrainingAccess::has_learner_record()) { ?>
-                <a class="shell__link<?php echo $this->controller == 'training' ? ' is-active' : ''; ?>" href="/training/my">
-                    <i class="fa-thin fa-graduation-cap"></i>
-                    <span>My Training</span>
                 </a>
                 <?php } ?>
                 <?php } else { ?>
@@ -125,16 +107,10 @@ $(document).ready(function () {
                     <i class="fa-thin fa-clock"></i>
                     <span>Time</span>
                 </a>
-                <a class="shell__link<?php echo ($this->controller == 'training' && !TrainingAccess::is_learner_page(Main::method_name())) ? ' is-active' : ''; ?>" href="/training">
+                <a class="shell__link<?php echo $this->controller == 'training' ? ' is-active' : ''; ?>" href="/training">
                     <i class="fa-thin fa-graduation-cap"></i>
                     <span>Training</span>
                 </a>
-                <?php if (TrainingAccess::has_learner_record()) { ?>
-                <a class="shell__link<?php echo ($this->controller == 'training' && TrainingAccess::is_learner_page(Main::method_name())) ? ' is-active' : ''; ?>" href="/training/my">
-                    <i class="fa-thin fa-user-graduate"></i>
-                    <span>My Training</span>
-                </a>
-                <?php } ?>
                 <?php if ((int) Session::get('role_id') === 1) { ?>
                 <a class="shell__link<?php echo ($this->controller == 'billing' && in_array($this->method, array('index', 'invoice', 'form'), true)) ? ' is-active' : ''; ?>" href="/billing">
                     <i class="fa-thin fa-file-invoice-dollar"></i>
@@ -174,7 +150,7 @@ $(document).ready(function () {
             </button>
             <?php echo Crumbs::html($this); ?>
             <div class="shell__topbar-spacer"></div>
-            <?php if (AiAssistant::configured() && !TrainingAccess::is_learner_role()) { ?>
+            <?php if (AiAssistant::configured()) { ?>
             <button type="button" class="shell__assist-toggle" id="assist_toggle" aria-label="Show or hide the assistant">
                 <i class="fa-regular fa-sparkles"></i>
                 <span>Assistant</span>

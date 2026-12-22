@@ -1,16 +1,16 @@
 <?php
 /**
- * Training schedule worker (TrainingScheduler). Command line only, with
+ * Monthly Training worker (TrainingScheduler). Command line only, with
  * APPLICATION_ENV set as for the web app. Safe to run every few minutes:
- * every step is keyed by calendar month, and a database lock stops two runs
- * overlapping (the second exits at once).
+ * every send is keyed by person and program month, and a database lock
+ * stops two runs overlapping (the second exits at once).
  *   php bin/training-worker.php                      run now for every firm
  *   php bin/training-worker.php --firm=ID            one firm only
  *   php bin/training-worker.php --now="YYYY-MM-DD HH:MM"
  *                                                    simulate that moment (server timezone)
  * A real-clock run (no --now) also syncs each Connected directory connection
- * once a day (TrainingDirectorySync); a failed sync is logged and never stops
- * the schedule. Simulated runs never sync.
+ * once a day (TrainingDirectorySync); a failed sync is recorded and never
+ * stops the run. Simulated runs never sync.
  * Exit codes: 0 done, 1 not CLI, 2 bad environment or options, 3 another run
  * is going, 4 the run failed.
  */

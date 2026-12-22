@@ -6,8 +6,8 @@
  * following. Every failure is a TrainingDirectoryError whose message holds no
  * token, secret or response body.
  *
- * Users come back normalized: id, first_name, last_name, email, department,
- * job_title, enabled, guest, service.
+ * Users come back normalized: id, first_name, last_name, email, enabled,
+ * guest, service.
  */
 abstract class TrainingDirectoryProvider
 {
@@ -69,12 +69,6 @@ abstract class TrainingDirectoryProvider
     /** Every user in the directory, normalized. */
     abstract public function users(): array;
 
-    /** Groups to choose from: array of array(id, name). */
-    abstract public function groups(): array;
-
-    /** Ids of users in the group, nested groups included. */
-    abstract public function group_member_ids(string $group_id): array;
-
     /** A one-user read that proves the token can list users. */
     abstract protected function probe(): void;
 
@@ -86,7 +80,7 @@ abstract class TrainingDirectoryProvider
         $this->probe();
     }
 
-    /** The token fetched during this run, to be cached encrypted: array(token, expires_at) or null. */
+    /** The token fetched during this run, to be cached: array(token, expires_at) or null. */
     public function fresh_token()
     {
         if (!$this->fetched || $this->token === '') {
@@ -226,7 +220,7 @@ abstract class TrainingDirectoryProvider
             }
 
             if ($status === 404) {
-                throw new TrainingDirectoryError($this->provider_name().' could not find what was asked for (404). A chosen group may have been deleted.');
+                throw new TrainingDirectoryError($this->provider_name().' could not find what was asked for (404).');
             }
 
             if ($status < 200 || $status > 299) {
