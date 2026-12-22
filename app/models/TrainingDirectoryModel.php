@@ -292,24 +292,25 @@ class TrainingDirectoryModel extends Model
     /**
      * Whether the directory owner approved this connection for its current
      * tenant: Microsoft records the tenant GUID its admin consent returned for
-     * this connection's state; Google records the domain when the admin email
-     * is inside it. Changing the tenant or admin email clears it.
+     * this connection's state (legacy approvals may hold the matching domain);
+     * Google records the domain when the admin email is inside it. Changing
+     * the tenant or admin email clears it.
      */
     public static function consented(array $connection): bool
     {
         $consented = strtolower((string) ($connection['consented_tenant'] ?? ''));
         $tenant_ref = strtolower((string) ($connection['tenant_ref'] ?? ''));
 
-        if ($consented === '') {
+        if ($consented === '' || $tenant_ref === '') {
             return false;
         }
 
         if (($connection['provider'] ?? '') === 'Microsoft') {
-            if (!self::is_guid($consented)) {
-                return false;
+            if (self::is_guid($consented)) {
+                return !self::is_guid($tenant_ref) || $consented === $tenant_ref;
             }
 
-            return !self::is_guid($tenant_ref) || $consented === $tenant_ref;
+            return !self::is_guid($tenant_ref) && $consented === $tenant_ref;
         }
 
         return $consented === $tenant_ref;

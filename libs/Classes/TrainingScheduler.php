@@ -50,7 +50,7 @@ class TrainingScheduler
     /**
      * One worker run: takes the overlap lock, records the run in
      * training_job_runs and processes every firm (or one). When
-     * $sync_directories is true, due directory connections are synced before
+     * $sync_directories is true, due directory connections are synced after
      * releasing the lock. Returns a summary with status 'locked' when another
      * run is still going.
      */
@@ -90,10 +90,6 @@ class TrainingScheduler
                 }
             }
 
-            if ($sync_directories && class_exists('TrainingDirectorySync')) {
-                $totals['directory_syncs'] = $this->sync_directories($only_firm);
-            }
-
             $this->schedule->finish_run($run_id, 'Finished', json_encode($totals));
         } catch (Throwable $e) {
             $this->schedule->finish_run($run_id, 'Failed', mb_substr($e->getMessage(), 0, 2000));
@@ -102,6 +98,10 @@ class TrainingScheduler
         }
 
         $this->schedule->release_lock();
+
+        if ($sync_directories && class_exists('TrainingDirectorySync')) {
+            $totals['directory_syncs'] = $this->sync_directories($only_firm);
+        }
 
         return $totals;
     }
