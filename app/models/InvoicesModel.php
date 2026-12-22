@@ -42,11 +42,16 @@ class InvoicesModel extends Model {
                     CONCAT(UPPER(i.currency), ' ', FORMAT(i.amount_paid_cents / 100, 2)) AS amount_paid_display";
     }
 
-    public function load_invoices($company_id)
+    public function load_invoices($company_id, $client_id = 0)
     {
         $where = array(
             'company_id' => $company_id
         );
+
+        if ((int) $client_id > 0) {
+            $where['client_id'] = (int) $client_id;
+        }
+
         $sql = "SELECT
                     i.id,
                     i.client_id,
@@ -75,6 +80,7 @@ class InvoicesModel extends Model {
                     JOIN companies c ON c.id = i.client_id and c.parent_company_id = i.company_id
                 WHERE
                     i.company_id = :company_id
+                    ".((int) $client_id > 0 ? "and i.client_id = :client_id" : "")."
                     and
                     i.deleted = 0
                 ORDER BY

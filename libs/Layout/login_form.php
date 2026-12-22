@@ -159,9 +159,11 @@ $(document).ready(function () {
         }
     });
 
+    var mfa_done = false;
+
     $("#do_mfa").click(function () {
 
-        if ($("#do_mfa").prop("disabled")) {
+        if (mfa_done || $("#do_mfa").prop("disabled")) {
             return;
         }
 
@@ -178,6 +180,7 @@ $(document).ready(function () {
         ApiDataSvc.apiCall('post', 'mfa_verify', { code: $("#mfa_code").val() }, function (data) {
             var obj = JSON.parse(data);
             if (obj.success) {
+                mfa_done = true;
                 toastr.success(obj.message);
                 set_loading("do_mfa", true);
                 setTimeout(function () {
