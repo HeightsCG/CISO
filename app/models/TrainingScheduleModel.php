@@ -73,7 +73,7 @@ class TrainingScheduleModel extends Model
         parent::update('training_job_runs', $data, 'id = :id', $where);
     }
 
-    /** Connected directory connections not yet synced on the given firm-local day (Y-m-d, as stored). */
+    /** Connected or previously connected (Error) directory connections not yet synced on the given day (Y-m-d, as stored). */
     public function connections_due(string $day_start): array
     {
         $where = array(
@@ -82,7 +82,7 @@ class TrainingScheduleModel extends Model
         $sql = "SELECT d.id, d.company_id
                 FROM training_directory_connections d
                 JOIN companies c ON c.id = d.company_id and c.parent_company_id = 0 and c.deleted = 0
-                WHERE d.deleted = 0 and d.connection_status = 'Connected'
+                WHERE d.deleted = 0 and d.connection_status IN ('Connected', 'Error')
                       and (d.last_sync_at IS NULL or d.last_sync_at < :day_start)
                 ORDER BY d.company_id, d.id";
 

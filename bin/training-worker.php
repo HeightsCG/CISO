@@ -76,39 +76,11 @@ if (isset($options['firm'])) {
 }
 
 try {
-    $result = (new TrainingScheduler())->run($now, $firm);
+    $result = (new TrainingScheduler())->run($now, $firm, !isset($options['now']));
 } catch (Throwable $e) {
     error_log('[training-worker] '.$e->getMessage().' at '.$e->getFile().':'.$e->getLine());
     fwrite(STDERR, "[training-worker] failed: ".$e->getMessage()."\n");
     exit(4);
-}
-
-if (!isset($options['now']) && $result['status'] !== 'locked' && class_exists('TrainingDirectorySync')) {
-    $synced = 0;
-    $day_start = (new DateTimeImmutable('today'))->format('Y-m-d H:i:s');
-
-    try {
-        $connections = (new TrainingScheduleModel())->connections_due($day_start);
-    } catch (Throwable $e) {
-        $connections = array();
-        error_log('[training-worker] directory list failed: '.$e->getMessage());
-    }
-
-    $sync = count($connections) > 0 ? new TrainingDirectorySync() : null;
-
-    foreach ($connections as $connection) {
-        if ($firm > 0 && (int) $connection['company_id'] !== $firm) {
-            continue;
-        }
-        try {
-            $sync->run((int) $connection['company_id'], (int) $connection['id'], 0);
-            $synced++;
-        } catch (Throwable $e) {
-            error_log('[training-worker] directory sync '.(int) $connection['id'].' failed: '.$e->getMessage());
-        }
-    }
-
-    $result['directory_syncs'] = $synced;
 }
 
 echo '[training-worker] '.$now->format('Y-m-d H:i').' '.json_encode($result)."\n";

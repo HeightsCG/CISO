@@ -49,10 +49,12 @@ class TrainingScheduler
 
     /**
      * One worker run: takes the overlap lock, records the run in
-     * training_job_runs and processes every firm (or one). Returns a summary
-     * with status 'locked' when another run is still going.
+     * training_job_runs and processes every firm (or one). When
+     * $sync_directories is true, due directory connections are synced before
+     * releasing the lock. Returns a summary with status 'locked' when another
+     * run is still going.
      */
-    public function run(DateTimeImmutable $now, int $only_firm = 0): array
+    public function run(DateTimeImmutable $now, int $only_firm = 0, bool $sync_directories = false): array
     {
         if (!$this->schedule->acquire_lock()) {
             return array(
@@ -88,6 +90,10 @@ class TrainingScheduler
                 }
             }
 
+            if ($sync_directories && class_exists('TrainingDirectorySync')) {
+                $totals['directory_syncs'] = $this->sync_directories($only_firm);
+            }
+
             $this->schedule->finish_run($run_id, 'Finished', json_encode($totals));
         } catch (Throwable $e) {
             $this->schedule->finish_run($run_id, 'Failed', mb_substr($e->getMessage(), 0, 2000));
@@ -98,6 +104,35 @@ class TrainingScheduler
         $this->schedule->release_lock();
 
         return $totals;
+    }
+
+    private function sync_directories(int $only_firm): int
+    {
+        $synced = 0;
+        $day_start = (new DateTimeImmutable('today'))->format('Y-m-d H:i:s');
+
+        try {
+            $connections = $this->schedule->connections_due($day_start);
+        } catch (Throwable $e) {
+            error_log('[training-worker] directory list failed: '.$e->getMessage());
+            return 0;
+        }
+
+        $sync = count($connections) > 0 ? new TrainingDirectorySync() : null;
+
+        foreach ($connections as $connection) {
+            if ($only_firm > 0 && (int) $connection['company_id'] !== $only_firm) {
+                continue;
+            }
+            try {
+                $sync->run((int) $connection['company_id'], (int) $connection['id'], 0);
+                $synced++;
+            } catch (Throwable $e) {
+                error_log('[training-worker] directory sync '.(int) $connection['id'].' failed: '.$e->getMessage());
+            }
+        }
+
+        return $synced;
     }
 
     /** Processes one firm at one moment. Returns counts of what was done. */

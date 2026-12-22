@@ -14,7 +14,7 @@ class TrainingLibraryModel extends Model
     public function __construct()
     {
         parent::__construct();
-        $this->training = new TrainingModel();
+        $this->training = new TrainingModel($this->db);
     }
 
     public function training(): TrainingModel
@@ -389,9 +389,8 @@ class TrainingLibraryModel extends Model
 
         $content['review_status'] = 'Needs Review';
         $before = $module['content'];
-        $encoded = TrainingImport::encode($content);
 
-        if ($encoded === (string) $module['draft_content']) {
+        if (self::same_content($content, (string) $module['draft_content'])) {
             return false;
         }
 
@@ -659,7 +658,7 @@ class TrainingLibraryModel extends Model
         return $m;
     }
 
-    /** Whether the stored draft holds the same content as the import, apart from its review status. */
+    /** Whether the stored draft holds the same content, apart from its review status. */
     private static function same_content(array $content, string $stored): bool
     {
         if (TrainingImport::encode($content) === $stored) {
@@ -672,7 +671,7 @@ class TrainingLibraryModel extends Model
             return false;
         }
 
-        $draft['review_status'] = $content['review_status'];
+        unset($draft['review_status'], $content['review_status']);
 
         return TrainingImport::encode($draft) === TrainingImport::encode($content);
     }
@@ -752,7 +751,9 @@ class TrainingLibraryModel extends Model
 
             $this->db->commit();
         } catch (Throwable $e) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
 

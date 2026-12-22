@@ -368,7 +368,7 @@ if (!class_exists('DirectoryFakeTransport')) {
             self::$created[] = array($connection_id, $client_id);
 
             if ($provider === 'Microsoft' && !array_key_exists('consented_tenant', $connection_changes)) {
-                $connection_changes['consented_tenant'] = $tenant;
+                $connection_changes['consented_tenant'] = '00000000-0000-0000-0000-'.substr(md5($tag), 0, 12);
             }
 
             if (count($connection_changes) > 0) {
@@ -381,7 +381,8 @@ if (!class_exists('DirectoryFakeTransport')) {
             $sync = new TrainingDirectorySync(function (array $connection, TrainingDirectoryModel $m) use ($fake, $key) {
                 list($token, $expires) = $m->cached_token($connection);
                 if ($connection['provider'] === 'Microsoft') {
-                    return new TrainingDirectoryMicrosoft($fake, (string) $connection['tenant_ref'], 'test-client-id', 'test-client-secret', $token, $expires);
+                    $ms_tenant = trim((string) ($connection['consented_tenant'] ?? '')) !== '' ? (string) $connection['consented_tenant'] : (string) $connection['tenant_ref'];
+                    return new TrainingDirectoryMicrosoft($fake, $ms_tenant, 'test-client-id', 'test-client-secret', $token, $expires);
                 }
                 return new TrainingDirectoryGoogle($fake, $key, $m->admin_email($connection), $token, $expires);
             });
@@ -507,7 +508,8 @@ if (!class_exists('DirectoryFakeTransport')) {
             DT::same('', $error);
             DT::same($cid, $consented_id);
             $after = self::connection($cid);
-            DT::same($tenant, $after['consented_tenant']);
+            DT::same($tenant_id, $after['consented_tenant']);
+            DT::true($model->tenant_in_use('Microsoft', $tenant_id, 0), 'consented tenant GUID is in use');
             DT::true($after['state_token'] !== $row['state_token'], 'state used once');
             list($error) = $model->record_consent($firm, (string) $row['state_token'], $tenant_id, 0);
             DT::true($error !== '', 'state cannot be replayed');

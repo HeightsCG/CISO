@@ -6,8 +6,12 @@
  */
 class TrainingModel extends Model
 {
-    public function __construct()
+    public function __construct(?Database $db = null)
     {
+        if ($db !== null) {
+            $this->db = $db;
+            return;
+        }
         parent::__construct();
     }
 

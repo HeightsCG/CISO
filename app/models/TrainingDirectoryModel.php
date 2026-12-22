@@ -284,17 +284,35 @@ class TrainingDirectoryModel extends Model
         return strtolower(substr($admin_email, $at + 1)) === strtolower($domain);
     }
 
+    private static function is_guid(string $value): bool
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1;
+    }
+
     /**
      * Whether the directory owner approved this connection for its current
-     * tenant: Microsoft records the tenant its admin consent returned for this
-     * connection's state; Google records the domain when the admin email is
-     * inside it. Changing the tenant or admin email clears it.
+     * tenant: Microsoft records the tenant GUID its admin consent returned for
+     * this connection's state; Google records the domain when the admin email
+     * is inside it. Changing the tenant or admin email clears it.
      */
     public static function consented(array $connection): bool
     {
         $consented = strtolower((string) ($connection['consented_tenant'] ?? ''));
+        $tenant_ref = strtolower((string) ($connection['tenant_ref'] ?? ''));
 
-        return $consented !== '' && $consented === strtolower((string) $connection['tenant_ref']);
+        if ($consented === '') {
+            return false;
+        }
+
+        if (($connection['provider'] ?? '') === 'Microsoft') {
+            if (!self::is_guid($consented)) {
+                return false;
+            }
+
+            return !self::is_guid($tenant_ref) || $consented === $tenant_ref;
+        }
+
+        return $consented === $tenant_ref;
     }
 
     /**
@@ -347,13 +365,11 @@ class TrainingDirectoryModel extends Model
         $tenant = strtolower(trim($tenant));
         $tenant_ref = strtolower((string) $connection['tenant_ref']);
 
-        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $tenant)) {
+        if (!self::is_guid($tenant)) {
             return array('Microsoft did not say which tenant approved the connection.', 0);
         }
 
-        $tenant_is_id = preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $tenant_ref) === 1;
-
-        if ($tenant_is_id && $tenant !== $tenant_ref) {
+        if (self::is_guid($tenant_ref) && $tenant !== $tenant_ref) {
             return array('The approval came from a different tenant than this connection names. Nothing was changed.', 0);
         }
 
@@ -362,7 +378,7 @@ class TrainingDirectoryModel extends Model
         }
 
         $data = array(
-            'consented_tenant' => $tenant_ref,
+            'consented_tenant' => $tenant,
             'state_token' => bin2hex(random_bytes(32)),
             'updated_by' => $by,
             'date_updated' => TrainingModel::now()
@@ -449,6 +465,22 @@ class TrainingDirectoryModel extends Model
             'to' => $status,
             'error' => $error
         ), $by);
+    }
+
+    public function acquire_sync_lock(int $connection_id): bool
+    {
+        $rows = parent::select("SELECT GET_LOCK(:lock_name, 0) AS got", array(
+            'lock_name' => 'ciso_training_dir_sync_'.$connection_id
+        ));
+
+        return count($rows) === 1 && (int) $rows[0]['got'] === 1;
+    }
+
+    public function release_sync_lock(int $connection_id): void
+    {
+        parent::select("SELECT RELEASE_LOCK(:lock_name) AS released", array(
+            'lock_name' => 'ciso_training_dir_sync_'.$connection_id
+        ));
     }
 
     public function record_sync(int $company_id, array $connection, string $run, string $sync_status, string $error, array $summary, int $by): void

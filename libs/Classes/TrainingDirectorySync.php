@@ -107,7 +107,11 @@ class TrainingDirectorySync
                 if ($client_id === '' || $secret === '') {
                     throw new TrainingDirectoryError('Microsoft is not configured.');
                 }
-                return new TrainingDirectoryMicrosoft($transport, (string) $connection['tenant_ref'], $client_id, $secret, $token, $expires);
+                $tenant = trim((string) ($connection['consented_tenant'] ?? ''));
+                if ($tenant === '') {
+                    $tenant = (string) $connection['tenant_ref'];
+                }
+                return new TrainingDirectoryMicrosoft($transport, $tenant, $client_id, $secret, $token, $expires);
             }
 
             $key = self::google_key();
@@ -244,31 +248,39 @@ class TrainingDirectorySync
             return array(false, self::NOT_APPROVED, array());
         }
 
+        if (!$this->model->acquire_sync_lock($connection_id)) {
+            return array(false, 'A sync is already running for this connection. Try again in a moment.', array());
+        }
+
         $run = 'S'.date('YmdHis').'-'.bin2hex(random_bytes(4));
         $client_id = (int) $connection['client_id'];
         $provider = null;
 
         try {
-            $provider = $this->provider($connection);
-            list($users, $eligible, $reasons) = $this->snapshot($provider, $connection);
-        } catch (Throwable $e) {
-            $message = self::safe_message($e);
+            try {
+                $provider = $this->provider($connection);
+                list($users, $eligible, $reasons) = $this->snapshot($provider, $connection);
+            } catch (Throwable $e) {
+                $message = self::safe_message($e);
+                $this->keep_token($company_id, $connection_id, $provider);
+                $this->model->add_change($company_id, $client_id, $connection_id, $run, 0, '', 'Sync', 'Failed', array(
+                    'event' => 'Sync Failed',
+                    'error' => $message
+                ));
+                $this->model->record_sync($company_id, $connection, $run, 'Failed', $message, array(), $by);
+
+                return array(false, 'Sync failed. Nothing was changed. '.$message, array());
+            }
+
             $this->keep_token($company_id, $connection_id, $provider);
-            $this->model->add_change($company_id, $client_id, $connection_id, $run, 0, '', 'Sync', 'Failed', array(
-                'event' => 'Sync Failed',
-                'error' => $message
-            ));
-            $this->model->record_sync($company_id, $connection, $run, 'Failed', $message, array(), $by);
+            $summary = $this->apply($company_id, $connection, $run, $users, $eligible, $reasons, $by);
+            $status = $summary['held'] > 0 ? 'Synced, Removals Held' : 'Synced';
+            $this->model->record_sync($company_id, $connection, $run, $status, '', $summary, $by);
 
-            return array(false, 'Sync failed. Nothing was changed. '.$message, array());
+            return array(true, self::describe($summary), $summary);
+        } finally {
+            $this->model->release_sync_lock($connection_id);
         }
-
-        $this->keep_token($company_id, $connection_id, $provider);
-        $summary = $this->apply($company_id, $connection, $run, $users, $eligible, $reasons, $by);
-        $status = $summary['held'] > 0 ? 'Synced, Removals Held' : 'Synced';
-        $this->model->record_sync($company_id, $connection, $run, $status, '', $summary, $by);
-
-        return array(true, self::describe($summary), $summary);
     }
 
     public static function describe(array $s): string
