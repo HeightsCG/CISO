@@ -1,0 +1,123 @@
+.results__filters {
+    flex-wrap: nowrap;
+    margin-left: 0;
+    width: 100%;
+}
+
+.results__client,
+.results__program-filter,
+.results__date {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.results__tabs {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.results__program {
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--border);
+}
+
+.results__program:last-child {
+    border-bottom: 0;
+}
+
+.results__program-title {
+    margin: 0 0 var(--space-3);
+    font-size: var(--fs-body);
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+}
+
+.results__kpi {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    margin-bottom: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.results__months td.num,
+.results__months th.num,
+.results__records td.num,
+.results__records th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.results__bar {
+    display: inline-block;
+    width: 120px;
+    height: 8px;
+    margin-right: var(--space-2);
+    overflow: hidden;
+    vertical-align: middle;
+    border-radius: 999px;
+    background: var(--surface-inset);
+}
+
+.results__bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+}
+
+.results__bar-label {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.results__rowbtn {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: var(--fw-semibold);
+    text-align: left;
+    cursor: pointer;
+}
+
+.results__table tbody td:first-child {
+    width: auto;
+}
+
+.results__records .table-wrap {
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+    .results__filters {
+        flex-wrap: wrap;
+    }
+
+    .results__client,
+    .results__program-filter,
+    .results__date {
+        flex: 1 1 140px;
+    }
+
+    .results__bar {
+        width: 60px;
+    }
+
+    .results__hide-sm {
+        display: none;
+    }
+}
+
+.results__pane {
+    overflow-x: auto;
+}
+
+.results__nowrap {
+    white-space: nowrap;
+}
+
+.results__pane > .tiles__empty {
+    padding: var(--space-4);
+}

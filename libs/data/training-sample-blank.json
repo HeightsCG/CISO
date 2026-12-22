@@ -1,0 +1,189 @@
+{
+  "format": "ciso-training",
+  "format_version": 1,
+  "kind": "modules",
+  "modules": [
+    {
+      "key": "example-module",
+      "title": "Example Module Title",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "phishing"
+      ],
+      "level": "Foundational",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01"
+      ],
+      "summary": "One or two sentences shown in the library.",
+      "goal": "What the learner will be able to do after this module.",
+      "estimated_minutes": 20,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Lesson Title",
+          "required": true,
+          "body": "First paragraph of the lesson.\n\nSecond paragraph. Merge fields such as {{COMPANY_NAME}} and {{REPORTING_CONTACT}} are filled in from settings.\n\nWhat to do:\n- First bullet.\n- Second bullet."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "checklist",
+          "title": "Checklist Exercise Title",
+          "required": true,
+          "instructions": "Tell the learner what to check.",
+          "data": {
+            "items": [
+              "First step to tick.",
+              "Second step to tick."
+            ]
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "sorting",
+          "title": "Sorting Exercise Title",
+          "required": true,
+          "instructions": "Sort each card into the right category.",
+          "data": {
+            "categories": [
+              "Safe",
+              "Suspicious"
+            ],
+            "cards": [
+              {
+                "text": "First card text.",
+                "category": "Safe",
+                "explanation": "Why this card is safe."
+              },
+              {
+                "text": "Second card text.",
+                "category": "Suspicious",
+                "explanation": "Why this card is suspicious."
+              }
+            ]
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "choose_response",
+          "title": "Choose a Response Exercise Title",
+          "required": true,
+          "instructions": "Read the scenario and choose the best response.",
+          "data": {
+            "scenario": "Describe the situation here.",
+            "options": [
+              {
+                "text": "The best response.",
+                "best": true,
+                "feedback": "Why this is the best response."
+              },
+              {
+                "text": "A weaker response.",
+                "best": false,
+                "feedback": "Why this response is weaker."
+              }
+            ]
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "branching",
+          "title": "Branching Scenario Title",
+          "required": true,
+          "instructions": "Make a choice at each step.",
+          "data": {
+            "start": "n1",
+            "nodes": {
+              "n1": {
+                "text": "Opening situation.",
+                "choices": [
+                  {
+                    "text": "A safe choice.",
+                    "next": "n2",
+                    "feedback": "Feedback for the safe choice."
+                  },
+                  {
+                    "text": "A risky choice.",
+                    "next": "n3",
+                    "feedback": "Feedback for the risky choice."
+                  }
+                ]
+              },
+              "n2": {
+                "text": "The good ending.",
+                "end": true,
+                "outcome": "good"
+              },
+              "n3": {
+                "text": "The poor ending.",
+                "end": true,
+                "outcome": "poor"
+              }
+            }
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "written",
+          "title": "Written Exercise Title",
+          "required": true,
+          "instructions": "Tell the learner what to write. Do not include any passwords or personal details.",
+          "data": {
+            "prompt": "The question the learner answers.",
+            "guidance": "What a strong answer covers.",
+            "min_words": 20
+          }
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "upload",
+          "title": "Upload Exercise Title",
+          "required": false,
+          "instructions": "Tell the learner what to upload. Do not include anything personal.",
+          "data": {
+            "prompt": "What the file should show.",
+            "accept": [
+              "pdf",
+              "png",
+              "jpg"
+            ],
+            "max_mb": 5
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "Question text?",
+              "choices": [
+                {
+                  "text": "The correct answer",
+                  "correct": true
+                },
+                {
+                  "text": "A wrong answer",
+                  "correct": false
+                },
+                {
+                  "text": "Another wrong answer",
+                  "correct": false
+                }
+              ],
+              "explanation": "Why the right answer is right.",
+              "lesson": 1
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Sign-Off Title",
+          "required": true,
+          "policy_text": "I have read and will follow the {{COMPANY_NAME}} policy on this topic."
+        }
+      ]
+    }
+  ]
+}

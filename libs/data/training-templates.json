@@ -1,0 +1,331 @@
+{
+  "format": "ciso-training",
+  "format_version": 1,
+  "kind": "program_set",
+  "documents": [
+    {
+      "format": "ciso-training",
+      "format_version": 1,
+      "kind": "program",
+      "modules": [],
+      "program": {
+        "key": "security-awareness-12",
+        "title": "Security Awareness, 12 Months",
+        "program_type": "Security Awareness",
+        "length_months": 12,
+        "onboarding_module": "core-onboarding",
+        "months": [
+          {
+            "month": 1,
+            "modules": [
+              "core-m01"
+            ]
+          },
+          {
+            "month": 2,
+            "modules": [
+              "core-m02"
+            ]
+          },
+          {
+            "month": 3,
+            "modules": [
+              "core-m03"
+            ]
+          },
+          {
+            "month": 4,
+            "modules": [
+              "core-m04"
+            ]
+          },
+          {
+            "month": 5,
+            "modules": [
+              "core-m05"
+            ]
+          },
+          {
+            "month": 6,
+            "modules": [
+              "core-m06"
+            ]
+          },
+          {
+            "month": 7,
+            "modules": [
+              "core-m07"
+            ]
+          },
+          {
+            "month": 8,
+            "modules": [
+              "core-m08"
+            ]
+          },
+          {
+            "month": 9,
+            "modules": [
+              "core-m09"
+            ]
+          },
+          {
+            "month": 10,
+            "modules": [
+              "core-m10"
+            ]
+          },
+          {
+            "month": 11,
+            "modules": [
+              "core-m11"
+            ]
+          },
+          {
+            "month": 12,
+            "modules": [
+              "core-m12"
+            ],
+            "certificate": true
+          }
+        ],
+        "settings": {}
+      }
+    },
+    {
+      "format": "ciso-training",
+      "format_version": 1,
+      "kind": "program",
+      "modules": [],
+      "program": {
+        "key": "security-awareness-36",
+        "title": "Security Awareness, 36 Months",
+        "program_type": "Security Awareness",
+        "length_months": 36,
+        "onboarding_module": "core-onboarding",
+        "months": [
+          {
+            "month": 1,
+            "modules": [
+              "core-m01"
+            ]
+          },
+          {
+            "month": 2,
+            "modules": [
+              "core-m02"
+            ]
+          },
+          {
+            "month": 3,
+            "modules": [
+              "core-m03"
+            ]
+          },
+          {
+            "month": 4,
+            "modules": [
+              "core-m04"
+            ]
+          },
+          {
+            "month": 5,
+            "modules": [
+              "core-m05"
+            ]
+          },
+          {
+            "month": 6,
+            "modules": [
+              "core-m06"
+            ]
+          },
+          {
+            "month": 7,
+            "modules": [
+              "core-m07"
+            ]
+          },
+          {
+            "month": 8,
+            "modules": [
+              "core-m08"
+            ]
+          },
+          {
+            "month": 9,
+            "modules": [
+              "core-m09"
+            ]
+          },
+          {
+            "month": 10,
+            "modules": [
+              "core-m10"
+            ]
+          },
+          {
+            "month": 11,
+            "modules": [
+              "core-m11"
+            ]
+          },
+          {
+            "month": 12,
+            "modules": [
+              "core-m12"
+            ],
+            "certificate": true
+          },
+          {
+            "month": 13,
+            "modules": [
+              "targeted-phishing"
+            ]
+          },
+          {
+            "month": 14,
+            "modules": [
+              "account-takeover"
+            ]
+          },
+          {
+            "month": 15,
+            "modules": [
+              "how-a-real-attack-unfolds"
+            ]
+          },
+          {
+            "month": 16,
+            "modules": [
+              "privacy-and-personal-information"
+            ]
+          },
+          {
+            "month": 17,
+            "modules": [
+              "dangerous-downloads-and-browser-threats"
+            ]
+          },
+          {
+            "month": 18,
+            "modules": [
+              "social-media-and-oversharing"
+            ]
+          },
+          {
+            "month": 19,
+            "modules": [
+              "payroll-refund-and-gift-card-scams"
+            ]
+          },
+          {
+            "month": 20,
+            "modules": [
+              "safe-meetings-and-collaboration-tools"
+            ]
+          },
+          {
+            "month": 21,
+            "modules": [
+              "ai-agents-and-automation"
+            ]
+          },
+          {
+            "month": 22,
+            "modules": [
+              "protecting-home-and-family"
+            ]
+          },
+          {
+            "month": 23,
+            "modules": [
+              "working-through-an-outage"
+            ]
+          },
+          {
+            "month": 24,
+            "modules": [
+              "insider-mistakes-and-acceptable-use"
+            ],
+            "certificate": true
+          },
+          {
+            "month": 25,
+            "modules": [
+              "phishing-beyond-email"
+            ]
+          },
+          {
+            "month": 26,
+            "modules": [
+              "think-like-an-attacker"
+            ]
+          },
+          {
+            "month": 27,
+            "modules": [
+              "access-and-least-privilege"
+            ]
+          },
+          {
+            "month": 28,
+            "modules": [
+              "smart-devices-and-removable-media"
+            ]
+          },
+          {
+            "month": 29,
+            "modules": [
+              "visitors-buildings-and-travel"
+            ]
+          },
+          {
+            "month": 30,
+            "modules": [
+              "keeping-and-destroying-data"
+            ]
+          },
+          {
+            "month": 31,
+            "modules": [
+              "fake-identities-and-misinformation"
+            ]
+          },
+          {
+            "month": 32,
+            "modules": [
+              "judging-ai-output"
+            ]
+          },
+          {
+            "month": 33,
+            "modules": [
+              "supply-chain-attacks"
+            ]
+          },
+          {
+            "month": 34,
+            "modules": [
+              "legal-contract-and-customer-duties"
+            ]
+          },
+          {
+            "month": 35,
+            "modules": [
+              "recognizing-insider-threats"
+            ]
+          },
+          {
+            "month": 36,
+            "modules": [
+              "responding-to-a-data-breach"
+            ],
+            "certificate": true
+          }
+        ],
+        "settings": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+.directory {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    height: calc(100vh - var(--topbar-height) - (2 * var(--space-6)));
+}
+
+.directory > .headline {
+    flex: 0 0 auto;
+}
+
+.directory__panel {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin-bottom: 0;
+}
+
+.directory__panel--grow {
+    flex: 1 1 0;
+}
+
+.directory__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.directory__scroll--connections {
+    max-height: 34vh;
+}
+
+.directory__scroll--held {
+    max-height: 26vh;
+}
+
+.directory .listpage__table tbody td:first-child {
+    width: 24%;
+}
+
+.directory__actions-head {
+    text-align: right;
+}
+
+.directory__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.directory__error {
+    color: var(--critical);
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.directory__when {
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+
+.directory__learner {
+    text-decoration: none;
+}
+
+.directory__learner:hover,
+.directory__learner:focus {
+    text-decoration: none;
+    color: var(--text-primary);
+}
+
+.directory__section {
+    margin-bottom: var(--space-4);
+}
+
+.directory__section legend {
+    margin-bottom: var(--space-3);
+}
+
+.directory__section .form-check {
+    margin-bottom: var(--space-3);
+}
+
+.directory__copy {
+    display: flex;
+    gap: var(--space-2);
+    align-items: stretch;
+}
+
+.directory__copy > .form-control,
+.directory__copy > .bootstrap-select {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.directory__copy > .btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .directory {
+        height: auto;
+    }
+
+    .directory__scroll--connections,
+    .directory__scroll--held {
+        max-height: none;
+    }
+
+    .directory .listpage__table thead {
+        display: none;
+    }
+
+    .directory .listpage__table tr {
+        display: block;
+        padding: var(--space-3) var(--space-4);
+        border-bottom: 1px solid var(--border);
+    }
+
+    body.app .directory table.data.listpage__table tbody td {
+        display: block;
+        width: auto;
+        height: auto;
+        padding: var(--space-1) 0;
+        border: 0;
+        text-align: left;
+    }
+
+    .directory .listpage__table tbody td:first-child {
+        width: auto;
+    }
+
+    .directory__actions {
+        justify-content: flex-start;
+    }
+
+    .directory__error {
+        overflow-wrap: anywhere;
+    }
+
+    .directory__panel--grow {
+        flex: 0 0 auto;
+    }
+
+    .directory__copy {
+        flex-direction: column;
+    }
+}

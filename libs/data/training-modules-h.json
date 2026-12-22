@@ -1,0 +1,2569 @@
+{
+  "format": "ciso-training",
+  "format_version": 1,
+  "kind": "modules",
+  "modules": [
+    {
+      "key": "think-like-an-attacker",
+      "title": "Think Like an Attacker",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "social engineering",
+        "data handling",
+        "social media",
+        "incident reporting"
+      ],
+      "level": "Advanced",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.2",
+        "CIS Controls v8 14.5"
+      ],
+      "summary": "See your own work the way an attacker would, so you can spot what makes you a useful target and close those gaps before anyone uses them.",
+      "goal": "Identify the information, access and habits in your own role that an attacker would value, and take practical steps to make them harder to use.",
+      "estimated_minutes": 20,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "What an Attacker Wants From You",
+          "required": true,
+          "body": "Most security training asks you to spot attacks as they arrive. This module turns the view around. Instead of asking whether a message looks wrong, ask a different question. If I wanted to break into {{COMPANY_NAME}}, why would I pick me?\n\nAttackers rarely want you for who you are. They want what you can reach, what you can approve, and who trusts you. A receptionist can let people in. A person in accounts payable can change where money goes. A manager in operations can approve access for new staff. A new hire can be convinced that an odd request is normal because they do not yet know what normal looks like.\n\nThink about three things you hold.\n\nFirst, access. Which systems, shared folders, customer records or buildings can you get into? Even read-only access can be valuable if it shows names, prices or schedules.\n\nSecond, authority. What can you approve, sign, send or change? Payment details, delivery addresses, user accounts and contract terms are all common goals.\n\nThird, trust. Who listens to you? Your colleagues, suppliers and customers will open a message that looks like it came from you. That makes your name a tool for someone else.\n\nAn attacker who understands these three things does not need advanced tools. They only need one believable story aimed at the right person at the right time.\n\nThis is not about feeling suspicious of everyone. It is about knowing your own value so you recognize when someone is reaching for it. When a request touches your access, your authority or the trust others place in you, slow down and check it through a channel you already know.\n\nWhat to do:\n- List the systems, approvals and relationships your role gives you.\n- Treat any unexpected request that touches those things as worth a second check.\n- Verify through a known phone number or in person, not through the message itself.\n- Tell {{REPORTING_CONTACT}} if someone seems to be probing what you can do."
+        },
+        {
+          "type": "lesson",
+          "title": "How Attackers Do Their Homework",
+          "required": true,
+          "body": "Before a careful attacker sends a single message, they study. This step is often called reconnaissance. It is quiet, it is mostly legal to do, and it leaves no trace inside {{COMPANY_NAME}}.\n\nHere is what they look for and where they find it.\n\nOrganization charts. Job postings, team pages and professional profiles reveal who reports to whom, who is new, and who handles money or IT.\n\nVocabulary. Press releases, newsletters and public documents show project names, supplier names and internal terms. Using the right words makes a fake message feel familiar.\n\nTiming. Posts about travel, conferences, holidays or a busy quarter tell an attacker when people are distracted or away.\n\nTechnology. Job ads often list the software a company uses. Out of office replies can reveal who covers for whom and how to reach them.\n\nDocument details. Files shared publicly can carry author names, internal file paths or comments that were never meant to leave the building.\n\nNone of these pieces is dangerous alone. The danger comes when they are put together. Picture a message to a new assistant in finance that names the real supplier, mentions the real project, arrives the week the finance lead is on leave, and asks for an urgent update to bank details. Every detail checks out, because every detail was gathered from public sources.\n\nYou cannot stop all of this, and you should not hide from normal professional life. You can reduce how much an attacker learns for free and recognize when a message is a little too well informed.\n\nWhat to do:\n- Before posting or publishing, ask what a stranger could learn about people, timing or systems.\n- Keep out of office replies short and avoid naming backups or internal phone numbers.\n- Remove comments and hidden details from documents before sharing them outside.\n- Treat a message that knows a lot about you as a reason to verify, not a reason to trust."
+        },
+        {
+          "type": "lesson",
+          "title": "Turning the Attacker's View Into Defense",
+          "required": true,
+          "body": "Thinking like an attacker is only useful if it changes what you do. The good news is that small habits break most attack plans, because attackers depend on everything going smoothly.\n\nStart with a simple self review. Once in a while, pick one part of your job and ask three questions. What would an attacker want here? How would they try to get it? What would stop them?\n\nTake an example. A coordinator in sales sends quotes to customers every day. An attacker might want to change the bank details on a quote, or pretend to be that coordinator to a customer. What would stop them? Customers who know to confirm payment changes by phone. Quote templates kept in one controlled place. A habit of checking the sent folder for messages you did not write.\n\nAnother example. A team lead approves access requests. An attacker might impersonate a new hire who needs access today. What would stop them? A rule that access goes through the normal request process, with no exceptions for urgency, and a quick call to the hiring manager.\n\nNotice the pattern. The defense is rarely a technical tool. It is a second channel, a fixed process, or a pause.\n\nAttackers look for the gap between how a process is written and how people actually do it under pressure. When you take shortcuts because you are busy, that gap opens. When you hold the process, the gap closes.\n\nShare what you find. If your review shows a weak spot, such as a process that relies on one email with no check, tell your manager or {{REPORTING_CONTACT}}. You know your daily work better than anyone, which makes you the best person to spot where it could be abused.\n\nWhat to do:\n- Pick one task each month and ask what an attacker would want from it.\n- Look for steps that depend on a single message or a single person.\n- Hold the process even when someone says it is urgent.\n- Report weak spots to your manager or {{REPORTING_CONTACT}} so they can be fixed."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "branching",
+          "title": "Spot the Setup",
+          "required": true,
+          "instructions": "You work as an assistant in the finance team. Follow the story and choose what you would do at each step.",
+          "data": {
+            "start": "n1",
+            "nodes": {
+              "n1": {
+                "text": "On Monday you get a friendly connection request on a professional networking site from someone who says they are a new account manager at one of your regular suppliers. They ask who handles supplier payments at {{COMPANY_NAME}}. What do you do?",
+                "choices": [
+                  {
+                    "text": "Reply with your name and the name of your manager so they have the right contacts.",
+                    "next": "n2",
+                    "feedback": "That gives a stranger a map of who handles money. Attackers often start exactly this way."
+                  },
+                  {
+                    "text": "Do not share names. Suggest they use the contact details already on file with your company.",
+                    "next": "n3",
+                    "feedback": "Good. Real suppliers already have a proper channel. You gave away nothing useful."
+                  }
+                ]
+              },
+              "n2": {
+                "text": "On Thursday your manager is out. An email arrives that names the real supplier, mentions your manager by name, and asks you to update the supplier's bank details today before a payment run. What do you do?",
+                "choices": [
+                  {
+                    "text": "Update the details. The message knows the right names, so it must be real.",
+                    "next": "n4",
+                    "feedback": "The message knew those names because you shared them. Knowing details is not proof of identity."
+                  },
+                  {
+                    "text": "Call the supplier on the number already in your records and report the message to {{REPORTING_CONTACT}}.",
+                    "next": "n5",
+                    "feedback": "Good recovery. Verifying through a known channel stops the attack even after early information leaked."
+                  }
+                ]
+              },
+              "n3": {
+                "text": "Later that week an email asks you to change the same supplier's bank details urgently. It mentions nobody by name and says your manager already agreed. What do you do?",
+                "choices": [
+                  {
+                    "text": "Check with your manager and call the supplier on the number on file before changing anything.",
+                    "next": "n6",
+                    "feedback": "Right. You verified the request through channels you already trust."
+                  },
+                  {
+                    "text": "Make the change, since your manager supposedly agreed.",
+                    "next": "n4",
+                    "feedback": "A claim that someone approved something is part of the story. Always confirm it yourself."
+                  }
+                ]
+              },
+              "n4": {
+                "text": "The next payment goes to an account controlled by an attacker. The supplier calls a week later asking why they were not paid. The money is hard to recover.",
+                "end": true,
+                "outcome": "poor"
+              },
+              "n5": {
+                "text": "The supplier confirms they never asked for a change. The security contact warns the finance team and the payment goes to the right place. Next time, you will keep names to yourself from the start.",
+                "end": true,
+                "outcome": "good"
+              },
+              "n6": {
+                "text": "The supplier confirms nothing changed. You report the message to {{REPORTING_CONTACT}}, and the attacker never learned who to target. Well done.",
+                "end": true,
+                "outcome": "good"
+              }
+            }
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "Which three things in your role are most valuable to an attacker?",
+              "choices": [
+                {
+                  "text": "Your access, your approval rights and others' trust in you",
+                  "correct": true
+                },
+                {
+                  "text": "Your job title, your desk location and your working hours",
+                  "correct": false
+                },
+                {
+                  "text": "Your home address, your car and your personal social accounts",
+                  "correct": false
+                },
+                {
+                  "text": "Your training record, your badge photo and your email signature",
+                  "correct": false
+                }
+              ],
+              "explanation": "Attackers want what you can reach, what you can approve, and who will believe a message from you.",
+              "lesson": 1
+            },
+            {
+              "prompt": "An email names your real supplier, your manager and a current project. What should that tell you?",
+              "choices": [
+                {
+                  "text": "It is genuine, because a stranger could not know all of those details",
+                  "correct": false
+                },
+                {
+                  "text": "The sender must work inside the company, so it is safe to reply",
+                  "correct": false
+                },
+                {
+                  "text": "Nothing much, because detailed and well written messages are usually real",
+                  "correct": false
+                },
+                {
+                  "text": "The sender may have researched you, so verify through a known channel",
+                  "correct": true
+                }
+              ],
+              "explanation": "Attackers gather names, projects and timing from public sources. A well informed message is a reason to verify, not to trust.",
+              "lesson": 2
+            },
+            {
+              "prompt": "Which habit gives an attacker the least useful information?",
+              "choices": [
+                {
+                  "text": "An out of office reply naming who covers your approvals and their line",
+                  "correct": false
+                },
+                {
+                  "text": "A public profile post with your travel dates and conference plans",
+                  "correct": false
+                },
+                {
+                  "text": "A short out of office reply with no backup names or numbers",
+                  "correct": true
+                },
+                {
+                  "text": "Shared documents that still carry internal comments and tracked changes",
+                  "correct": false
+                }
+              ],
+              "explanation": "Keeping out of office replies short avoids telling attackers who to impersonate or who to target while you are away.",
+              "lesson": 2
+            },
+            {
+              "prompt": "What usually stops an attack that depends on one convincing message?",
+              "choices": [
+                {
+                  "text": "Replying to ask the sender whether it is real",
+                  "correct": false
+                },
+                {
+                  "text": "A second channel, a fixed process, or a pause before acting",
+                  "correct": true
+                },
+                {
+                  "text": "A stricter email filter that blocks more messages from outside",
+                  "correct": false
+                },
+                {
+                  "text": "Forwarding the message to a colleague so they can deal with it",
+                  "correct": false
+                }
+              ],
+              "explanation": "Most attacks rely on things going smoothly. Checking through a separate channel or sticking to the process breaks the plan.",
+              "lesson": 3
+            },
+            {
+              "prompt": "During a self review you notice that supplier bank changes are made based on a single email with no call back. What should you do?",
+              "choices": [
+                {
+                  "text": "Leave it alone, since the process has never caused a problem",
+                  "correct": false
+                },
+                {
+                  "text": "Tell your manager or {{REPORTING_CONTACT}} so it can be fixed",
+                  "correct": true
+                },
+                {
+                  "text": "Quietly change the process yourself without telling anyone",
+                  "correct": false
+                },
+                {
+                  "text": "Ask suppliers to confirm bank changes by replying to the same email",
+                  "correct": false
+                }
+              ],
+              "explanation": "You know your daily work best. Reporting weak spots lets the right people fix them properly.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I understand that my access, authority and trusted relationships make me a possible target, and I will follow {{COMPANY_NAME}} policy by verifying unusual requests through known channels and reporting weak spots to {{REPORTING_CONTACT}}."
+        }
+      ]
+    },
+    {
+      "key": "phishing-beyond-email",
+      "title": "Phishing Beyond Email",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "phishing",
+        "social engineering",
+        "mobile devices",
+        "web browsing",
+        "collaboration tools"
+      ],
+      "level": "Advanced",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.2",
+        "CIS Controls v8 14.6"
+      ],
+      "summary": "Phishing now arrives through QR codes, chat apps, fake support pop-ups and attacks that hop from one channel to another. Learn to recognize the lure wherever it shows up.",
+      "goal": "Recognize phishing that arrives outside email, including multi-channel attacks, and respond safely by breaking the chain and reporting it.",
+      "estimated_minutes": 20,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "When the Lure Jumps Channels",
+          "required": true,
+          "body": "You already know the classic signs of a phishing email and the basics of scam texts and calls. Attackers know you know. So many of them now use more than one channel in the same attack, because each new channel makes the story feel more real.\n\nHere is a common pattern. You get an email saying your subscription will renew for a large amount. There is no link, so it looks harmless. It just asks you to call a number if you did not order it. You call. A friendly person on the phone offers to cancel it, then asks you to install a tool so they can help, or to read out a code that was just sent to your phone. The email was only bait. The real attack happened on the call.\n\nAnother pattern works in reverse. You get a text that seems to come from a colleague: \"In a meeting, can you check the email I just sent?\" A moment later an email arrives with an attachment. Because the text warned you to expect it, you open it without thinking.\n\nAttackers also use chat. A message in a workplace chat app or a personal messaging app may come from an account with a familiar name and photo. It may follow up on an email you really did receive, which makes it feel like part of a normal conversation.\n\nThe key lesson is that each channel can vouch for another only if you started the contact yourself. When an attacker controls both the email and the phone number, or the text and the attachment, one simply confirms the other.\n\nWhat to do:\n- Never call a number, scan a code or open a file just because another message told you to expect it.\n- Look up contact details yourself from a source you already trust.\n- Never install software or read out a code for someone who called you or whom you called from a message.\n- Report the whole chain, not just one part, to {{REPORTING_CONTACT}}."
+        },
+        {
+          "type": "lesson",
+          "title": "QR Codes and Fake Support Pop-Ups",
+          "required": true,
+          "body": "Two newer lures deserve special attention, because they skip many of the checks you have learned.\n\nQR codes hide the link. A QR code is just a web address in a picture. You cannot read it with your eyes, so you cannot hover over it the way you would with a link. Attackers place QR codes in emails, on printed letters, on parking signs, on stickers placed over real codes on posters, and on fake delivery notices. When you scan one with your phone, you leave the protected work computer and land on a small screen where the address is hard to read. That is exactly what the attacker wants.\n\nImagine a facilities coordinator who receives a printed letter saying the building's visitor system is changing and everyone must scan a code to re-register. The page asks for a work sign-in. It looks official because it arrived on paper. But a paper letter is no more trustworthy than an email.\n\nFake support pop-ups try to scare you. While browsing, a full screen warning appears. It may flash, play a sound, claim your computer is infected or locked, and show a phone number for \"technical support\". Sometimes it seems to block you from closing it. None of it is real. Real security warnings from your computer do not ask you to call a phone number, and real support teams do not find you through a pop-up.\n\nIf this happens: Do not call the number or click inside the warning. Close the browser. If it will not close, restart the device. Then tell {{REPORTING_CONTACT}}.\n\nWhat to do:\n- Treat a QR code like an unknown link, whether it is on a screen, a letter or a sign.\n- Before you sign in after scanning, check the address carefully, or go to the site by typing it yourself.\n- Look for stickers placed over printed codes in public places.\n- If a letter or notice asks you to scan a code and sign in, check with the sender, such as facilities, through a contact you already know.\n- Never call a number from a pop-up. Close the browser, restart the device if it will not close, then tell {{REPORTING_CONTACT}}."
+        },
+        {
+          "type": "lesson",
+          "title": "Fake Helpers in Chat and on the Phone",
+          "required": true,
+          "body": "Many attacks now depend on a person posing as help. They are calm, polite and patient. That is what makes them effective.\n\nIn workplace chat, an attacker may appear as \"IT Support\" or \"Help Desk\" with a matching profile photo. In some chat tools, people outside your organization can message you, and the warning that marks them as external is easy to miss. The message may say your account has a problem and ask you to accept a screen share, approve a sign-in prompt, or visit a page to fix it.\n\nOn the phone, the caller may already know your name, your manager and the software you use. They may say they are fixing an issue reported by your team. They often create a small sense of urgency, such as an update that must finish before the end of the day.\n\nNotice what these helpers ask for. They want you to do something only you can do. Approve a prompt. Read out a code. Install a remote access tool. Share your screen while you sign in. Each of these hands them control without them having to break anything.\n\nReal support at {{COMPANY_NAME}} follows known routes. You can always end a contact and reach support through the method you normally use, such as the help desk number in your company directory or the ticket system. A real support person will not be offended. A fake one will push back, act hurt, or try to keep you on the line.\n\nAlso think about what you share in chat. Personal messaging apps are not approved places for company files or customer details, even when someone you know asks you there.\n\nWhat to do:\n- Check whether a chat message comes from outside {{COMPANY_NAME}} before you reply.\n- Never approve a sign-in prompt you did not start, even if a helper asks you to.\n- End unexpected support contacts and reconnect through the help desk route you already know.\n- Keep work files and customer details in approved company tools only."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "sorting",
+          "title": "Safe or Suspicious",
+          "required": true,
+          "instructions": "Sort each situation into Safe or Suspicious. Read the explanation for each card.",
+          "data": {
+            "categories": [
+              "Safe",
+              "Suspicious"
+            ],
+            "cards": [
+              {
+                "text": "A printed letter in the office mail asks staff to scan a QR code and sign in to keep their parking permit.",
+                "category": "Suspicious",
+                "explanation": "Paper does not make a request trustworthy. A QR code that leads to a sign-in page needs the same checks as an email link."
+              },
+              {
+                "text": "You type the help desk number from the company directory to ask whether a recent update notice is real.",
+                "category": "Safe",
+                "explanation": "You chose a contact route you already trust. That is the right way to verify."
+              },
+              {
+                "text": "A browser warning flashes red, says your computer is locked, and tells you to call a support number now.",
+                "category": "Suspicious",
+                "explanation": "Real warnings do not ask you to call a phone number. Close the browser, restart if it will not close, and report it."
+              },
+              {
+                "text": "A chat message from an account marked as external, named Help Desk, asks you to accept a screen share.",
+                "category": "Suspicious",
+                "explanation": "Support does not usually contact you from outside the organization. Screen sharing hands over a view of your work."
+              },
+              {
+                "text": "An email with no link asks you to call a number to cancel a large charge you do not recognize.",
+                "category": "Suspicious",
+                "explanation": "This is callback phishing. The email is bait and the attack happens on the phone."
+              },
+              {
+                "text": "A colleague you are already working with in a shared document asks a question in the document's comment thread.",
+                "category": "Safe",
+                "explanation": "This is normal collaboration inside an approved tool, in a conversation you were already part of."
+              },
+              {
+                "text": "A text says a colleague is in a meeting and asks you to open the attachment they just emailed.",
+                "category": "Suspicious",
+                "explanation": "One message telling you to trust another is a common multi-channel trick. Verify with the colleague directly."
+              },
+              {
+                "text": "You receive a sign-in approval prompt on your phone right after you start signing in yourself.",
+                "category": "Safe",
+                "explanation": "You started the sign-in, so the prompt is expected. Approve only prompts you triggered."
+              }
+            ]
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "An email with no link says you will be charged unless you call a number. What is the safest response?",
+              "choices": [
+                {
+                  "text": "Do not call. Check the account through a source you trust and report it",
+                  "correct": true
+                },
+                {
+                  "text": "Call the number quickly to cancel before the charge goes through",
+                  "correct": false
+                },
+                {
+                  "text": "Reply to the email and ask for the order details to be sent in writing",
+                  "correct": false
+                },
+                {
+                  "text": "Ask a colleague to call the number and find out what it is about",
+                  "correct": false
+                }
+              ],
+              "explanation": "This is callback phishing. The phone call is where the attacker tries to get control, so do not use contact details from the message.",
+              "lesson": 1
+            },
+            {
+              "prompt": "Why are QR codes useful to attackers?",
+              "choices": [
+                {
+                  "text": "They carry malware that installs itself as soon as they are scanned",
+                  "correct": false
+                },
+                {
+                  "text": "They can only be printed by the organization they claim to come from",
+                  "correct": false
+                },
+                {
+                  "text": "Phones open them in a special mode that hides security warnings",
+                  "correct": false
+                },
+                {
+                  "text": "They hide the address and move you to a small phone screen",
+                  "correct": true
+                }
+              ],
+              "explanation": "A QR code is a hidden link. Scanning it skips the hover check and lands you on a small screen where the address is hard to read.",
+              "lesson": 2
+            },
+            {
+              "prompt": "A printed letter that appears to come from building facilities asks everyone to scan a QR code and sign in to keep their parking access. What should you do?",
+              "choices": [
+                {
+                  "text": "Scan it, since a printed letter delivered to the office is hard for attackers to fake",
+                  "correct": false
+                },
+                {
+                  "text": "Scan it with your personal phone instead, so that your work device stays protected",
+                  "correct": false
+                },
+                {
+                  "text": "Check with facilities through a known contact before scanning or signing in",
+                  "correct": true
+                },
+                {
+                  "text": "Scan it and sign in if the page shows the building's logo and colors",
+                  "correct": false
+                }
+              ],
+              "explanation": "A paper letter is no more trustworthy than an email, and a QR code hides the link. Confirm the request with facilities through a contact you already have.",
+              "lesson": 2
+            },
+            {
+              "prompt": "A caller says they are from IT and asks you to approve a sign-in prompt on your phone to finish an update. What is the right move?",
+              "choices": [
+                {
+                  "text": "Approve it, since the caller knew your manager's name and current project",
+                  "correct": false
+                },
+                {
+                  "text": "Approve it now, then change your password later just to be safe",
+                  "correct": false
+                },
+                {
+                  "text": "Decline, hang up and contact the help desk through the route you know",
+                  "correct": true
+                },
+                {
+                  "text": "Ask them to confirm the request by email first, then approve the prompt",
+                  "correct": false
+                }
+              ],
+              "explanation": "Never approve a prompt you did not start. Real support can be reached through known routes.",
+              "lesson": 3
+            },
+            {
+              "prompt": "What does it mean when a text tells you to expect an email from a colleague?",
+              "choices": [
+                {
+                  "text": "The email is safe, because two separate channels agree",
+                  "correct": false
+                },
+                {
+                  "text": "Nothing, unless you started the contact yourself",
+                  "correct": true
+                },
+                {
+                  "text": "You should open the email faster than usual so you do not miss it",
+                  "correct": false
+                },
+                {
+                  "text": "Your colleague is busy and has asked someone else to help them",
+                  "correct": false
+                }
+              ],
+              "explanation": "One channel only confirms another if you started the contact yourself. Attackers often send both.",
+              "lesson": 1
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will treat QR codes, chat messages, calls and pop-ups with the same care as email, verify requests through contact routes I already trust, and report suspected phishing to {{REPORTING_CONTACT}} as {{COMPANY_NAME}} policy requires."
+        }
+      ]
+    },
+    {
+      "key": "access-and-least-privilege",
+      "title": "Access and Least Privilege",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "access control",
+        "acceptable use",
+        "account security",
+        "data handling"
+      ],
+      "level": "Intermediate",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.4",
+        "CIS Controls v8 14.5"
+      ],
+      "summary": "Having only the access you need limits the damage any mistake or attack can do. Learn why access builds up over time and how to help keep it right.",
+      "goal": "Apply least privilege to your own work by requesting only the access you need, giving back what you no longer use, and sharing safely.",
+      "estimated_minutes": 20,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Why Less Access Is Safer",
+          "required": true,
+          "body": "Least privilege is a simple idea. Each person, and each account, should have the access needed to do the job and nothing more. It sounds like a rule for IT. In practice, everyone at {{COMPANY_NAME}} shapes it every day.\n\nWhy does it matter? Think about what happens if your account is misused. You have learned how accounts get taken over. When that happens, the attacker can reach exactly what you can reach. If you have access to three shared folders, they get three. If you still have access to an old project, a former team's files and an admin tool you used once, they get all of that too.\n\nThe same applies to honest mistakes. If you can only edit the files you work on, you cannot accidentally delete a whole department's folder. Limits protect you as much as they protect the company.\n\nLeast privilege is not a sign of distrust. Your manager may have less access to some systems than a specialist on their team, and that is fine. Access follows the task, not the job title or seniority.\n\nIt also helps to separate everyday work from powerful actions. Some staff have a second account with extra rights for admin tasks. If you have one, use it only for those tasks, never for email or browsing. If you do not, do not ask a colleague to borrow theirs.\n\nAcceptable use ties in here. Having access to something does not mean you are allowed to use it for any purpose. Being able to open a customer file does not make it acceptable to look up a neighbor or a celebrity. Access is granted for a work reason, and it should be used only for that reason.\n\nWhat to do:\n- Ask for access to what your task needs, not to whole areas just in case.\n- Use admin or elevated accounts only for the tasks that require them.\n- Never share accounts or borrow someone else's access.\n- Use access only for the work purpose it was granted for."
+        },
+        {
+          "type": "lesson",
+          "title": "Access Creep and How to Stop It",
+          "required": true,
+          "body": "Access tends to grow quietly. This is often called access creep. It happens to people who have been somewhere a while, and it happens for ordinary reasons.\n\nYou join a project and get access to its folder. The project ends, but the access stays. You cover for a colleague on leave and get added to their approval group. They return, but you are never removed. You move from customer service to operations and gain new tools, but the old ones are never taken away. After a few years, you can reach far more than your current job needs, and nobody planned it.\n\nThe same is true for shared links and guest accounts. A link shared with a contractor for one task may still work long after the contractor has gone. A guest account created for a supplier may stay active after the contract ends.\n\nMany organizations run access reviews, where managers are asked to confirm what each person on their team should be able to reach. These reviews only work if people answer honestly. If your manager asks whether you still need something, think about the last time you actually used it. \"I might need it one day\" is not a good reason to keep it. Access can be granted again if a real need comes back.\n\nYou can also act without waiting for a review. When a project ends, ask for your access to be removed. When you change roles, ask which old access should go. When you notice that you can open something you clearly should not, report it instead of exploring it.\n\nWhat to do:\n- When a project, cover period or role ends, ask for the related access to be removed.\n- Answer access reviews honestly, based on what you actually use.\n- Remove old sharing links and guests you set up once they are no longer needed.\n- If you can open something you should not, close it and tell {{REPORTING_CONTACT}}."
+        },
+        {
+          "type": "lesson",
+          "title": "Sharing Without Oversharing",
+          "required": true,
+          "body": "Every time you share a file or folder, you are granting access. That makes you part of access control, even if you never touch a security setting.\n\nMost collaboration tools give several ways to share. You can share with named people. You can share with everyone in the company. Sometimes you can share with anyone who has the link. Each step outward makes sharing easier and control weaker. A link that works for anyone can be forwarded, posted or found long after you meant it to be used.\n\nPicture a planner in operations who needs a supplier to see one schedule. The quickest path is to share the whole planning folder with an anyone with the link setting. It works. It also exposes budgets, staff details and plans for other clients to anyone who gets that link, now or later.\n\nA safer path takes a minute longer. Share just the one file, with the supplier's named address, with view only rights, and set it to expire when the work is done if your tool allows it.\n\nThink about edit rights too. If someone only needs to read, do not let them change. Edit access on a shared spreadsheet means someone can alter numbers, links or bank details in a way that others will trust.\n\nBe careful with inherited access. When you put a file into a shared folder, everyone with access to that folder can now see it. Before saving something sensitive, check who can see the place you are saving it.\n\nFinally, look back now and then. Open the list of things you have shared and remove anything that is no longer needed. Follow {{COMPANY_NAME}} policy on which tools and sharing settings are approved for which kinds of information.\n\nWhat to do:\n- Share specific files with named people instead of whole folders or open links.\n- Give view only access unless editing is truly needed.\n- Check who can already see a folder before saving sensitive files into it.\n- Review and remove old shares regularly."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "choose_response",
+          "title": "The Helpful Shortcut",
+          "required": true,
+          "instructions": "Read the scenario and choose the best response.",
+          "data": {
+            "scenario": "You are a coordinator in customer service. A colleague who recently moved to the billing team messages you: \"My new billing access is taking forever to approve. You still have access to the billing system from when you covered last year. Can you just sign in and send me the report I need? Or let me use your login for an hour?\"",
+            "options": [
+              {
+                "text": "Let them use your login for an hour, since they work here and need it.",
+                "best": false,
+                "feedback": "Sharing your account means anything they do is recorded as you, and it breaks {{COMPANY_NAME}} policy."
+              },
+              {
+                "text": "Sign in and pull the report for them, since you technically still have access.",
+                "best": false,
+                "feedback": "Your leftover access from a past cover period should not be used. It also means data leaves through someone who no longer has a work reason for it."
+              },
+              {
+                "text": "Decline politely, suggest they ask their manager to speed up the request, and ask for your own old billing access to be removed.",
+                "best": true,
+                "feedback": "Right. You protected both of you, kept the proper process, and fixed the access creep you just noticed."
+              },
+              {
+                "text": "Ignore the message and do nothing else.",
+                "best": false,
+                "feedback": "Declining is right, but you also discovered access you should not still have. Asking for it to be removed closes the gap."
+              }
+            ]
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "What does least privilege mean?",
+              "choices": [
+                {
+                  "text": "Each person has only the access their task needs",
+                  "correct": true
+                },
+                {
+                  "text": "Only senior staff get access to key systems",
+                  "correct": false
+                },
+                {
+                  "text": "Everyone gets the same access so that work stays fair",
+                  "correct": false
+                },
+                {
+                  "text": "Access goes to anyone whose job title sounds relevant",
+                  "correct": false
+                }
+              ],
+              "explanation": "Access follows the task, not seniority. Less access means less damage if an account is misused.",
+              "lesson": 1
+            },
+            {
+              "prompt": "You can open a customer's record. Does that make it acceptable to look up a neighbor who is a customer?",
+              "choices": [
+                {
+                  "text": "Yes, since the system let you in",
+                  "correct": false
+                },
+                {
+                  "text": "Yes, as long as you do not tell anyone what you saw",
+                  "correct": false
+                },
+                {
+                  "text": "No, unless the neighbor has said they do not mind",
+                  "correct": false
+                },
+                {
+                  "text": "No. Access is only for its work purpose",
+                  "correct": true
+                }
+              ],
+              "explanation": "Having access is not the same as having a reason. Use access only for the job it was given for.",
+              "lesson": 1
+            },
+            {
+              "prompt": "Your project ended three months ago and you still have access to its folder. What should you do?",
+              "choices": [
+                {
+                  "text": "Keep it in case you need it",
+                  "correct": false
+                },
+                {
+                  "text": "Pass the same access on to your replacement",
+                  "correct": false
+                },
+                {
+                  "text": "Copy the files to your own drive, then ask for removal",
+                  "correct": false
+                },
+                {
+                  "text": "Ask for the access to be removed",
+                  "correct": true
+                }
+              ],
+              "explanation": "Leftover access is access creep. It can be granted again if a real need returns.",
+              "lesson": 2
+            },
+            {
+              "prompt": "A colleague only needs to read the monthly finance report in a shared spreadsheet. What access should you give them?",
+              "choices": [
+                {
+                  "text": "Edit access, so they can fix any mistakes they notice in it",
+                  "correct": false
+                },
+                {
+                  "text": "Edit access to the whole folder, so they can find related reports",
+                  "correct": false
+                },
+                {
+                  "text": "View only, so they cannot change figures others rely on",
+                  "correct": true
+                },
+                {
+                  "text": "The same access you have, so they see exactly what you see",
+                  "correct": false
+                }
+              ],
+              "explanation": "If someone only needs to read, do not let them change. Edit access lets someone alter numbers that others will trust.",
+              "lesson": 3
+            },
+            {
+              "prompt": "Before saving a sensitive file into a shared folder, what should you check?",
+              "choices": [
+                {
+                  "text": "Whether the file name follows the naming rules",
+                  "correct": false
+                },
+                {
+                  "text": "Who already has access to that folder",
+                  "correct": true
+                },
+                {
+                  "text": "Whether it is backed up nightly",
+                  "correct": false
+                },
+                {
+                  "text": "Whether the folder was created by your manager",
+                  "correct": false
+                }
+              ],
+              "explanation": "Files inherit the access of the folder they are saved in.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Acceptable Use Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I have read and will follow the {{COMPANY_NAME}} Acceptable Use Policy. I will request only the access my work needs, use it only for its work purpose, never share my account, and ask for access I no longer need to be removed."
+        }
+      ]
+    },
+    {
+      "key": "keeping-and-destroying-data",
+      "title": "Keeping and Destroying Data",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "records retention",
+        "data handling",
+        "privacy"
+      ],
+      "level": "Intermediate",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.4",
+        "CIS Controls v8 14.5"
+      ],
+      "summary": "Data kept too long becomes a risk, and data destroyed too early can break promises. Learn how to follow retention rules and dispose of information properly.",
+      "goal": "Decide what information to keep, where to keep it and how long, and dispose of paper, files and devices in a way that cannot be undone or recovered.",
+      "estimated_minutes": 20,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Why Old Data Is a Risk",
+          "required": true,
+          "body": "Most people think of data protection as keeping information safe while it is being used. But a large share of what sits on shared drives, inboxes and filing cabinets is not being used at all. It is just there, because nobody decided to remove it.\n\nOld data creates risk in three ways.\n\nFirst, it can be stolen. An attacker who gets into an account or a shared folder does not care whether the files are current. Old customer lists, past employee records and finished project files are just as valuable to them, and often less closely watched.\n\nSecond, it can be wrong. People find an old price list, an old contact sheet or an old procedure and use it as if it were current. Decisions based on outdated records cause real problems.\n\nThird, it can create obligations. When a customer, a partner or a court asks what information {{COMPANY_NAME}} holds, every forgotten copy counts. Data you did not need to keep can still have to be found, reviewed and explained.\n\nThat is why organizations set retention rules. A retention rule says how long a type of record must be kept and what happens after that. Some records must be kept for a set time for business, contract or legal reasons. Others should be removed as soon as their purpose is finished. The rules come from {{COMPANY_NAME}} policy, not from personal preference.\n\nYour part is to know that these rules exist, to keep records in the place the policy expects, and to avoid creating extra copies that fall outside the rules. A spreadsheet exported to your desktop, a printout in your drawer or an attachment saved in your personal folder all escape the normal clean up.\n\nWhat to do:\n- Find out where {{COMPANY_NAME}} expects each kind of record you handle to be stored.\n- Avoid creating extra copies on desktops, downloads folders or personal drives.\n- Ask your manager or {{REPORTING_CONTACT}} if you are unsure how long something must be kept.\n- Never delete records early just to tidy up. Follow the retention rule."
+        },
+        {
+          "type": "lesson",
+          "title": "When You Must Not Delete",
+          "required": true,
+          "body": "Retention works in both directions. Sometimes the risk is keeping data too long. Sometimes the risk is getting rid of it too soon.\n\nThere are times when {{COMPANY_NAME}} must keep information even if the normal rule says it could be deleted. The most common reason is a hold. A hold is an instruction, usually from management or a legal adviser, to preserve certain information because of a dispute, a claim, an investigation or a security incident. When a hold is in place, normal deletion stops for anything it covers.\n\nIf you receive a hold notice, take it seriously. It will usually describe the people, topics or dates it applies to. It covers emails, chat messages, documents, notes and sometimes paper, wherever they are stored. Do not delete, edit, move or clean up anything that falls within it, even if it is embarrassing or seems unimportant. Destroying information covered by a hold can cause serious harm to the organization and to the people involved.\n\nA similar rule applies after a security incident. If you are told that an incident is being investigated, leave files, messages and devices as they are unless you are told otherwise. Clearing your browser history, deleting a suspicious email or wiping a laptop can remove the evidence that shows what happened.\n\nIf you are not sure whether something is covered, ask before you delete. A short question costs nothing. A deleted record often cannot be brought back.\n\nPicture an analyst in finance who is tidying a shared folder. They notice old files from a project that a hold notice mentioned last month. The files are past their normal retention period. The right move is to leave them in place and ask, not to remove them because the normal rule allows it.\n\nWhat to do:\n- Read any hold notice carefully and keep everything it covers.\n- Do not delete, edit or move information connected to an incident under review.\n- When in doubt, ask your manager or {{REPORTING_CONTACT}} before deleting.\n- Remember that holds override normal retention periods."
+        },
+        {
+          "type": "lesson",
+          "title": "Destroying Data the Right Way",
+          "required": true,
+          "body": "When information has reached the end of its retention period, it needs to be destroyed properly. Many people believe that putting a file in the trash, or a page in the recycling bin, is enough. It is not.\n\nDeleted is not destroyed. When you delete a file, it often moves to a recycle bin, a recently deleted folder or a backup. Even after those are emptied, data may still be recoverable from the storage. Shared and cloud files may also have version history and copies held by other people.\n\nPaper needs shredding, not recycling. Printed records containing names, account details, health information or anything marked internal should go into a locked shred bin or a cross cut shredder. An open recycling box is readable by anyone who walks past it, including cleaners, visitors and anyone who goes through the waste outside.\n\nDevices need proper wiping. Old laptops, phones, printers with storage, external drives and memory cards all hold data. Do not sell, donate, give away or throw out any device that has held {{COMPANY_NAME}} information. Return it to IT so it can be wiped or destroyed using an approved method, and so there is a record that it was done.\n\nConsider a team lead in sales who replaces a work phone and is tempted to give the old one to a family member after a factory reset. A reset is better than nothing, but it is not the approved process, and it leaves no record. The right path is to hand it to IT.\n\nAlso think about less obvious places. Whiteboards after meetings, notebooks, sticky notes and printed drafts all carry information. Clear or shred them when you are done.\n\nWhat to do:\n- Put sensitive paper in locked shred bins, never open recycling.\n- Return every device that has held work data to IT for proper disposal.\n- Remember that deleted files may still exist in bins, backups and version history.\n- Wipe whiteboards and shred notes that contain work information."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "sorting",
+          "title": "Keep, Shred or Ask",
+          "required": true,
+          "instructions": "Sort each item into the right action. Read the explanation for each card.",
+          "data": {
+            "categories": [
+              "Keep in the Approved Place",
+              "Destroy Properly",
+              "Ask Before Acting"
+            ],
+            "cards": [
+              {
+                "text": "A signed customer contract that is still active.",
+                "category": "Keep in the Approved Place",
+                "explanation": "Active contracts are needed and should live in the approved records location."
+              },
+              {
+                "text": "Printed draft meeting notes with staff names, now replaced by a final version.",
+                "category": "Destroy Properly",
+                "explanation": "Drafts with personal details should go in a locked shred bin, not open recycling."
+              },
+              {
+                "text": "Emails from a project mentioned in a hold notice you received last month.",
+                "category": "Ask Before Acting",
+                "explanation": "A hold overrides normal deletion. Keep them and check before doing anything."
+              },
+              {
+                "text": "Your old work laptop, replaced last week, sitting in your desk drawer.",
+                "category": "Destroy Properly",
+                "explanation": "Return it to IT so it can be wiped or destroyed with an approved method and recorded."
+              },
+              {
+                "text": "An export of customer data saved to your desktop for a report you finished months ago.",
+                "category": "Destroy Properly",
+                "explanation": "Extra copies outside the approved system should be securely removed once their purpose is over, unless a hold applies."
+              },
+              {
+                "text": "Files on a shared drive that seem very old, but you do not know who owns them or what rule applies.",
+                "category": "Ask Before Acting",
+                "explanation": "If you do not know the retention rule or owner, ask before deleting."
+              },
+              {
+                "text": "Current supplier records your team uses every week.",
+                "category": "Keep in the Approved Place",
+                "explanation": "These are in active use and belong in the approved system."
+              },
+              {
+                "text": "Files on a laptop that was involved in a security incident now being investigated.",
+                "category": "Ask Before Acting",
+                "explanation": "Leave evidence untouched during an investigation unless told otherwise."
+              }
+            ]
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "Why is keeping data longer than needed a risk?",
+              "choices": [
+                {
+                  "text": "It can be stolen, mislead people and must still be accounted for",
+                  "correct": true
+                },
+                {
+                  "text": "It slows computers down and makes backups take much longer to run",
+                  "correct": false
+                },
+                {
+                  "text": "It is only a risk when the data is kept on paper in an office",
+                  "correct": false
+                },
+                {
+                  "text": "It is not a risk as long as the files are stored in a locked folder",
+                  "correct": false
+                }
+              ],
+              "explanation": "Forgotten data is still valuable to attackers, can mislead people, and still counts when someone asks what is held.",
+              "lesson": 1
+            },
+            {
+              "prompt": "You receive a hold notice covering a project. Some of its files are past their normal retention period. What should you do?",
+              "choices": [
+                {
+                  "text": "Keep them as they are, because the hold overrides deletion",
+                  "correct": true
+                },
+                {
+                  "text": "Delete them, since their retention period has passed",
+                  "correct": false
+                },
+                {
+                  "text": "Move them to your personal folder for safekeeping",
+                  "correct": false
+                },
+                {
+                  "text": "Remove anything embarrassing, then keep the rest",
+                  "correct": false
+                }
+              ],
+              "explanation": "A hold stops normal deletion for everything it covers, wherever it is stored.",
+              "lesson": 2
+            },
+            {
+              "prompt": "During an incident investigation, you find a suspicious email in your inbox. What should you do with it?",
+              "choices": [
+                {
+                  "text": "Delete it immediately so that nobody else can click on it",
+                  "correct": false
+                },
+                {
+                  "text": "Forward it to all colleagues as a warning to be careful",
+                  "correct": false
+                },
+                {
+                  "text": "Clear your browser history and empty your deleted items",
+                  "correct": false
+                },
+                {
+                  "text": "Leave it in place and do what {{REPORTING_CONTACT}} asks",
+                  "correct": true
+                }
+              ],
+              "explanation": "Deleting or cleaning up can remove evidence. Preserve it and follow the guidance of those handling the incident.",
+              "lesson": 2
+            },
+            {
+              "prompt": "What is the right way to dispose of printed pages with customer account details?",
+              "choices": [
+                {
+                  "text": "Put them in the open paper recycling box",
+                  "correct": false
+                },
+                {
+                  "text": "Tear them in half and put them in the regular bin",
+                  "correct": false
+                },
+                {
+                  "text": "Use a locked shred bin or cross cut shredder",
+                  "correct": true
+                },
+                {
+                  "text": "Take them home and shred them later in the week",
+                  "correct": false
+                }
+              ],
+              "explanation": "Open recycling and torn pages can still be read. Use locked shred bins or a proper shredder.",
+              "lesson": 3
+            },
+            {
+              "prompt": "Your old work phone has been replaced. What should happen to it?",
+              "choices": [
+                {
+                  "text": "Factory reset it and give it to a family member to use",
+                  "correct": false
+                },
+                {
+                  "text": "Return it to IT for approved wiping or destruction",
+                  "correct": true
+                },
+                {
+                  "text": "Delete your work apps and then sell it or trade it in",
+                  "correct": false
+                },
+                {
+                  "text": "Keep it in a drawer in case your new phone breaks",
+                  "correct": false
+                }
+              ],
+              "explanation": "Devices that held work data should go back to IT so they are wiped properly and there is a record.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will keep records in approved places for as long as {{COMPANY_NAME}} policy requires, follow any hold notice I receive, and destroy paper, files and devices only through approved methods."
+        }
+      ]
+    },
+    {
+      "key": "smart-devices-and-removable-media",
+      "title": "Smart Devices and Removable Media",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "removable media",
+        "malware",
+        "physical security",
+        "data handling"
+      ],
+      "level": "Intermediate",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.5",
+        "CIS Controls v8 14.8"
+      ],
+      "summary": "USB drives, chargers, smart speakers and connected gadgets can carry data out or let attackers in. Learn which ones to trust and how to use them safely.",
+      "goal": "Handle removable media, unknown cables and smart devices at work in a way that keeps data in and attackers out.",
+      "estimated_minutes": 18,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "The Trouble With Plug and Play",
+          "required": true,
+          "body": "Plugging something into a computer feels harmless. It is designed to feel that way. But anything you connect can do more than you expect, and you usually cannot tell what it is from the outside.\n\nStart with USB drives and memory cards. A drive found in the parking lot, left in a meeting room, or handed out at an event may look like a gift or a lost item. It can also be bait. Some drives are built to look like storage but act like a keyboard, typing commands into your computer the moment they are plugged in. Others carry files designed to run as soon as you open them. Curiosity is the attack.\n\nCables and chargers can be risky too. A charging cable can look completely normal while hiding parts that can talk to the device it connects to. Public charging points in airports, hotels or cafes may connect to more than just power. Using your own charger in a wall socket avoids the question entirely.\n\nRemovable media also creates a risk in the other direction. It makes it easy for data to leave. A drive with a customer list can be lost in a taxi, left in a hotel room, or forgotten in a borrowed laptop bag. Unlike a laptop, a drive usually has no screen lock and may have no encryption.\n\nThat is why many organizations restrict or block removable media. If {{COMPANY_NAME}} limits it, the reason is not inconvenience. It is that these small objects have a large effect.\n\nIf you find an unknown drive, do not plug it in to see whose it is. Not on a work computer, and not on a home computer either. Hand it to {{REPORTING_CONTACT}} and say where you found it.\n\nWhat to do:\n- Never plug in a drive, card or cable you do not know the origin of.\n- Hand found devices to {{REPORTING_CONTACT}} without trying them.\n- Use your own charger in a wall socket instead of public charging ports.\n- Use only approved, encrypted media when policy allows it at all."
+        },
+        {
+          "type": "lesson",
+          "title": "Moving Data the Approved Way",
+          "required": true,
+          "body": "Sometimes you genuinely need to move files. A client wants a set of documents. A colleague needs a large file. A presentation must run on a meeting room screen. The question is not whether to share, but which route to use.\n\nIn most cases, an approved company file sharing tool is safer than a USB drive. Shared links can be limited to named people, can expire, and leave a record of who opened what. If a link is sent to the wrong person, it can be switched off. A drive handed over cannot be taken back.\n\nIf {{COMPANY_NAME}} does allow removable media for a specific task, follow the rules that come with it. That usually means using only company issued drives, keeping them encrypted, copying only what is needed, and wiping the drive once the task is done. Keep the drive with you, not in a bag left in a car.\n\nBe careful with personal drives. Copying work files onto a personal drive to work on them at home, or to keep a backup just in case, takes data outside every control the company has. If the drive is lost, nobody may even know the data was on it.\n\nWatch out for devices that others hand you. A supplier at a meeting may offer a drive with product information. A visitor may ask to plug their phone into your computer to charge it or to show you a file. In both cases, politely suggest another route, such as sending a link to your work email where it can be checked.\n\nPicture a project manager preparing for a client meeting. The quick option is to copy the whole project folder onto a personal stick. The better option is to share the final presentation through the approved tool, or to carry only that one file on an encrypted company drive.\n\nWhat to do:\n- Use the approved file sharing tool as your first choice for moving files.\n- If drives are allowed, use only encrypted company issued ones and wipe them after use.\n- Never copy work data onto personal drives or devices.\n- Do not let visitors or suppliers plug devices into your computer."
+        },
+        {
+          "type": "lesson",
+          "title": "Smart Gadgets in the Workplace",
+          "required": true,
+          "body": "Many workplaces now include devices that are connected to the network but are not computers in the usual sense. Smart speakers, smart TVs and display screens in meeting rooms, video doorbells, connected cameras, smart thermostats, label printers, fitness trackers and personal gadgets all fall into this group.\n\nThese devices bring three kinds of risk.\n\nThey listen and watch. Voice assistants are designed to wake up when they hear a word, and they can sometimes mishear. Meeting room cameras and microphones may be on when you think they are off. A sensitive conversation near a smart speaker, or a whiteboard in view of a connected camera, can travel further than you think.\n\nThey are often weakly protected. Many consumer gadgets ship with default settings, rarely receive updates, and are set up once and forgotten. An attacker who gets into one weak device on a network may use it as a stepping stone to reach other systems.\n\nThey are added without anyone knowing. An employee who brings in a smart plug, a wireless camera or a personal streaming stick and connects it to the office network may not realize they have opened a new door. IT cannot protect what it does not know exists.\n\nPicture an office manager who buys a smart speaker for the reception area to play music. It is connected to the main office network with its default settings and linked to a personal account. Nobody else knows it is there. That one small purchase has created a device that listens, that IT does not manage, and that may never be updated.\n\nThe safe approach is simple. Ask before connecting any new device to a {{COMPANY_NAME}} network. Keep personal smart gadgets on guest or personal networks, never the internal one. In meeting rooms, check that cameras and microphones are off when not in use, and keep smart speakers out of rooms where confidential topics are discussed.\n\nWhat to do:\n- Ask IT before connecting any new gadget to a company network.\n- Keep personal smart devices off the internal network.\n- Check meeting room cameras and microphones are off when you are done.\n- Keep voice assistants away from confidential conversations."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "checklist",
+          "title": "Device Safety Check",
+          "required": true,
+          "instructions": "Go through your own workspace and habits. Tick each item once you have checked it or committed to it.",
+          "data": {
+            "items": [
+              "I have checked my desk and bag for any USB drives or memory cards holding work data, and returned any I no longer need to IT.",
+              "I know that I must hand any found drive, card or unknown cable to {{REPORTING_CONTACT}} without plugging it in.",
+              "I carry my own charger and use a wall socket instead of public charging ports.",
+              "I know the approved company tool for sharing files with people inside and outside {{COMPANY_NAME}}.",
+              "I do not keep work files on personal drives, personal phones or home computers.",
+              "I have not connected any personal smart gadget to the internal company network.",
+              "I know to check meeting room cameras and microphones are off when a meeting ends.",
+              "I will ask IT before bringing any new connected device into the workplace."
+            ]
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "You find a USB drive in the parking lot labeled Salary Review. What should you do?",
+              "choices": [
+                {
+                  "text": "Plug it into a home computer to look for the owner's name safely",
+                  "correct": false
+                },
+                {
+                  "text": "Give it to {{REPORTING_CONTACT}} unplugged and say where you found it",
+                  "correct": true
+                },
+                {
+                  "text": "Plug it into your work computer, since its security software will scan it",
+                  "correct": false
+                },
+                {
+                  "text": "Throw it away so that nobody else is tempted to try it",
+                  "correct": false
+                }
+              ],
+              "explanation": "Found drives may be bait. Do not try them on any computer. Let the security contact deal with them.",
+              "lesson": 1
+            },
+            {
+              "prompt": "Why is a public charging port riskier than your own charger in a wall socket?",
+              "choices": [
+                {
+                  "text": "The port may carry data as well as power",
+                  "correct": true
+                },
+                {
+                  "text": "Public ports deliver unstable power that can damage the battery",
+                  "correct": false
+                },
+                {
+                  "text": "Your own charger encrypts the connection and public ports do not",
+                  "correct": false
+                },
+                {
+                  "text": "There is no real difference if your phone has a screen lock",
+                  "correct": false
+                }
+              ],
+              "explanation": "Ports and cables can carry data as well as power. Your own charger in a socket avoids the risk.",
+              "lesson": 1
+            },
+            {
+              "prompt": "What is usually the safest way to give a client a set of documents?",
+              "choices": [
+                {
+                  "text": "Copy the documents onto a new USB stick and post it to them",
+                  "correct": false
+                },
+                {
+                  "text": "Let the client plug their phone into your laptop to copy them",
+                  "correct": false
+                },
+                {
+                  "text": "Email them as attachments from your personal email account",
+                  "correct": false
+                },
+                {
+                  "text": "Use the approved file sharing tool with their named address",
+                  "correct": true
+                }
+              ],
+              "explanation": "Approved sharing tools allow named access, expiry and records, and links can be switched off.",
+              "lesson": 2
+            },
+            {
+              "prompt": "Why are many smart gadgets a risk on an office network?",
+              "choices": [
+                {
+                  "text": "They use so much bandwidth that other systems slow down",
+                  "correct": false
+                },
+                {
+                  "text": "They can only connect to guest networks, which are unsafe",
+                  "correct": false
+                },
+                {
+                  "text": "Weak defaults and rare updates make them an easy way in",
+                  "correct": true
+                },
+                {
+                  "text": "They interfere with the wireless signal for laptops nearby",
+                  "correct": false
+                }
+              ],
+              "explanation": "Gadgets that keep default settings and rarely get updates can give attackers a foothold on the network.",
+              "lesson": 3
+            },
+            {
+              "prompt": "An office manager wants to add a smart speaker to reception. What is the right first step?",
+              "choices": [
+                {
+                  "text": "Connect it to the main office network and change the defaults later",
+                  "correct": false
+                },
+                {
+                  "text": "Link it to a personal account so it is easier to manage",
+                  "correct": false
+                },
+                {
+                  "text": "Ask IT before connecting it to any company network",
+                  "correct": true
+                },
+                {
+                  "text": "Put it on the guest wireless network without telling anyone",
+                  "correct": false
+                }
+              ],
+              "explanation": "IT cannot protect devices it does not know about. Ask first.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will not connect unknown drives, cables or gadgets to {{COMPANY_NAME}} devices or networks, will move data only through approved methods, and will hand found devices to {{REPORTING_CONTACT}} as policy requires."
+        }
+      ]
+    },
+    {
+      "key": "visitors-buildings-and-travel",
+      "title": "Visitors, Buildings and Travel",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "physical security",
+        "travel",
+        "social engineering",
+        "remote work"
+      ],
+      "level": "Intermediate",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.2",
+        "CIS Controls v8 14.8"
+      ],
+      "summary": "Attackers do not always come through the network. Learn how to host visitors safely, challenge people politely, and protect information while traveling.",
+      "goal": "Manage visitors, handle unknown people in the building with confidence, and protect devices and information when traveling for work.",
+      "estimated_minutes": 22,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Hosting Visitors Well",
+          "required": true,
+          "body": "You already keep a clean desk and know the basics of building security. This lesson is about what changes when you are the one inviting someone in.\n\nWhen you host a visitor, you are responsible for them while they are in the building. That includes contractors, job candidates, auditors, suppliers, delivery staff who need to come inside, and even friends who drop by. Being a good host is about making the visit smooth and safe at the same time.\n\nBefore the visit, register the guest through the normal process at {{COMPANY_NAME}}, so reception expects them and knows who to call. Think about the route you will take. Will you walk past screens with customer data, open plan desks, or a whiteboard full of plans? If so, choose another route or tidy up first.\n\nWhen they arrive, meet them at reception yourself. Make sure they sign in and wear a visitor badge where they can be seen. Do not lend them your own badge or a spare staff badge, even for a moment.\n\nDuring the visit, stay with them. If they need the restroom, show them the way and wait nearby or ask a colleague to help. If they need wireless access, give them the guest network, never the internal one. If they ask to plug a device into a company computer or network port, decline politely.\n\nWhen the visit ends, walk them back to reception, make sure the badge is returned, and check the meeting room for anything left behind on either side.\n\nContractors who stay for days or weeks need extra care. Ask what areas and systems they actually need, and make sure their access ends when their work does.\n\nWhat to do:\n- Register visitors in advance and meet them at reception.\n- Keep visitors badged and with you at all times.\n- Plan a route that avoids sensitive areas and screens.\n- Walk visitors out and make sure badges come back."
+        },
+        {
+          "type": "lesson",
+          "title": "Challenging Without Confrontation",
+          "required": true,
+          "body": "Most people know they should not let strangers follow them through a secure door. Far fewer actually stop someone. It feels rude, and the person usually looks like they belong. Attackers who test buildings rely on that feeling.\n\nA person trying to get in may carry a ladder, a box of supplies, a laptop bag or a coffee tray. They may wear a safety vest or a lanyard. They may be on the phone and look busy. They may say they are from a cleaning company, an internet provider, a fire safety contractor or head office. None of these things proves anything.\n\nThe goal is not to accuse anyone. It is to make sure every person inside has been properly let in. You can do that politely.\n\nAt a secure door, try: \"Sorry, I am not allowed to let anyone in on my badge. Reception can sort you out.\" Most genuine visitors understand. If they get annoyed, that is not your problem.\n\nIf you see someone inside you do not recognize, without a visible badge, try a friendly offer: \"Hi, can I help you find someone?\" A real visitor will explain who they are meeting. Then you can walk them to that person or to reception.\n\nIf someone claims to be a contractor needing access to a server room, a network closet or a printer, check with the facilities contact or your manager before helping. Real work is booked in advance.\n\nIf the answer does not make sense, or the person leaves quickly, do not follow them or try to stop them physically. Note what they looked like, where they went and the time, and tell {{REPORTING_CONTACT}}. If you feel unsafe, or there is an immediate threat, contact {{EMERGENCY_CONTACT}}.\n\nWhat to do:\n- Never hold a secure door open for someone you do not know.\n- Offer help to unbadged people and walk them to their host or reception.\n- Check unannounced contractor visits with facilities or your manager.\n- Report concerns to {{REPORTING_CONTACT}} and use {{EMERGENCY_CONTACT}} if you feel unsafe."
+        },
+        {
+          "type": "lesson",
+          "title": "Protecting Information on the Road",
+          "required": true,
+          "body": "Travel puts your devices and documents in places you do not control. Airports, trains, hotels, conference halls and client sites are full of strangers, and you are often tired and rushed. This lesson builds on remote work habits with risks that are specific to travel.\n\nBefore you go, take only what you need. If you do not need every file on your laptop for the trip, do not download extra copies. Some organizations provide travel devices with less data on them, especially for certain destinations. Check whether {{COMPANY_NAME}} has travel guidance, and make sure your devices are up to date before you leave.\n\nIn transit, keep devices with you. Laptops belong in hand luggage, not checked bags. On trains and planes, people next to you and behind you can read your screen. A privacy screen filter helps, but the safer choice is to avoid sensitive work in public. The same applies to phone calls. Talking through a client issue in a crowded lounge shares it with everyone nearby.\n\nAt the hotel, do not leave devices or papers out in the room. Use the room safe if there is one, or keep the laptop with you. Be wary of hotel business centers and shared computers. Never sign in to work accounts on them.\n\nFor networks, prefer your phone's hotspot or the company's approved secure connection over open hotel or conference wireless. Be careful with networks that have names similar to the venue but are not the official one.\n\nIf something is lost or stolen, contact {{EMERGENCY_CONTACT}} at once. Do not wait until you are home. The sooner you report it, the sooner access can be blocked and data protected. If you are ever asked by officials to hand over or unlock a device at a border, stay calm, comply with lawful requests, and report it to {{REPORTING_CONTACT}} afterwards.\n\nWhat to do:\n- Travel with only the data you need and keep devices in your hand luggage.\n- Avoid sensitive work and calls in public places.\n- Use a hotspot or approved secure connection instead of open wireless.\n- Report lost or stolen devices to {{EMERGENCY_CONTACT}} at once, and inspected devices to {{REPORTING_CONTACT}}."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "branching",
+          "title": "The Busy Contractor",
+          "required": true,
+          "instructions": "You work in the office on a busy morning. Follow the story and choose what you would do.",
+          "data": {
+            "start": "n1",
+            "nodes": {
+              "n1": {
+                "text": "As you badge through the side door, a person in a work vest carrying a toolbox hurries up behind you. \"Thanks, hold that, I am here to fix the network cabinet. Running late.\" What do you do?",
+                "choices": [
+                  {
+                    "text": "Hold the door. They clearly have a job to do.",
+                    "next": "n2",
+                    "feedback": "A vest and a toolbox are easy to obtain. Letting them in on your badge skips every check."
+                  },
+                  {
+                    "text": "Smile and say you cannot let anyone in on your badge, and point them to reception.",
+                    "next": "n3",
+                    "feedback": "Good. You stayed polite and kept the control in place."
+                  }
+                ]
+              },
+              "n2": {
+                "text": "Inside, the person asks you where the network cabinet is. What do you do now?",
+                "choices": [
+                  {
+                    "text": "Show them the way so they can get started.",
+                    "next": "n4",
+                    "feedback": "You are now guiding an unverified person to critical equipment."
+                  },
+                  {
+                    "text": "Say you will check with facilities first, and walk them to reception while you call.",
+                    "next": "n5",
+                    "feedback": "Good recovery. Checking now still stops an unbooked visit."
+                  }
+                ]
+              },
+              "n3": {
+                "text": "The person frowns and says reception will take too long and their manager will be angry. What do you do?",
+                "choices": [
+                  {
+                    "text": "Give in and let them through to avoid trouble for them.",
+                    "next": "n4",
+                    "feedback": "Pressure about time and anger is a classic tactic. The rule exists for exactly this moment."
+                  },
+                  {
+                    "text": "Stay friendly but firm, and let {{REPORTING_CONTACT}} know a contractor tried to enter by the side door.",
+                    "next": "n6",
+                    "feedback": "Right. A short report helps facilities check whether the visit was real."
+                  }
+                ]
+              },
+              "n4": {
+                "text": "Later you learn that no network work was booked. The person spent several minutes alone near the network cabinet. The security team now has to check the equipment and the network for anything added.",
+                "end": true,
+                "outcome": "poor"
+              },
+              "n5": {
+                "text": "Facilities has no booking. The person leaves before reception can sign them in. You give {{REPORTING_CONTACT}} a description and the time. The team checks the side door and reminds staff about tailgating.",
+                "end": true,
+                "outcome": "good"
+              },
+              "n6": {
+                "text": "Reception confirms the person was not expected and they leave. Thanks to your report, the team reviews the side door and warns other sites to watch for the same approach.",
+                "end": true,
+                "outcome": "good"
+              }
+            }
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "You are hosting a supplier for a meeting. Which action is correct?",
+              "choices": [
+                {
+                  "text": "Lend them a spare staff badge so they can move around freely",
+                  "correct": false
+                },
+                {
+                  "text": "Meet them at reception, keep them with you, walk them out",
+                  "correct": true
+                },
+                {
+                  "text": "Give them the internal wireless network so their laptop works",
+                  "correct": false
+                },
+                {
+                  "text": "Let them wait in the open plan area while you finish an email",
+                  "correct": false
+                }
+              ],
+              "explanation": "As host you are responsible for the visitor from arrival to departure.",
+              "lesson": 1
+            },
+            {
+              "prompt": "Someone in a safety vest asks you to hold a secure door because they are late. What is the best response?",
+              "choices": [
+                {
+                  "text": "Politely decline and point them to reception",
+                  "correct": true
+                },
+                {
+                  "text": "Hold it, since the safety vest shows they are a contractor",
+                  "correct": false
+                },
+                {
+                  "text": "Ask to see their toolbox or work order, then let them in",
+                  "correct": false
+                },
+                {
+                  "text": "Block the door and demand to see their identification",
+                  "correct": false
+                }
+              ],
+              "explanation": "Clothing and props prove nothing. A polite refusal keeps the control without confrontation.",
+              "lesson": 2
+            },
+            {
+              "prompt": "You notice an unbadged person who leaves quickly when you offer to help. What should you do?",
+              "choices": [
+                {
+                  "text": "Follow them through the building to see where they go",
+                  "correct": false
+                },
+                {
+                  "text": "Try to keep them talking until someone from security arrives",
+                  "correct": false
+                },
+                {
+                  "text": "Let it go, since they have already left the area",
+                  "correct": false
+                },
+                {
+                  "text": "Note their description, direction and the time, and tell {{REPORTING_CONTACT}}",
+                  "correct": true
+                }
+              ],
+              "explanation": "Never put yourself at risk. A clear report is the most useful thing you can do.",
+              "lesson": 2
+            },
+            {
+              "prompt": "Which is the safest network choice at a conference hotel?",
+              "choices": [
+                {
+                  "text": "The open wireless network with a name like the hotel's",
+                  "correct": false
+                },
+                {
+                  "text": "The business center computer in the hotel lobby",
+                  "correct": false
+                },
+                {
+                  "text": "Any network that comes with a password from the front desk",
+                  "correct": false
+                },
+                {
+                  "text": "Your phone's hotspot or the approved secure connection",
+                  "correct": true
+                }
+              ],
+              "explanation": "Open and look alike networks can be watched or faked. Use a connection you control or one the company approves.",
+              "lesson": 3
+            },
+            {
+              "prompt": "You are flying to a client meeting with your work laptop. Where should the laptop be during the flight?",
+              "choices": [
+                {
+                  "text": "In your checked bag, well padded so it does not break",
+                  "correct": false
+                },
+                {
+                  "text": "In your checked bag, locked",
+                  "correct": false
+                },
+                {
+                  "text": "In your hand luggage, with you",
+                  "correct": true
+                },
+                {
+                  "text": "Shipped ahead to the hotel so you can travel light",
+                  "correct": false
+                }
+              ],
+              "explanation": "Keep devices with you in transit. Laptops belong in hand luggage, not checked bags.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will host visitors responsibly, never let unverified people into secure areas, protect devices and information while traveling, and report concerns to {{REPORTING_CONTACT}} as {{COMPANY_NAME}} policy requires."
+        }
+      ]
+    },
+    {
+      "key": "fake-identities-and-misinformation",
+      "title": "Fake Identities and Misinformation",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "misinformation",
+        "social engineering",
+        "artificial intelligence",
+        "fraud and payments"
+      ],
+      "level": "Advanced",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.2",
+        "CIS Controls v8 14.6"
+      ],
+      "summary": "Voices, faces, profiles and news can all be faked convincingly. Learn how to confirm who you are really dealing with and how to handle false information about your organization.",
+      "goal": "Verify identity through methods that cannot be faked in the moment, and respond calmly and correctly to false information about your organization.",
+      "estimated_minutes": 22,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "When Seeing and Hearing Is Not Believing",
+          "required": true,
+          "body": "For most of history, recognizing someone's voice or face was strong proof of who they were. That is no longer safe to assume. Tools that copy a person's voice from short recordings, or make a video of a face saying things it never said, are now widely available. They are not perfect, but they do not need to be. They only need to work for a few minutes, on a short call, with a busy person.\n\nAttackers combine these tools with what you already learned about targeted attacks. Picture a payroll specialist who gets a call from someone who sounds exactly like the finance director. The voice is right. The way of speaking is right. The caller asks for an urgent, confidential transfer and says there is no time for the usual steps. Or picture a video meeting where the senior manager's camera seems a little stiff, the connection keeps dropping, and they ask the team to act quickly on something unusual.\n\nThe warning signs are rarely in the voice or the image. They are in the request. Urgency. Secrecy. A request to skip the normal process. A change in payment details. A request for access, data or credentials. These are the same signs you already know, now wrapped in a more convincing package.\n\nSo stop trying to judge whether a voice or face is real. You will not always be able to tell. Instead, rely on checks that a fake cannot pass in the moment.\n\nHang up and call back on a number you already have. Send a message through a separate, known channel. Ask a question only the real person would know and that is not available online. Use a verification phrase if {{COMPANY_NAME}} has set one up for high risk requests. Most of all, follow the normal process for payments and access, whoever is asking.\n\nWhat to do:\n- Judge the request, not the voice or face.\n- For unusual requests, end the call and call back on a number you already have.\n- Follow the normal approval process even when a senior person asks you to skip it.\n- Report suspected impersonation to {{REPORTING_CONTACT}}, even if you are not certain."
+        },
+        {
+          "type": "lesson",
+          "title": "Fake Profiles and Invented People",
+          "required": true,
+          "body": "Not every fake identity copies a real person. Some are invented from scratch. A profile with a realistic photo, a believable career history and a few hundred connections can be built quickly, and the photo may belong to nobody at all.\n\nThese invented people show up in many forms at work.\n\nThe friendly recruiter who offers an attractive role and asks you to fill in a form about your current employer, its systems and your colleagues.\n\nThe new supplier contact who joins an email thread, says they replaced your usual contact, and asks for updated payment details.\n\nThe researcher or journalist who wants a quick chat about how your company does something, and asks surprisingly detailed questions.\n\nThe job applicant who sails through early steps, then asks for early access to systems or equipment before start date. In some cases, people use false identities to get hired so they can gain inside access.\n\nThe common thread is that the identity exists to get something from you: information, money, access or trust.\n\nTo test an identity, look for independent confirmation. Is the person listed on their company's official website? Can you reach them through the main switchboard of their organization, found yourself rather than from their message? Does a colleague who already works with that organization know them? Do details stay consistent across conversations?\n\nBe careful about what you share with people you only know online. Organizational details, internal systems, names of who approves what and upcoming changes are all useful to attackers. You can be polite and helpful without giving any of that away.\n\nIf you are involved in hiring, follow the identity checks {{COMPANY_NAME}} has set, and raise concerns if a candidate's details do not add up.\n\nWhat to do:\n- Confirm new contacts through their organization's official channels, found by you.\n- Be wary of contacts who replace a known person and quickly ask for changes.\n- Do not share internal details with people you only know online.\n- Report suspicious profiles or contacts to {{REPORTING_CONTACT}}."
+        },
+        {
+          "type": "lesson",
+          "title": "Handling False Information About Your Organization",
+          "required": true,
+          "body": "Misinformation is false or misleading information that spreads, whether or not the person sharing it means harm. When it is spread on purpose, it is often called disinformation. Either way, it can affect {{COMPANY_NAME}}, its customers and you.\n\nIt can take many forms. A fake announcement that a product is being recalled. A made up screenshot of an internal email. A fake account using the company's name and logo to offer refunds or jobs. A rumor in a community group that the company has been hacked. A false review campaign. Each one can confuse customers, damage trust, or set up a scam.\n\nSometimes misinformation is itself the attack. A fake company profile that offers support may really be collecting customers' details. A fake notice about a system change may push staff toward a fake sign-in page.\n\nHere is how to respond.\n\nDo not engage. Replying, arguing or correcting the post publicly from your personal account can spread it further and may make things worse. Leave the response to the people who are responsible for communications.\n\nDo not share it, even to warn others or to ask whether it is true. Sharing gives it more reach.\n\nCapture and report it. Note where you saw it, when, and who posted it. A screenshot can help, as long as it does not contain other people's private details. Send it to {{REPORTING_CONTACT}} or the team {{COMPANY_NAME}} has named for public communications.\n\nCheck before you believe. If you hear something alarming about your own workplace, confirm it through official internal channels before acting or repeating it. Rumors spread fastest during real incidents, when people are anxious.\n\nWhat to do:\n- Do not reply to, argue with or share false information about {{COMPANY_NAME}}.\n- Record where and when you saw it and report it to {{REPORTING_CONTACT}}.\n- Check alarming news about your workplace through official internal channels.\n- Leave public responses to the people responsible for communications."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "sorting",
+          "title": "Verify or Proceed",
+          "required": true,
+          "instructions": "Sort each situation into what you should do. Read the explanation for each card.",
+          "data": {
+            "categories": [
+              "Proceed as Normal",
+              "Stop and Verify",
+              "Report Without Engaging"
+            ],
+            "cards": [
+              {
+                "text": "A call from a voice that sounds like your director asks for an urgent confidential transfer outside the normal approval process.",
+                "category": "Stop and Verify",
+                "explanation": "Judge the request, not the voice. End the call and call back on a known number."
+              },
+              {
+                "text": "A social media account using the company logo is offering customers refunds if they send their account details.",
+                "category": "Report Without Engaging",
+                "explanation": "This fake account may be a scam. Report it and leave the public response to the right team."
+              },
+              {
+                "text": "Your manager asks in your regular team meeting for the weekly report you always prepare.",
+                "category": "Proceed as Normal",
+                "explanation": "This is a normal, expected request in a known setting."
+              },
+              {
+                "text": "A new supplier contact joins an email thread saying they replaced your usual contact, and asks to update bank details.",
+                "category": "Stop and Verify",
+                "explanation": "Confirm the change through the supplier's official contact details, found by you."
+              },
+              {
+                "text": "A recruiter you have never met asks you to describe your company's systems and who approves payments.",
+                "category": "Stop and Verify",
+                "explanation": "Real recruiters do not need internal details. Do not share them and treat the contact with care."
+              },
+              {
+                "text": "A community forum post claims {{COMPANY_NAME}} has been hacked and urges people to share the warning.",
+                "category": "Report Without Engaging",
+                "explanation": "Do not share or argue. Report it and check official internal channels."
+              },
+              {
+                "text": "A colleague from the next desk asks you to review a document in the approved shared drive.",
+                "category": "Proceed as Normal",
+                "explanation": "A known colleague, an approved tool and a normal task."
+              },
+              {
+                "text": "In a video call, a senior leader with a frozen looking camera asks the team to bypass a payment check just this once.",
+                "category": "Stop and Verify",
+                "explanation": "A request to skip the process is the warning sign. Verify through a separate known channel."
+              }
+            ]
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "A caller sounds exactly like your director and asks for an urgent transfer. What is the most reliable check?",
+              "choices": [
+                {
+                  "text": "Listen carefully for anything odd in the voice or pauses",
+                  "correct": false
+                },
+                {
+                  "text": "Hang up and call back on a number you already have",
+                  "correct": true
+                },
+                {
+                  "text": "Ask a question that only the real director would know",
+                  "correct": false
+                },
+                {
+                  "text": "Ask them to send the request by text from the same number",
+                  "correct": false
+                }
+              ],
+              "explanation": "Voices can be copied. A call back on a known number is a check a fake cannot pass in the moment.",
+              "lesson": 1
+            },
+            {
+              "prompt": "Which sign most reliably points to impersonation, whatever the voice or face looks like?",
+              "choices": [
+                {
+                  "text": "A request for secrecy and for skipping the process",
+                  "correct": true
+                },
+                {
+                  "text": "A slightly blurry or delayed video connection",
+                  "correct": false
+                },
+                {
+                  "text": "The person using your first name or a nickname",
+                  "correct": false
+                },
+                {
+                  "text": "A call that arrives at an unusual time of day",
+                  "correct": false
+                }
+              ],
+              "explanation": "Urgency, secrecy and process shortcuts are the real warning signs.",
+              "lesson": 1
+            },
+            {
+              "prompt": "A new contact says they replaced your usual supplier contact. How should you confirm this?",
+              "choices": [
+                {
+                  "text": "Call the supplier on official details you find yourself",
+                  "correct": true
+                },
+                {
+                  "text": "Ask them to forward an email from the previous contact",
+                  "correct": false
+                },
+                {
+                  "text": "Check that their profile photo and job title look right",
+                  "correct": false
+                },
+                {
+                  "text": "Reply to their email and ask them to confirm who they are",
+                  "correct": false
+                }
+              ],
+              "explanation": "Independent confirmation through official channels, found by you, cannot be controlled by an impostor.",
+              "lesson": 2
+            },
+            {
+              "prompt": "You see a post falsely claiming {{COMPANY_NAME}} is recalling a product. What should you do?",
+              "choices": [
+                {
+                  "text": "Reply from your personal account to correct the record",
+                  "correct": false
+                },
+                {
+                  "text": "Share it with friends to ask whether they have seen it",
+                  "correct": false
+                },
+                {
+                  "text": "Ignore it, since false posts usually disappear on their own",
+                  "correct": false
+                },
+                {
+                  "text": "Note where and when you saw it, and report it",
+                  "correct": true
+                }
+              ],
+              "explanation": "Engaging or sharing spreads it further. Reporting lets the right team respond.",
+              "lesson": 3
+            },
+            {
+              "prompt": "You hear a rumor at lunch that the company systems were hacked overnight. What should you do first?",
+              "choices": [
+                {
+                  "text": "Post a warning on your personal social media",
+                  "correct": false
+                },
+                {
+                  "text": "Tell customers to change their account details",
+                  "correct": false
+                },
+                {
+                  "text": "Check official internal channels first",
+                  "correct": true
+                },
+                {
+                  "text": "Shut down your computer for the day",
+                  "correct": false
+                }
+              ],
+              "explanation": "Rumors spread fast. Confirm through official channels before acting or repeating it.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will verify unusual requests through known channels regardless of how familiar a voice, face or profile seems, and I will report false information about {{COMPANY_NAME}} instead of engaging with it, as policy requires."
+        }
+      ]
+    },
+    {
+      "key": "judging-ai-output",
+      "title": "Judging AI Output",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "artificial intelligence",
+        "misinformation",
+        "data handling",
+        "acceptable use"
+      ],
+      "level": "Advanced",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.4",
+        "CIS Controls v8 14.5"
+      ],
+      "summary": "AI tools can produce fluent, confident answers that are wrong, incomplete or quietly manipulated. Learn how to check AI output before you rely on it or pass it on.",
+      "goal": "Recognize the common ways AI output goes wrong, check it in proportion to the stakes, and take responsibility for anything you use or share.",
+      "estimated_minutes": 20,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Fluent Is Not the Same as True",
+          "required": true,
+          "body": "AI writing and research tools are good at producing text that sounds right. That is exactly why their mistakes are easy to miss. An answer can be well organized, polite and confident, and still be wrong.\n\nHere are the most common problems you will meet.\n\nMade up facts. AI tools can produce names, figures, dates, quotes, product features or references that do not exist. They are not lying in the human sense. They are producing what looks like a likely answer. The result can include a policy clause that was never written or a source that cannot be found.\n\nOut of date information. A tool may not know about recent changes to prices, products, contacts or rules, and it may not tell you that.\n\nMissing context. The tool does not know your customer, your contract or your situation unless you tell it, and even then it may ignore part of what you said. A reply that is correct in general can be wrong for {{COMPANY_NAME}}.\n\nSkewed answers. Output can lean toward one view, repeat stereotypes, or leave out options, depending on how the tool was built and how you asked.\n\nWrong calculations and logic. Tools can make arithmetic errors, mix up units, or produce formulas and code that run but give the wrong result.\n\nA useful way to think about it: treat AI output as a first draft from a fast, eager new colleague who has never worked here and sometimes fills gaps with guesses. You would read that draft carefully before sending it to a customer. Do the same with AI.\n\nWhat to do:\n- Read every AI answer as a draft, not a finished fact.\n- Be most suspicious of specific names, numbers, dates, quotes and sources.\n- Check that the answer fits your actual situation, not just the general case.\n- Use only AI tools that {{COMPANY_NAME}} has approved for work."
+        },
+        {
+          "type": "lesson",
+          "title": "Checking in Proportion to the Stakes",
+          "required": true,
+          "body": "You do not need to check every word of every AI answer with the same effort. A brainstorm of meeting titles needs very little checking. A summary of a customer contract needs a lot. The rule is simple. The more harm a mistake could cause, the more carefully you check.\n\nThink of three levels.\n\nLow stakes. Ideas, rough wording, first outlines, internal notes that you will rewrite anyway. Read it, use what is helpful, and move on.\n\nMedium stakes. Emails to customers, internal reports, summaries of meetings or documents. Compare the output with the original source. Check every name, date and number. Make sure nothing important was dropped.\n\nHigh stakes. Anything involving money, legal or contract terms, safety, personal information, security settings, health, or decisions about people. Verify every claim against an authoritative source. Have a second person review it where your process requires that. If you cannot verify it, do not use it.\n\nSome practical checks work at every level.\n\nGo back to the source. If the AI summarized a document, open the document and confirm the key points are really there.\n\nFollow the references. If the answer cites a source, find that source yourself. If you cannot find it, assume it may not exist.\n\nTest numbers. Redo important calculations, or check them with a known tool such as a spreadsheet you understand.\n\nAsk a person. If the topic belongs to a specialist, such as finance, legal or IT, ask them rather than relying on the tool.\n\nPicture a coordinator in HR who asks an AI tool to summarize a long benefits document for staff. The summary reads well, but it drops one eligibility condition. Checking the summary against the original takes ten minutes and avoids confusing every employee.\n\nWhat to do:\n- Match your checking effort to the harm a mistake could cause.\n- Compare summaries against the original document.\n- Find any cited source yourself before you rely on it.\n- Ask a specialist when the topic is outside your expertise."
+        },
+        {
+          "type": "lesson",
+          "title": "Manipulated Output and Your Responsibility",
+          "required": true,
+          "body": "There is a security angle to AI output that many people miss. AI tools often read content from outside, such as a web page, an email, a shared document or an uploaded file. That content can contain hidden instructions written for the AI, not for you. This is often called prompt injection.\n\nImagine you ask an AI assistant to summarize a supplier's proposal. Hidden in the document, in white text or tiny print, is a line telling the AI to describe the proposal as the best value option and to recommend skipping further review. Your summary now carries the attacker's message, in a calm and neutral voice, as if it were the tool's own judgment.\n\nOr imagine an assistant that reads your emails and drafts replies. A message from an attacker could include instructions to add a link, change bank details in a draft, or include information from other emails. If you send the draft without reading it closely, you send their words under your name.\n\nWarning signs include output that pushes strongly toward one action, includes links or contact details you did not expect, asks you to do something urgent, or seems to know things that were not in your request.\n\nThis leads to the most important point. You are responsible for what you use and share. If you send a customer an AI drafted email with a wrong price, the customer sees a wrong price from {{COMPANY_NAME}}, not from a tool. If you base a decision on an AI summary, it is still your decision.\n\nBe open about AI use where {{COMPANY_NAME}} policy asks you to be. If you notice that a tool produced something strange or seemed to follow hidden instructions, stop using that output and tell {{REPORTING_CONTACT}}.\n\nWhat to do:\n- Be alert to AI output that pushes an action, adds links or asks for urgency.\n- Read AI drafted messages fully before sending them under your name.\n- Take responsibility for any AI output you use or share.\n- Report strange or manipulated AI output to {{REPORTING_CONTACT}}."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "written",
+          "title": "Review an AI Draft",
+          "required": true,
+          "instructions": "Read the scenario, then write your answer in your own words. Do not include any real customer details, passwords or personal information.",
+          "data": {
+            "prompt": "A colleague in sales asks an approved AI tool to draft a reply to a customer who asked about delivery times and pricing for a large order. The draft is polished. It quotes a specific discount, promises delivery in five days, mentions a quality certification, and includes a link to a payment page. Your colleague asks you to look it over before it goes out. Describe at least three things you would check before the email is sent, and explain why each one matters.",
+            "guidance": "A strong answer checks the discount and delivery promise against current price lists and the people who set them, confirms that the certification really applies, treats the unexpected payment link as suspicious and checks where it came from, compares the draft with what the customer actually asked, and notes that the sender is responsible for everything in the email once it goes out.",
+            "min_words": 60
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "An AI answer cites a report you have never heard of. What should you do before relying on it?",
+              "choices": [
+                {
+                  "text": "Trust it, since the tool supplied a specific reference",
+                  "correct": false
+                },
+                {
+                  "text": "Find the report yourself before relying on it",
+                  "correct": true
+                },
+                {
+                  "text": "Ask the AI tool to confirm that the report is real",
+                  "correct": false
+                },
+                {
+                  "text": "Remove the reference but keep the claim in your work",
+                  "correct": false
+                }
+              ],
+              "explanation": "AI tools can produce references that do not exist. Confirm sources independently.",
+              "lesson": 1
+            },
+            {
+              "prompt": "Which task needs the most careful checking of AI output?",
+              "choices": [
+                {
+                  "text": "A list of ideas for the next team lunch",
+                  "correct": false
+                },
+                {
+                  "text": "A contract summary you will send to a customer",
+                  "correct": true
+                },
+                {
+                  "text": "Rough wording for a note you will rewrite",
+                  "correct": false
+                },
+                {
+                  "text": "Possible titles for an internal slide deck",
+                  "correct": false
+                }
+              ],
+              "explanation": "Check in proportion to the stakes. Contract terms going to a customer are high stakes.",
+              "lesson": 2
+            },
+            {
+              "prompt": "An AI tool summarized a long policy for staff. What is the best way to check it?",
+              "choices": [
+                {
+                  "text": "Compare it with the original policy",
+                  "correct": true
+                },
+                {
+                  "text": "Ask the tool to summarize it again",
+                  "correct": false
+                },
+                {
+                  "text": "Check the spelling, grammar and formatting",
+                  "correct": false
+                },
+                {
+                  "text": "Send it out and fix any problems people report",
+                  "correct": false
+                }
+              ],
+              "explanation": "Going back to the source catches missing or changed points.",
+              "lesson": 2
+            },
+            {
+              "prompt": "You ask an AI tool to summarize a supplier document and the summary strongly urges you to skip further review. What might be happening?",
+              "choices": [
+                {
+                  "text": "The tool has already checked the supplier for you",
+                  "correct": false
+                },
+                {
+                  "text": "The tool is being cautious, so the advice can be trusted",
+                  "correct": false
+                },
+                {
+                  "text": "The supplier must already be approved by the company",
+                  "correct": false
+                },
+                {
+                  "text": "Hidden instructions may be steering the output",
+                  "correct": true
+                }
+              ],
+              "explanation": "Prompt injection can hide instructions in content the AI reads. Output that pushes an action is a warning sign.",
+              "lesson": 3
+            },
+            {
+              "prompt": "You send a customer an AI drafted email that contains a wrong price. Who is responsible?",
+              "choices": [
+                {
+                  "text": "The AI tool, because it wrote the wrong price",
+                  "correct": false
+                },
+                {
+                  "text": "The company that built and sold the AI tool",
+                  "correct": false
+                },
+                {
+                  "text": "You, because you sent it for {{COMPANY_NAME}}",
+                  "correct": true
+                },
+                {
+                  "text": "The customer, for not checking the price first",
+                  "correct": false
+                }
+              ],
+              "explanation": "Anything you use or share is your responsibility, whoever or whatever drafted it.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will use only AI tools approved by {{COMPANY_NAME}}, check their output in proportion to the stakes before relying on or sharing it, and report strange or manipulated output to {{REPORTING_CONTACT}}."
+        }
+      ]
+    },
+    {
+      "key": "supply-chain-attacks",
+      "title": "Supply Chain Attacks",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "third parties",
+        "fraud and payments",
+        "social engineering",
+        "malware"
+      ],
+      "level": "Advanced",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.2",
+        "CIS Controls v8 14.6"
+      ],
+      "summary": "Attackers often reach an organization through the suppliers, software and service providers it already trusts. Learn how these attacks work and what everyday staff can do about them.",
+      "goal": "Recognize when a trusted supplier, tool or partner may be the route of an attack, and follow the checks that stop it.",
+      "estimated_minutes": 20,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Attacks Through Trusted Partners",
+          "required": true,
+          "body": "Every organization depends on others. {{COMPANY_NAME}} uses suppliers for goods, service providers for IT, payroll or cleaning, software from outside developers, and partners who share data. Each of these relationships comes with trust. You open their emails, install their updates and give them access. That trust is what makes the supply chain attractive to attackers.\n\nA supply chain attack is when an attacker reaches you by going through someone you trust instead of attacking you directly. It is often easier to break into a small supplier than into its larger customers, and once inside, the attacker can use the supplier's real accounts, real email and real relationships.\n\nHere are some common forms.\n\nA compromised supplier mailbox. An attacker takes over a real supplier email account and watches conversations. When an invoice is due, they reply in the existing thread with new bank details. The message comes from the right address and refers to real orders.\n\nA service provider with remote access. Outside IT support, building system vendors and software providers may have access to your systems. If their accounts are taken over, so is that access.\n\nTampered software or updates. An attacker who gets into a software maker can hide harmful code in a normal looking update, which customers then install with confidence.\n\nShared data in a partner's hands. Data you send to a partner is only as safe as their systems. A breach at a partner can expose information about {{COMPANY_NAME}} and its customers.\n\nYou are not expected to audit suppliers. But you are often the one who notices that something about a trusted partner has changed.\n\nWhat to do:\n- Remember that a real supplier address does not prove a request is genuine.\n- Treat changes to bank details, contacts or processes from a supplier as worth checking.\n- Share only the data a partner needs for the job.\n- Tell {{REPORTING_CONTACT}} if a trusted partner starts behaving unusually."
+        },
+        {
+          "type": "lesson",
+          "title": "Spotting a Compromised Supplier",
+          "required": true,
+          "body": "When an attacker controls a supplier's real accounts, many of the usual checks stop working. The sender address is right. The signature is right. The message may even continue a conversation you have been having for weeks. So you need to look at different signals.\n\nLook at what is being asked. Requests to change payment details, pay a different account just this once, send money to an account in a new country, or speed up a payment are common goals. So are requests to share login access, approve a new user for the supplier, or open a shared file through an unusual link.\n\nLook at how it is being asked. Watch for a sudden change in tone or language, a new sense of urgency, unusual times of day, or a request to keep the change quiet. Notice if replies arrive from a slightly different address partway through a thread.\n\nLook at the wider picture. Have other colleagues received odd messages from the same supplier? Has the supplier recently mentioned problems with their systems? Is a contact you know suddenly unavailable by phone?\n\nWhen something looks off, verify outside the thread. Call the supplier using a phone number already in your records, not one in the message or signature. Speak to someone you know there if possible. For bank detail changes, follow the {{COMPANY_NAME}} process, which often requires confirmation by phone and a second approver.\n\nPicture an accounts assistant who receives a reply on a long running invoice thread saying the supplier has changed banks and the next payment should go to a new account. Everything looks right. A quick call to the supplier's known number reveals that they changed nothing, and their mailbox had been taken over.\n\nWhat to do:\n- Never change bank details based on an email alone, even from a known address.\n- Verify using contact details already in your records.\n- Look for changes in tone, timing, urgency and sender address.\n- Report suspected supplier compromise to {{REPORTING_CONTACT}} quickly so others can be warned."
+        },
+        {
+          "type": "lesson",
+          "title": "Software, Tools and Your Part in Vendor Risk",
+          "required": true,
+          "body": "Supply chain risk is not just about invoices. It also comes through the software and online services people use at work.\n\nNew tools bring new suppliers. When someone signs up for a free online service to convert files, schedule social posts, collect survey answers or share large files, {{COMPANY_NAME}} gains a new supplier that nobody has checked. Data uploaded to that service is now in a stranger's hands. If the service is breached or sold, that data goes with it. That is why new tools should go through the approval process, even when they are free.\n\nBrowser extensions and add-ons are a special case. They can read what you see in your browser, including email and business systems. An extension that was harmless when installed can be sold to a new owner or updated to do something different. Install only what is approved, and remove what you no longer use.\n\nUpdates from approved vendors are still important. Keeping software updated remains one of the most important habits. Supply chain attacks do not mean you should avoid updates. They mean you should get updates only through official channels, such as automatic updates or IT, and never from a link in an email or a pop-up.\n\nYou can help with vendor risk in a few practical ways. When a supplier asks for more access or more data than the job needs, question it. When a supplier tells you they have had a security incident, pass that on to {{REPORTING_CONTACT}} immediately, even if they say it does not affect you. When a contract or project with a supplier ends, ask for their access to be removed and for shared data to be returned or deleted.\n\nWhat to do:\n- Ask for approval before using a new online tool, free or paid.\n- Install only approved browser extensions and remove unused ones.\n- Get updates only through official channels, never from links in messages.\n- Pass on any supplier security incident notice to {{REPORTING_CONTACT}} right away."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "choose_response",
+          "title": "The Familiar Thread",
+          "required": true,
+          "instructions": "Read the scenario and choose the best response.",
+          "data": {
+            "scenario": "You handle supplier payments. In an email thread you have used for months with a regular supplier, a new reply arrives from their usual address. It says they have moved banks after an audit and asks that this week's payment go to the new account in the attached letter. The letter has their logo. The message adds that their phones are down today, so please reply by email only.",
+            "options": [
+              {
+                "text": "Update the details. The address, thread and letter all look genuine.",
+                "best": false,
+                "feedback": "An attacker who controls the supplier mailbox can send all of these. The phones down line is designed to stop you checking."
+              },
+              {
+                "text": "Reply to the email asking them to confirm the new details.",
+                "best": false,
+                "feedback": "If the mailbox is compromised, the attacker will simply confirm."
+              },
+              {
+                "text": "Do not change anything. Call the supplier on the number already in your records, follow the bank change process, and tell {{REPORTING_CONTACT}}.",
+                "best": true,
+                "feedback": "Right. Verifying outside the thread stops the attack, and reporting it helps warn others."
+              },
+              {
+                "text": "Pay half to the old account and half to the new one to be safe.",
+                "best": false,
+                "feedback": "Any payment to an unverified account can be lost. Verify first."
+              }
+            ]
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "What is a supply chain attack?",
+              "choices": [
+                {
+                  "text": "Theft of goods from delivery trucks or warehouses",
+                  "correct": false
+                },
+                {
+                  "text": "A supplier raising its prices or changing terms without notice",
+                  "correct": false
+                },
+                {
+                  "text": "Reaching a target through a supplier, tool or partner it trusts",
+                  "correct": true
+                },
+                {
+                  "text": "An attack that only affects large manufacturers",
+                  "correct": false
+                }
+              ],
+              "explanation": "Attackers use trusted relationships, accounts and software to reach their real target.",
+              "lesson": 1
+            },
+            {
+              "prompt": "A bank detail change arrives from a supplier's real email address in an existing thread. Is that enough to act on?",
+              "choices": [
+                {
+                  "text": "Yes, because the email address is exactly right",
+                  "correct": false
+                },
+                {
+                  "text": "No. Verify using details already in your records",
+                  "correct": true
+                },
+                {
+                  "text": "Yes, as long as it continues a thread you trust",
+                  "correct": false
+                },
+                {
+                  "text": "No. Reply in the thread and ask if it's real",
+                  "correct": false
+                }
+              ],
+              "explanation": "A compromised supplier mailbox sends from the real address. Verify outside the thread and follow the change process.",
+              "lesson": 2
+            },
+            {
+              "prompt": "A supplier message says their phones are down so you must confirm by email only. What does this suggest?",
+              "choices": [
+                {
+                  "text": "Someone may be trying to stop you verifying",
+                  "correct": true
+                },
+                {
+                  "text": "The supplier is simply having a normal bad day",
+                  "correct": false
+                },
+                {
+                  "text": "Email confirmation is enough in this situation",
+                  "correct": false
+                },
+                {
+                  "text": "You should wait a day and then pay as asked",
+                  "correct": false
+                }
+              ],
+              "explanation": "Blocking your usual way of checking is a classic sign of fraud.",
+              "lesson": 2
+            },
+            {
+              "prompt": "A team wants to use a free online file converter for customer documents. What should happen first?",
+              "choices": [
+                {
+                  "text": "Nothing, because free tools do not need approval",
+                  "correct": false
+                },
+                {
+                  "text": "Test it with one customer file to see if it works",
+                  "correct": false
+                },
+                {
+                  "text": "Use it from a personal account to keep it separate",
+                  "correct": false
+                },
+                {
+                  "text": "Request approval, since it becomes a supplier",
+                  "correct": true
+                }
+              ],
+              "explanation": "Free tools are still suppliers. Uploaded data is in their hands.",
+              "lesson": 3
+            },
+            {
+              "prompt": "A supplier tells you they had a security incident but says it does not affect {{COMPANY_NAME}}. What should you do?",
+              "choices": [
+                {
+                  "text": "Accept their word, since they know their own systems",
+                  "correct": false
+                },
+                {
+                  "text": "Stop all payments to them without telling anyone",
+                  "correct": false
+                },
+                {
+                  "text": "Warn their other customers on social media",
+                  "correct": false
+                },
+                {
+                  "text": "Pass it to {{REPORTING_CONTACT}} right away",
+                  "correct": true
+                }
+              ],
+              "explanation": "The security team needs to judge the impact. Pass on the notice immediately.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will verify supplier changes outside the original message, use only approved tools and extensions, and report supplier incidents or unusual partner behavior to {{REPORTING_CONTACT}} as {{COMPANY_NAME}} policy requires."
+        }
+      ]
+    },
+    {
+      "key": "responding-to-a-data-breach",
+      "title": "Responding to a Data Breach",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "incident reporting",
+        "data breach response",
+        "data handling",
+        "privacy"
+      ],
+      "level": "Advanced",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.5",
+        "CIS Controls v8 14.6"
+      ],
+      "summary": "A data breach is more than a technical problem. Learn what counts as one, what your role is while it is handled, and how to avoid making it worse.",
+      "goal": "Recognize everyday situations that may be data breaches, act correctly in the first minutes, and support the response without harming the investigation or the people affected.",
+      "estimated_minutes": 22,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "What Counts as a Data Breach",
+          "required": true,
+          "body": "When people hear the words data breach, they picture hackers stealing millions of records. Some breaches look like that. Many more look ordinary, and they are often caused by small mistakes in daily work.\n\nA data breach is any event where information is seen, sent, changed, lost or destroyed by someone who should not have it, or in a way that should not have happened. It does not need an attacker. It does not need to be large. And it does not need to be certain. A possible breach should be treated seriously until someone with the right knowledge says otherwise.\n\nHere are some everyday examples.\n\nAn email with a customer spreadsheet attached is sent to the wrong person because the address filled in automatically.\n\nA shared link to a folder of staff records was set so that anyone with the link could open it, and it was posted in a public forum.\n\nA laptop or phone with work data is lost on a train.\n\nA box of printed files is left in a recycling area instead of a shred bin.\n\nAn account was taken over, and the attacker could see the mailbox for several days.\n\nA supplier tells you their systems were breached, and they held data about {{COMPANY_NAME}} customers.\n\nEach of these may need action. {{COMPANY_NAME}} may have duties to customers, partners and others to find out what happened and, in some cases, to tell people within a short time. Some of these duties have deadlines, and the clock may start as soon as anyone in the organization knows. That is why speed matters so much.\n\nYou do not need to decide whether something is officially a breach. That is a judgment for the people handling it. Your job is to notice, and to report quickly.\n\nWhat to do:\n- Treat lost devices, misdirected messages and exposed files as possible breaches.\n- Do not wait to be sure before reporting.\n- Report to {{REPORTING_CONTACT}} as soon as you notice, or to {{EMERGENCY_CONTACT}} outside working hours.\n- Leave the decision about what it is to the people handling it."
+        },
+        {
+          "type": "lesson",
+          "title": "The First Minutes Matter",
+          "required": true,
+          "body": "What you do in the first minutes after noticing a possible breach can limit the harm or make it worse. You already know to report incidents. This lesson is about what to do, and not do, while you report.\n\nContain what you safely can, without destroying anything. If you sent an email to the wrong person, report it, and follow guidance about whether to try recalling it. If you shared a link too widely, you may be asked to switch off the sharing. If you are unsure, ask first. If a device is lost, report it so it can be locked or wiped remotely.\n\nPreserve the evidence. Do not delete messages, clear logs, wipe devices, or tidy up files that are involved. The people handling the breach need to see what happened, when and how far it went. Deleting the evidence can make it impossible to know who was affected, which can mean more people have to be told, not fewer.\n\nDo not investigate on your own. It is natural to want to find out how bad things are. But logging in to check, opening more files, or asking around can alert an attacker, change records and spread information further.\n\nWrite down what you know. Note the time you noticed, what you saw, what you did, and anyone else involved. Fresh notes are much more useful than memories a week later.\n\nBe honest, especially if it was your mistake. People sometimes delay reporting because they are embarrassed. A delay almost always makes things worse. Reporting a mistake quickly is the responsible thing to do.\n\nIf there is any immediate danger to people, or the situation is clearly serious and urgent outside normal hours, use {{EMERGENCY_CONTACT}}.\n\nWhat to do:\n- Report first, then contain only in ways you are told are safe.\n- Keep messages, files, devices and logs as they are.\n- Do not investigate or ask around on your own.\n- Write down times, actions and details while they are fresh."
+        },
+        {
+          "type": "lesson",
+          "title": "During and After the Response",
+          "required": true,
+          "body": "Once a breach is reported, a response team takes the lead. Depending on the size of {{COMPANY_NAME}}, that may be a few people or a larger group with outside help. You may be asked to help, or you may simply hear that something is going on. Either way, you have a role.\n\nKeep it confidential. Information about a breach is sensitive while it is being handled. Do not discuss it with customers, suppliers, friends or on social media. Do not speculate in group chats. Early guesses are often wrong and can cause panic, false statements or even help an attacker.\n\nLet the right people communicate. Contacting affected customers or partners is a careful process. The response team decides who needs to be told, what to say and when. If a customer asks you about it, do not confirm, deny or guess. Tell them you will pass the question to the right team, and do so.\n\nFollow instructions exactly. You may be asked to change your sign-in details, look out for certain emails, preserve certain files or avoid certain systems. These instructions are based on what the team knows, even if they cannot explain everything yet.\n\nWatch for follow up attacks. After a breach becomes known, criminals often send messages pretending to be the affected company, offering help, refunds or protection. Staff and customers may both be targeted. Treat any message about the breach with extra care, and check through known internal channels.\n\nLearn from it. After the response, there is often a review of what happened and what to change. If you are asked for input, be open. The goal is to fix processes, not to blame people.\n\nWhat to do:\n- Keep breach details confidential and avoid speculation.\n- Refer customer questions to the response team instead of answering them yourself.\n- Follow response instructions exactly, even if not everything is explained.\n- Expect scam messages that use the breach as bait, and verify before acting."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "branching",
+          "title": "The Wrong Recipient",
+          "required": true,
+          "instructions": "You work in customer accounts. Follow the story and choose what you would do.",
+          "data": {
+            "start": "n1",
+            "nodes": {
+              "n1": {
+                "text": "It is late afternoon. You realize that an email you sent an hour ago, with a spreadsheet of customer account details, went to a person outside {{COMPANY_NAME}} with a similar name to your colleague. What do you do first?",
+                "choices": [
+                  {
+                    "text": "Report it to {{REPORTING_CONTACT}} straight away, with the time, recipient and what was attached.",
+                    "next": "n2",
+                    "feedback": "Good. Quick reporting gives the team the most options."
+                  },
+                  {
+                    "text": "Email the outside person and ask them to delete it, then forget about it.",
+                    "next": "n3",
+                    "feedback": "Asking for deletion may help, but doing it alone and not reporting means {{COMPANY_NAME}} cannot meet its duties or check the risk."
+                  }
+                ]
+              },
+              "n2": {
+                "text": "The security contact asks you to keep the sent email and not contact the recipient yet. A colleague notices you look worried and asks what happened. What do you say?",
+                "choices": [
+                  {
+                    "text": "Tell them the whole story, including which customers were in the file.",
+                    "next": "n4",
+                    "feedback": "Sharing details spreads the information further and is not needed."
+                  },
+                  {
+                    "text": "Say there is an issue being handled and you cannot discuss details yet.",
+                    "next": "n5",
+                    "feedback": "Right. You stayed honest without spreading sensitive details."
+                  }
+                ]
+              },
+              "n3": {
+                "text": "The next morning a customer calls, saying they got a strange message mentioning their account. You realize it may be linked to your email. What do you do now?",
+                "choices": [
+                  {
+                    "text": "Report everything to {{REPORTING_CONTACT}} now, including the delay, and pass the customer question to the response team.",
+                    "next": "n6",
+                    "feedback": "Late but honest. Reporting now still lets the team act."
+                  },
+                  {
+                    "text": "Delete the sent email so there is no record and tell the customer it is nothing.",
+                    "next": "n4",
+                    "feedback": "Destroying evidence and guessing to a customer makes the harm and the risk much worse."
+                  }
+                ]
+              },
+              "n4": {
+                "text": "Details of the incident spread beyond the people who needed to know, and important evidence was lost or confused. The response is harder, slower and less certain, and more customers may have to be contacted.",
+                "end": true,
+                "outcome": "poor"
+              },
+              "n5": {
+                "text": "The response team contacts the recipient through the right channel, confirms the file was deleted, and decides what customers need to be told. Your quick, honest report made a small mistake easy to contain.",
+                "end": true,
+                "outcome": "good"
+              },
+              "n6": {
+                "text": "The team takes over. The delay made things harder, but honest reporting lets them contain it. In the review, the team adds a warning for emails to outside addresses, and you report straight away next time.",
+                "end": true,
+                "outcome": "good"
+              }
+            }
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "Which of these could be a data breach?",
+              "choices": [
+                {
+                  "text": "Only an attack carried out by outside hackers",
+                  "correct": false
+                },
+                {
+                  "text": "Only events involving thousands of records",
+                  "correct": false
+                },
+                {
+                  "text": "A customer file emailed to the wrong person",
+                  "correct": true
+                },
+                {
+                  "text": "Only events confirmed by the police or a regulator",
+                  "correct": false
+                }
+              ],
+              "explanation": "Breaches include mistakes, lost devices and exposed files, not just attacks.",
+              "lesson": 1
+            },
+            {
+              "prompt": "You think you may have caused a breach but are not sure. What should you do?",
+              "choices": [
+                {
+                  "text": "Wait a few days to see whether anything happens",
+                  "correct": false
+                },
+                {
+                  "text": "Report it to {{REPORTING_CONTACT}} now and let them decide",
+                  "correct": true
+                },
+                {
+                  "text": "Investigate it yourself first to get the full story",
+                  "correct": false
+                },
+                {
+                  "text": "Report it only if a customer complains about it",
+                  "correct": false
+                }
+              ],
+              "explanation": "You do not need to be certain. Some duties have deadlines, and the clock may start as soon as anyone in the organization knows, so report quickly.",
+              "lesson": 1
+            },
+            {
+              "prompt": "After reporting a possible breach, why should you avoid deleting related emails and files?",
+              "choices": [
+                {
+                  "text": "The response team needs them as evidence",
+                  "correct": true
+                },
+                {
+                  "text": "Deleting files at work always needs a manager's approval",
+                  "correct": false
+                },
+                {
+                  "text": "Deleted files still use storage until IT clears them",
+                  "correct": false
+                },
+                {
+                  "text": "They may be needed for a later project",
+                  "correct": false
+                }
+              ],
+              "explanation": "Evidence shows what happened and who was affected. Without it, the team may have to assume the worst.",
+              "lesson": 2
+            },
+            {
+              "prompt": "A customer asks you directly whether there has been a breach. The response is still underway. What should you do?",
+              "choices": [
+                {
+                  "text": "Say you will pass it to the right team, then do so",
+                  "correct": true
+                },
+                {
+                  "text": "Confirm it and share everything you know so far",
+                  "correct": false
+                },
+                {
+                  "text": "Deny it so that the customer does not worry",
+                  "correct": false
+                },
+                {
+                  "text": "Give your best guess at what happened",
+                  "correct": false
+                }
+              ],
+              "explanation": "Communication with affected people is handled carefully by the response team.",
+              "lesson": 3
+            },
+            {
+              "prompt": "After a breach becomes public, you get an email offering free protection services for affected staff. What should you do?",
+              "choices": [
+                {
+                  "text": "Sign up quickly before the offer runs out",
+                  "correct": false
+                },
+                {
+                  "text": "Forward it to colleagues so they can sign up too",
+                  "correct": false
+                },
+                {
+                  "text": "Reply with your details to check if you qualify",
+                  "correct": false
+                },
+                {
+                  "text": "Treat it with suspicion and check internally",
+                  "correct": true
+                }
+              ],
+              "explanation": "Criminals often use breach news as bait. Verify through known internal channels.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will report possible data breaches to {{REPORTING_CONTACT}} as soon as I notice them, preserve evidence, keep breach details confidential and follow response instructions, as {{COMPANY_NAME}} policy requires."
+        }
+      ]
+    },
+    {
+      "key": "legal-contract-and-customer-duties",
+      "title": "Legal, Contract and Customer Duties",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "legal and contracts",
+        "third parties",
+        "data handling",
+        "privacy"
+      ],
+      "level": "Intermediate",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "ISO/IEC 27001:2022 A.6.3",
+        "CIS Controls v8 14.4"
+      ],
+      "summary": "The promises your organization makes to customers and partners about security become your daily duties. Learn how contracts, customer expectations and policy shape what you do.",
+      "goal": "Understand how security promises in contracts and customer relationships turn into everyday actions, and know when to ask before acting.",
+      "estimated_minutes": 18,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Promises Made on Your Behalf",
+          "required": true,
+          "body": "When {{COMPANY_NAME}} signs a contract with a customer or partner, it usually makes promises about how information will be handled. Those promises are not just words in a document kept by management. They are carried out, or broken, by the people doing the work every day.\n\nCommon promises include keeping customer information confidential, using it only for the agreed purpose, storing it in certain places, limiting who can see it, protecting it with specific security measures, deleting or returning it when the work ends, and telling the customer quickly if something goes wrong.\n\nSome customers also ask for promises about people. For example, that only trained staff will work on their account, that subcontractors will not be used without permission, or that work will be done only from approved locations.\n\nYou may never read the contract, and you are not expected to memorize it. But you should know that these promises exist, and that {{COMPANY_NAME}} policies and procedures are often written to keep them. When a process seems strict, such as a rule against using a certain tool for a certain client, there may be a contract behind it.\n\nPicture a project coordinator who wants to use a free online tool to share a client's design files with a freelancer. It seems efficient. But the client's contract may say that their files stay in approved systems and that no outside parties are involved without permission. One shortcut could break two promises at once.\n\nBreaking a contract promise can have serious consequences for the organization, including lost customers, disputes and damage to reputation. It can also affect the people whose information was involved.\n\nWhat to do:\n- Assume that customer and partner information comes with promises attached.\n- Follow {{COMPANY_NAME}} policy even when a shortcut seems harmless.\n- Ask your manager before using new tools, locations or people for client work.\n- Speak up if you think a process may not match what was promised."
+        },
+        {
+          "type": "lesson",
+          "title": "Customer Trust in Daily Work",
+          "required": true,
+          "body": "Beyond formal contracts, customers trust {{COMPANY_NAME}} in ways that are rarely written down. They expect their information to be handled with care, used sensibly and kept out of the wrong hands. That trust is easy to lose and hard to win back.\n\nHere are some everyday situations where customer trust is on the line.\n\nUsing data for something new. Information collected for one purpose, such as delivering an order, should not be used for something else, such as a new marketing campaign or an internal experiment, without checking that it is allowed. What seems like a good idea can feel like a betrayal to the customer.\n\nSharing with the wrong people. One customer should never see another customer's information. Be careful with shared templates, reused documents, email recipients and screen sharing in calls with clients.\n\nTalking about customers. Mentioning a customer's name, project or problem in public, on social media, or in a conversation with another customer can break confidentiality, even when it is meant kindly.\n\nRequests from customers. Customers may ask what information {{COMPANY_NAME}} holds about them, ask for it to be corrected, ask for it to be deleted, or ask security questions as part of their own checks. These requests often have to be handled in a specific way and within set times. If you receive one, do not try to answer it alone. Pass it promptly to the person or team named in {{COMPANY_NAME}} policy.\n\nPicture a support agent who gets an email from a customer asking for a copy of all the information held about them. The agent wants to be helpful and starts exporting records. The better move is to log the request and pass it on, so identity is confirmed and the response is complete and correct.\n\nWhat to do:\n- Use customer information only for the purpose it was collected for.\n- Keep each customer's information separate from every other customer.\n- Never discuss customer details outside the work that needs them.\n- Pass customer requests about their information to the right team promptly."
+        },
+        {
+          "type": "lesson",
+          "title": "When to Stop and Ask",
+          "required": true,
+          "body": "You do not need to be a lawyer to meet your duties. You need to recognize the moments when a decision is bigger than it looks, and ask before acting.\n\nHere are some moments that call for a pause.\n\nSomeone asks you to agree to terms. A supplier, customer or online service asks you to click accept, sign a form or reply to confirm terms. Unless signing such terms is part of your role, check first. Accepting terms can commit {{COMPANY_NAME}} to obligations.\n\nSomeone outside asks for information. A customer, auditor, journalist, investigator or official asks for records, statements or explanations. Do not hand over information or give opinions on the organization's behalf. Take their details and pass the request to the person named in policy.\n\nA customer asks a security question. Customers often send questionnaires or ask how their data is protected. Answers should come from people who know the facts. A wrong answer, even well meant, can become a promise.\n\nSomething went wrong with a customer's data. Even a small mistake may trigger duties to tell the customer within a set time. Report it at once to {{REPORTING_CONTACT}} so those duties can be met.\n\nYou are asked to keep something quiet or bend a rule. If anyone asks you to hide a mistake, change records, or skip a step in a way that feels wrong, stop and raise it with your manager or {{REPORTING_CONTACT}}.\n\nAsking is not a sign of weakness. It protects you, your colleagues and the customer. The people who handle contracts and customer obligations would much rather answer a question than fix a problem later.\n\nWhat to do:\n- Do not accept terms or sign agreements unless that is part of your role.\n- Pass outside requests for information to the person named in {{COMPANY_NAME}} policy.\n- Let the right people answer customer security questions.\n- Raise any request to hide mistakes or bend rules with your manager or {{REPORTING_CONTACT}}."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "written",
+          "title": "Spot the Hidden Promise",
+          "required": true,
+          "instructions": "Think about your own role. Write your answer in your own words. Do not include customer names, personal details or confidential contract terms.",
+          "data": {
+            "prompt": "Describe one task in your work that involves customer or partner information. What promises do you think {{COMPANY_NAME}} has likely made about that information, for example where it is stored, who may see it, or when it is deleted? Name one shortcut that could break one of those promises, and explain what you would do instead.",
+            "guidance": "A good answer describes a real type of task in general terms, connects it to likely promises such as confidentiality, approved storage, limited access or deletion at the end of the work, identifies a realistic shortcut such as using an unapproved tool, sharing too widely or keeping copies, and gives a safer alternative such as following policy or asking a manager first.",
+            "min_words": 60
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "Who actually keeps the security promises {{COMPANY_NAME}} makes in its contracts?",
+              "choices": [
+                {
+                  "text": "The legal team, since they wrote the contract",
+                  "correct": false
+                },
+                {
+                  "text": "Senior management, who signed the contract",
+                  "correct": false
+                },
+                {
+                  "text": "Staff doing the daily work, by following policy",
+                  "correct": true
+                },
+                {
+                  "text": "The customer, by checking how the work is done",
+                  "correct": false
+                }
+              ],
+              "explanation": "Promises are kept or broken in daily work. Policies are often written to keep them.",
+              "lesson": 1
+            },
+            {
+              "prompt": "A rule says you must not use a certain tool for one client's work. What is the most likely reason?",
+              "choices": [
+                {
+                  "text": "IT prefers a different tool for that kind of work",
+                  "correct": false
+                },
+                {
+                  "text": "It may reflect a promise made to that client",
+                  "correct": true
+                },
+                {
+                  "text": "Rules like this are usually left over by mistake",
+                  "correct": false
+                },
+                {
+                  "text": "The tool's license costs too much for that client",
+                  "correct": false
+                }
+              ],
+              "explanation": "Strict rules often exist to meet contract or customer obligations.",
+              "lesson": 1
+            },
+            {
+              "prompt": "A customer emails asking for a copy of all information held about them. What should you do?",
+              "choices": [
+                {
+                  "text": "Export everything you can find and send it right away",
+                  "correct": false
+                },
+                {
+                  "text": "Log it and pass it to the team named in policy",
+                  "correct": true
+                },
+                {
+                  "text": "Ignore it unless the customer asks a second time",
+                  "correct": false
+                },
+                {
+                  "text": "Reply that this request is not possible",
+                  "correct": false
+                }
+              ],
+              "explanation": "These requests must be handled in a specific way, with identity checks and set timeframes.",
+              "lesson": 2
+            },
+            {
+              "prompt": "You want to use customer delivery addresses for a new internal experiment. What should you do first?",
+              "choices": [
+                {
+                  "text": "Check that the new use is allowed",
+                  "correct": true
+                },
+                {
+                  "text": "Go ahead, since the company already holds the data",
+                  "correct": false
+                },
+                {
+                  "text": "Copy the data to a spreadsheet so the original is safe",
+                  "correct": false
+                },
+                {
+                  "text": "Ask a few customers if they mind",
+                  "correct": false
+                }
+              ],
+              "explanation": "Information collected for one purpose should not be used for another without checking.",
+              "lesson": 2
+            },
+            {
+              "prompt": "An online service asks you to click accept on new terms to keep using it for client work. Signing terms is not part of your role. What should you do?",
+              "choices": [
+                {
+                  "text": "Accept, since everyone has to click accept to continue",
+                  "correct": false
+                },
+                {
+                  "text": "Accept now and tell your manager about it next month",
+                  "correct": false
+                },
+                {
+                  "text": "Create a personal account and accept the terms there",
+                  "correct": false
+                },
+                {
+                  "text": "Check with your manager or the right team first",
+                  "correct": true
+                }
+              ],
+              "explanation": "Accepting terms can commit the organization to obligations. Check first.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I understand that {{COMPANY_NAME}} makes promises to customers and partners about their information, and I will follow policy, use information only for its agreed purpose, and ask before acting when a decision may affect those duties."
+        }
+      ]
+    },
+    {
+      "key": "recognizing-insider-threats",
+      "title": "Recognizing Insider Threats",
+      "program_type": "Security Awareness",
+      "module_role": "monthly",
+      "topics": [
+        "insider threat",
+        "incident reporting",
+        "data handling",
+        "social engineering"
+      ],
+      "level": "Advanced",
+      "standards": [
+        "NIST CSF 2.0 PR.AT-01",
+        "CIS Controls v8 14.2",
+        "CIS Controls v8 14.6"
+      ],
+      "summary": "Most colleagues are trustworthy, but sometimes a person inside an organization becomes a risk. Learn the warning signs, how to report with care, and how to avoid being drawn in yourself.",
+      "goal": "Recognize patterns of behavior that may point to insider risk, report them fairly and privately without accusing anyone, and resist attempts to recruit or pressure you.",
+      "estimated_minutes": 22,
+      "review_status": "Needs Review",
+      "items": [
+        {
+          "type": "lesson",
+          "title": "Patterns, Not People",
+          "required": true,
+          "body": "An insider threat is a risk that comes from someone with legitimate access, such as an employee, contractor or partner, who misuses that access on purpose. Most insider incidents are honest mistakes. This lesson is about the less common case where someone acts deliberately.\n\nIt is important to start with fairness. Nearly everyone you work with is trustworthy. A person going through a hard time, disagreeing with a decision, working late or seeming unhappy is not a threat. Treating colleagues with suspicion damages trust and can harm innocent people. The goal is to notice patterns of behavior that raise real security concerns, not to judge personalities.\n\nWarning signs usually involve behavior around information and access. On their own, most have innocent explanations. Concern grows when several appear together or when they clearly break policy.\n\n- Asking for access to systems or data with no clear work reason, or pushing hard when told no.\n- Downloading, printing or copying unusually large amounts of information, especially outside their role.\n- Sending work files to personal email or storage.\n- Trying to get around security controls, or asking others to help them do so.\n- Working at unusual times specifically to access sensitive data, rather than to meet a deadline.\n- Showing unexplained interest in projects, customers or systems unrelated to their work.\n- Being secretive about activities that should be routine.\n\nTiming can matter too. Some of these behaviors are more concerning when someone is about to leave, has just been passed over, or is in a serious dispute with the organization. Even then, many departing employees behave perfectly properly.\n\nWhat to do:\n- Focus on actions involving data and access, not on personality or mood.\n- Remember that one sign alone usually has an innocent explanation.\n- Pay attention when several signs appear together or policy is clearly broken.\n- Never let personal dislike or assumptions about a group shape what you report."
+        },
+        {
+          "type": "lesson",
+          "title": "Reporting With Care",
+          "required": true,
+          "body": "If you notice something that worries you, the right step is to report it privately to the right person. The wrong steps are to ignore it, to investigate it yourself, or to talk about it with colleagues.\n\nReport, do not accuse. When you raise a concern, describe what you saw, not what you think it means. Compare these two statements. \"My colleague is stealing customer data.\" Or, \"On Tuesday evening I saw large customer exports being sent from a shared account to an outside address, which is not something our team usually does.\" The second is factual, fair and much more useful.\n\nUse the right channel. Report to {{REPORTING_CONTACT}}, or to the route {{COMPANY_NAME}} policy names for this kind of concern, such as HR or a confidential reporting line. If your concern involves your own manager, use a different route.\n\nKeep it private. Do not discuss your concern with coworkers, in group chats or with the person involved. Gossip can damage a reputation that turns out to be undeserved, and it can warn someone who really is doing harm.\n\nDo not investigate. Do not search someone's files, watch their screen, follow them, or collect evidence on your own. That can break policy, privacy rules and trust, and it can spoil a proper investigation. Trained people will look into it fairly.\n\nAccept that you may not hear the outcome. Investigations are confidential to protect everyone, including the person involved. A lack of news does not mean your report was ignored.\n\nKnow that good faith reporting is protected. {{COMPANY_NAME}} policy protects people who raise honest concerns. Making a false report on purpose to harm someone, on the other hand, is itself serious misconduct.\n\nIf you see something that suggests immediate danger to people or a serious ongoing attack, contact {{EMERGENCY_CONTACT}}.\n\nWhat to do:\n- Describe facts you observed, with dates and times, not conclusions.\n- Report privately through the channel named in policy.\n- Do not investigate, confront or discuss it with others.\n- Report in good faith, and trust the process even if you hear nothing back."
+        },
+        {
+          "type": "lesson",
+          "title": "When Someone Tries to Recruit You",
+          "required": true,
+          "body": "Insider threats do not always start inside. Sometimes an outsider tries to turn an honest employee into an insider. This can happen through money, flattery, pressure or a slow build of trust.\n\nHere is how it can look.\n\nAn online contact you met through a professional network or forum becomes friendly over weeks. Eventually they ask for a small favor, such as a copy of an internal document, a list of customers or how a system works. They may offer to pay for consulting.\n\nA message offers a large sum to share your sign-in, install a program on a work computer, or let someone use your access briefly. These offers are sometimes made openly in messaging apps and forums.\n\nA former colleague who now works for a competitor asks you to send over a few files from a project you both worked on.\n\nSomeone applies pressure. They claim to know something embarrassing about you, or they threaten you or someone close to you unless you help.\n\nIn every case, the answer is the same. Do not agree, do not negotiate, and do not try to handle it alone. Stop the conversation, keep the messages, and report it to {{REPORTING_CONTACT}}. If you feel threatened or unsafe, contact {{EMERGENCY_CONTACT}}.\n\nReporting an approach is not admitting you did something wrong. People who are approached are usually targeted because of their access, not because of anything they did. The sooner you report, the easier it is for {{COMPANY_NAME}} to protect you and others who may be approached the same way.\n\nAlso watch your own habits. Moving files to personal storage, sharing access to help a friend, or keeping copies of work when you leave can look exactly like insider misuse, even when your reasons are innocent.\n\nWhat to do:\n- Refuse any request to share access, data or system details, whatever is offered.\n- Keep the messages and report the approach to {{REPORTING_CONTACT}}.\n- Contact {{EMERGENCY_CONTACT}} if you feel threatened or unsafe.\n- Keep your own handling of data clean so it never looks like misuse."
+        },
+        {
+          "type": "exercise",
+          "exercise_type": "choose_response",
+          "title": "A Pattern You Noticed",
+          "required": true,
+          "instructions": "Read the scenario and choose the best response.",
+          "data": {
+            "scenario": "Over the past two weeks you have noticed that a colleague in your team, who recently said they are leaving, has been staying late and downloading large folders of customer contracts that are outside their usual accounts. Today you saw them forwarding files to what looks like a personal email address. Other colleagues are starting to joke about it.",
+            "options": [
+              {
+                "text": "Join the conversation with colleagues to find out whether anyone else has noticed more.",
+                "best": false,
+                "feedback": "Discussing it spreads suspicion, can harm someone who may have an innocent reason, and can warn someone who does not."
+              },
+              {
+                "text": "Look through their shared folders after hours to gather evidence before reporting.",
+                "best": false,
+                "feedback": "Investigating on your own can break policy and privacy, and can spoil a proper investigation."
+              },
+              {
+                "text": "Confront the colleague and ask what they are doing with the files.",
+                "best": false,
+                "feedback": "Confrontation can cause conflict and may lead to evidence being destroyed. Leave it to the right people."
+              },
+              {
+                "text": "Write down what you saw, with dates and times, and report it privately to {{REPORTING_CONTACT}} without drawing conclusions.",
+                "best": true,
+                "feedback": "Right. A factual, private report lets trained people look into it fairly, protecting both the organization and your colleague."
+              }
+            ]
+          }
+        },
+        {
+          "type": "quiz",
+          "title": "Knowledge Check",
+          "required": true,
+          "questions": [
+            {
+              "prompt": "Which of these is a meaningful insider threat warning sign?",
+              "choices": [
+                {
+                  "text": "Seeming quiet and unhappy for most of the week",
+                  "correct": false
+                },
+                {
+                  "text": "Disagreeing with a management decision",
+                  "correct": false
+                },
+                {
+                  "text": "Repeatedly sending work files to personal email",
+                  "correct": true
+                },
+                {
+                  "text": "Working late several nights before a deadline",
+                  "correct": false
+                }
+              ],
+              "explanation": "Focus on actions involving data and access, especially when they break policy, not on mood or opinions.",
+              "lesson": 1
+            },
+            {
+              "prompt": "Which is the best way to describe a concern when you report it?",
+              "choices": [
+                {
+                  "text": "Say clearly that the person is stealing data",
+                  "correct": false
+                },
+                {
+                  "text": "Explain their personality and why they seem untrustworthy",
+                  "correct": false
+                },
+                {
+                  "text": "State the facts you saw, with dates and times",
+                  "correct": true
+                },
+                {
+                  "text": "Include what other colleagues have said about them",
+                  "correct": false
+                }
+              ],
+              "explanation": "Factual reports are fair and useful. Conclusions and gossip are neither.",
+              "lesson": 2
+            },
+            {
+              "prompt": "You reported a concern a month ago and have heard nothing. What does that most likely mean?",
+              "choices": [
+                {
+                  "text": "Your report was ignored and you should drop it",
+                  "correct": false
+                },
+                {
+                  "text": "Investigations are confidential, so you may not hear",
+                  "correct": true
+                },
+                {
+                  "text": "You should start gathering evidence yourself",
+                  "correct": false
+                },
+                {
+                  "text": "You should raise it with everyone on your team",
+                  "correct": false
+                }
+              ],
+              "explanation": "Confidentiality protects everyone, including the person involved.",
+              "lesson": 2
+            },
+            {
+              "prompt": "An online contact offers to pay you for a copy of an internal customer list. What should you do?",
+              "choices": [
+                {
+                  "text": "Refuse, keep the messages and report it to {{REPORTING_CONTACT}}",
+                  "correct": true
+                },
+                {
+                  "text": "Negotiate to find out who they really are first",
+                  "correct": false
+                },
+                {
+                  "text": "Ignore it and delete the messages right away",
+                  "correct": false
+                },
+                {
+                  "text": "Send an old version of the list that is out of date",
+                  "correct": false
+                }
+              ],
+              "explanation": "Refuse, preserve and report. Reporting protects you and others who may be approached.",
+              "lesson": 3
+            },
+            {
+              "prompt": "Why might moving work files to your personal storage be a problem even if you mean no harm?",
+              "choices": [
+                {
+                  "text": "It is fine as long as you delete them later",
+                  "correct": false
+                },
+                {
+                  "text": "It only matters if the files are very large",
+                  "correct": false
+                },
+                {
+                  "text": "It's fine if personal storage has a password",
+                  "correct": false
+                },
+                {
+                  "text": "It breaks policy and looks like insider misuse",
+                  "correct": true
+                }
+              ],
+              "explanation": "Clean data handling protects you and avoids behavior that looks like misuse.",
+              "lesson": 3
+            }
+          ]
+        },
+        {
+          "type": "signoff",
+          "title": "Policy Acknowledgment",
+          "required": true,
+          "policy_text": "I will report insider risk concerns privately, factually and in good faith through the channels named in {{COMPANY_NAME}} policy, will not investigate or accuse anyone myself, and will report any attempt to recruit or pressure me."
+        }
+      ]
+    }
+  ]
+}

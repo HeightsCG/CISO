@@ -1,0 +1,62 @@
+.tset__group {
+    margin-bottom: var(--space-5);
+}
+
+.tset__title {
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    text-transform: none;
+    margin: 0 0 var(--space-3);
+    color: var(--text-muted);
+}
+
+.tset .form-group {
+    margin-bottom: var(--space-4);
+}
+
+.tset .form-group > label {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.tset__inherit {
+    margin-top: 6px;
+}
+
+.tset__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#tab_training .card + .card {
+    margin-top: var(--space-4);
+}
+
+.shell__sub {
+    display: flex;
+    flex-direction: column;
+    margin: 2px 0 6px;
+}
+
+.shell__sublink {
+    margin: 1px var(--space-3) 1px calc(var(--space-3) + 28px);
+    padding: 5px var(--space-3);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-decoration: none;
+}
+
+.shell__sublink:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.shell__sublink.is-active {
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--text-primary);
+    font-weight: 600;
+}

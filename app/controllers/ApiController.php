@@ -1,6 +1,15 @@
 <?php
 class ApiController extends Controller {
 
+    use TrainingApiBase;
+    use TrainingApiSettings;
+    use TrainingApiLibrary;
+    use TrainingApiPrograms;
+    use TrainingApiLearners;
+    use TrainingApiSchedule;
+    use TrainingApiDirectory;
+    use TrainingApiResults;
+
     public $protected = 1;
     public $json = 1;
     public $public_actions = array(
@@ -6971,7 +6980,7 @@ class ApiController extends Controller {
     {
         $rows = $this->user_model->get_company_user((int) $user_id, Session::get('company_id'));
 
-        if (!is_array($rows) || count($rows) !== 1 || ((int) $rows[0]['global_admin'] === 1 && (int) $rows[0]['user_id'] !== (int) Session::get('user_id'))) {
+        if (!is_array($rows) || count($rows) !== 1 || (int) $rows[0]['role_id'] === TrainingAccess::LEARNER_ROLE_ID || ((int) $rows[0]['global_admin'] === 1 && (int) $rows[0]['user_id'] !== (int) Session::get('user_id'))) {
             echo json_encode(array(
                 'success' => false,
                 'message' => 'That user could not be found'

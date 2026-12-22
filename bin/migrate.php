@@ -154,6 +154,15 @@ $applied = array(
     },
     '2026-11-28-control-comments' => function () use ($table) {
         return $table('item_comments');
+    },
+    '2026-12-21-training' => function () use ($table) {
+        return $table('training_history');
+    },
+    '2026-12-21-training-directory' => function () use ($column) {
+        return $column('training_directory_connections', 'admin_subject_enc');
+    },
+    '2026-12-21-training-fixes' => function () use ($column) {
+        return $column('training_directory_connections', 'consented_tenant') && $column('training_quiz_attempts', 'attempt_slot');
     }
 );
 
