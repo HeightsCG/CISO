@@ -34,29 +34,3 @@
     margin-top: var(--space-4);
 }
 
-.shell__sub {
-    display: flex;
-    flex-direction: column;
-    margin: 2px 0 6px;
-}
-
-.shell__sublink {
-    margin: 1px var(--space-3) 1px calc(var(--space-3) + 28px);
-    padding: 5px var(--space-3);
-    border-radius: 8px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    text-decoration: none;
-}
-
-.shell__sublink:hover {
-    background: rgba(0, 0, 0, 0.05);
-    color: var(--text-primary);
-    text-decoration: none;
-}
-
-.shell__sublink.is-active {
-    background: rgba(0, 0, 0, 0.06);
-    color: var(--text-primary);
-    font-weight: 600;
-}
