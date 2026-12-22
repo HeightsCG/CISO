@@ -52,6 +52,48 @@ class TrainingTake
         return $out;
     }
 
+    /** Whether every current question has a saved answer on the send. */
+    private static function all_answered(array $questions, array $answers): bool
+    {
+        $answered = array();
+
+        foreach ($answers as $answer) {
+            $answered[(int) $answer['question_number']] = true;
+        }
+
+        foreach ($questions as $question) {
+            if (!isset($answered[(int) $question['question_number']])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Marks a send finished when its video is done and every current question is already answered. */
+    public static function finish_if_answered(array $module, array $send): bool
+    {
+        if ($send['finished_at'] !== null) {
+            return true;
+        }
+
+        if ($send['video_done_at'] === null) {
+            return false;
+        }
+
+        $company_id = (int) $module['company_id'];
+        $questions = (new TrainingLibraryModel())->questions((int) $module['id'], $company_id);
+        $sends = new TrainingSendsModel();
+
+        if (!self::all_answered($questions, $sends->answers((int) $send['id'], $company_id))) {
+            return false;
+        }
+
+        $sends->mark_finished($company_id, (int) $send['id']);
+
+        return true;
+    }
+
     /**
      * Everything the page shows. $send is null for Preview. Answered
      * questions carry the answer, whether it was right and the explanation.
@@ -60,16 +102,19 @@ class TrainingTake
     {
         $company_id = (int) $module['company_id'];
         $answered = array();
+        $send_answers = array();
 
         if ($send !== null) {
-            foreach ((new TrainingSendsModel())->answers((int) $send['id'], $company_id) as $answer) {
+            $send_answers = (new TrainingSendsModel())->answers((int) $send['id'], $company_id);
+            foreach ($send_answers as $answer) {
                 $answered[(int) $answer['question_number']] = $answer;
             }
         }
 
+        $raw_questions = (new TrainingLibraryModel())->questions((int) $module['id'], $company_id);
         $questions = array();
 
-        foreach ((new TrainingLibraryModel())->questions((int) $module['id'], $company_id) as $question) {
+        foreach ($raw_questions as $question) {
             $done = $answered[$question['question_number']] ?? null;
             $questions[] = array(
                 'question_number' => $question['question_number'],
@@ -82,6 +127,13 @@ class TrainingTake
             );
         }
 
+        $finished = $send !== null && $send['finished_at'] !== null;
+
+        if ($send !== null && !$finished && $send['video_done_at'] !== null && self::all_answered($raw_questions, $send_answers)) {
+            (new TrainingSendsModel())->mark_finished($company_id, (int) $send['id']);
+            $finished = true;
+        }
+
         $video_key = (string) ($module['video_key'] ?? '');
 
         return array(
@@ -90,7 +142,7 @@ class TrainingTake
                 ? '/training/video/module/'.(int) $module['id'].'/v/'.substr(hash('sha256', $video_key), 0, 12)
                 : '/training/video/token/'.$send['send_token']),
             'video_done' => $send !== null && $send['video_done_at'] !== null,
-            'finished' => $send !== null && $send['finished_at'] !== null,
+            'finished' => $finished,
             'due' => $send === null ? '' : date('F j, Y', strtotime((string) $send['due_at'])),
             'preview' => $send === null,
             'questions' => $questions
@@ -142,7 +194,7 @@ class TrainingTake
             return array('This question has already been answered.', null);
         }
 
-        if (count($sends->answers((int) $send['id'], $company_id)) >= count($questions)) {
+        if (self::all_answered($questions, $sends->answers((int) $send['id'], $company_id))) {
             $sends->mark_finished($company_id, (int) $send['id']);
             $result['finished'] = true;
         }

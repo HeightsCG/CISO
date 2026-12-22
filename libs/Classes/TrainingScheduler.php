@@ -134,7 +134,7 @@ class TrainingScheduler
             return array(0, 0);
         }
 
-        $due = self::db_time($moment->modify('+'.max(1, (int) $this->settings($company_id, $client_id)['due_window_days']).' days'));
+        $due = self::db_time($local->modify('+'.max(1, (int) $this->settings($company_id, $client_id)['due_window_days']).' days'));
         $created = 0;
 
         foreach ($this->clients->people($company_id, $client_id) as $person) {

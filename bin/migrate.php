@@ -163,6 +163,15 @@ $applied = array(
     },
     '2026-12-21-training-fixes' => function () use ($column) {
         return $column('training_directory_connections', 'consented_tenant') && $column('training_quiz_attempts', 'attempt_slot');
+    },
+    'training-full' => function () use ($table, $column) {
+        return $table('training_program_months')
+            && $table('training_questions')
+            && $table('training_client_programs')
+            && $table('training_sends')
+            && $table('training_answers')
+            && $table('training_people')
+            && $column('training_settings', 'client_id');
     }
 );
 

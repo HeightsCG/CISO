@@ -254,8 +254,38 @@ SELECT p.id, p.company_id, p.client_id, p.id, DATE_FORMAT(p.start_date, '%Y-%m')
     WHEN p.program_status IN ('Completed', 'Archived') THEN 'Completed'
     ELSE 'Active'
   END,
-  CASE WHEN p.client_id <> 0 AND p.program_status = 'Paused' THEN DATE_FORMAT(NOW(), '%Y-%m') ELSE NULL END,
-  0,
+  CASE WHEN p.client_id <> 0 AND p.program_status = 'Paused' THEN
+    COALESCE(
+      (SELECT DATE_FORMAT(MAX(h.date_created), '%Y-%m')
+       FROM training_history h
+       WHERE h.company_id = p.company_id
+         AND h.entity_type = 'program'
+         AND h.entity_id = p.id
+         AND h.history_action = 'Paused'),
+      DATE_FORMAT(p.date_updated, '%Y-%m')
+    )
+  ELSE NULL END,
+  IFNULL((
+    SELECT SUM(GREATEST(0, PERIOD_DIFF(
+      DATE_FORMAT((
+        SELECT hr.date_created
+        FROM training_history hr
+        WHERE hr.company_id = hp.company_id
+          AND hr.entity_type = 'program'
+          AND hr.entity_id = hp.entity_id
+          AND hr.history_action = 'Resumed'
+          AND hr.id > hp.id
+        ORDER BY hr.id ASC
+        LIMIT 1
+      ), '%Y%m'),
+      GREATEST(DATE_FORMAT(hp.date_created, '%Y%m'), DATE_FORMAT(p.start_date, '%Y%m'))
+    )))
+    FROM training_history hp
+    WHERE hp.company_id = p.company_id
+      AND hp.entity_type = 'program'
+      AND hp.entity_id = p.id
+      AND hp.history_action = 'Paused'
+  ), 0),
   CASE WHEN p.client_id = 0 OR p.program_status IN ('Completed', 'Archived') THEN p.date_updated ELSE NULL END,
   p.created_by, p.date_created, NOW()
 FROM training_programs p
@@ -420,7 +450,7 @@ ALTER TABLE training_people
   DROP COLUMN removed_reason,
   DROP COLUMN updated_by;
 
-DROP TABLE training_assignments, training_certificates, training_completions, training_directory_changes, training_enrollments, training_exercise_results, training_history, training_job_runs, training_module_versions, training_program_slots, training_program_types, training_progress, training_quiz_attempts, training_signoffs, training_tracks
+DROP TABLE training_assignments, training_certificates, training_completions, training_directory_changes, training_enrollments, training_exercise_results, training_history, training_job_runs, training_module_versions, training_program_slots, training_program_types, training_progress, training_quiz_attempts, training_signoffs, training_tracks;
 
 -- Training settings belong to each client, not the whole firm.
 ALTER TABLE training_settings

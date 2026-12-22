@@ -86,7 +86,7 @@ class TrainingModel extends Model
         return new DateTimeZone('UTC');
     }
 
-    /** A client's Training settings; defaults fill keys never saved. */
+    /** A client's Training settings; firm-wide settings and defaults fill keys never saved for the client. */
     public function settings(int $company_id, int $client_id): array
     {
         $values = TrainingSettings::defaults();
@@ -96,7 +96,8 @@ class TrainingModel extends Model
         );
         $sql = "SELECT setting_key, setting_value
                 FROM training_settings
-                WHERE company_id = :company_id and client_id = :client_id";
+                WHERE company_id = :company_id and client_id IN (0, :client_id)
+                ORDER BY client_id ASC";
 
         foreach (parent::select($sql, $where) as $row) {
             if (!array_key_exists($row['setting_key'], $values)) {

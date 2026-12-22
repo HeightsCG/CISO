@@ -307,6 +307,11 @@ trait TrainingApiPrograms
             exit;
         }
 
+        if ($this->programs_model()->assignment_count((int) $program['id'], TrainingAccess::firm_id()) > 0) {
+            $this->t_fail('This program has been assigned to a client, so its months cannot be removed.');
+            exit;
+        }
+
         $this->programs_model()->remove_month(TrainingAccess::firm_id(), (int) $program['id'], $month['id']);
 
         $this->t_ok('Month removed.', array(
@@ -325,6 +330,11 @@ trait TrainingApiPrograms
         $program = $this->program_or_fail($this->t_int('program_id'));
 
         if ($program === null) {
+            exit;
+        }
+
+        if ($this->programs_model()->assignment_count((int) $program['id'], TrainingAccess::firm_id()) > 0) {
+            $this->t_fail('This program has been assigned to a client, so its months cannot be reordered.');
             exit;
         }
 

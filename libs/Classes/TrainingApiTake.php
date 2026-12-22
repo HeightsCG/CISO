@@ -44,6 +44,8 @@ trait TrainingApiTake
 
         if ($send !== null) {
             (new TrainingSendsModel())->mark_video_done((int) $send['company_id'], (int) $send['id']);
+            $send['video_done_at'] = TrainingModel::now();
+            TrainingTake::finish_if_answered($module, $send);
         }
 
         $this->t_ok('');
