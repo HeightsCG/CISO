@@ -217,12 +217,12 @@
           "exercise_type": "checklist",
           "title": "Send a Test Report",
           "required": true,
-          "instructions": "The learner receives a harmless practice email marked as training and reports it the way they would report a real one. The LMS confirms the report arrived.",
+          "instructions": "The learner sends a test report to {{REPORTING_CONTACT}} the way they would report a real message, with “Training” in the subject so nobody treats it as real, then confirms each step on the checklist.",
           "data": {
             "items": [
-              "I found the practice email marked as training in my inbox.",
-              "I reported it to {{REPORTING_CONTACT}} the way I would report a real one.",
-              "I left the original message in place and did not forward it to coworkers."
+              "I sent a test report to {{REPORTING_CONTACT}} with “Training” in the subject.",
+              "My report said what happened, when, and what I clicked or shared.",
+              "I know to leave a suspicious message in place and not forward it to coworkers."
             ]
           }
         },
@@ -960,7 +960,7 @@
           "exercise_type": "checklist",
           "title": "Device Check",
           "required": true,
-          "instructions": "The learner checks that updates are current, the screen locks by itself, disk encryption is on and no unknown browser extensions are installed. Anything that fails opens a ticket to IT.",
+          "instructions": "The learner checks that updates are current, the screen locks by itself, disk encryption is on and no unknown browser extensions are installed. If anything fails, the learner contacts IT, then confirms each item on the checklist.",
           "data": {
             "items": [
               "Updates are current on my work device, and I restarted to finish them.",
@@ -2392,7 +2392,7 @@
           "type": "lesson",
           "title": "Your Year in Review",
           "required": true,
-          "body": "The learner sees their own year, including courses finished, reports made and simulations caught, along with a short refresher on whatever they missed most."
+          "body": "This lesson closes the year with one habit from each month. Report anything odd to {{REPORTING_CONTACT}}, and leave the message in place. Check the full sender address, not the name. Use a different password for every account and the strongest second step it offers. Keep work files in company systems. Install updates and never plug in a drive you found. Use your phone’s hotspot over public Wi-Fi. Call back on a number you looked up yourself. Never paste confidential data into an unapproved AI tool. Verify any new payment details by calling a number already on file. In an attack, disconnect and call {{EMERGENCY_CONTACT}}. Share files with named people, not anyone with the link.\n\nThe Final Assessment that follows asks two questions from each of months 1 to 11. Every answer shows the reason. If you miss the passing score, you come back to this lesson before you retake it. Finishing every module in your program, including this one, earns your annual certificate."
         },
         {
           "type": "quiz",
