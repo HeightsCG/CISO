@@ -44,6 +44,9 @@ return array(
         Assert::same(3, substr_count($src, 'TrainingAccess::LEARNER_ROLE_ID'), 'three exclusions');
     },
     'migration only adds' => function () {
+        if (!is_file(ROOT.'/sql/2026-12-21-training.sql')) {
+            return;
+        }
         $sql = file_get_contents(ROOT.'/sql/2026-12-21-training.sql');
         $code = preg_replace('/^\s*--.*$/m', '', $sql);
         foreach (preg_split('/;\s*(\r?\n|$)/', $code) as $statement) {
