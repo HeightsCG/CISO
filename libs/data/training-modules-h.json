@@ -193,7 +193,7 @@
               "prompt": "What usually stops an attack that depends on one convincing message?",
               "choices": [
                 {
-                  "text": "Replying to the message to ask the sender whether it is real",
+                  "text": "Replying to ask the sender whether it is real",
                   "correct": false
                 },
                 {
@@ -408,7 +408,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Scan it and sign in, as long as the page shows the building's logo and colors",
+                  "text": "Scan it and sign in if the page shows the building's logo and colors",
                   "correct": false
                 }
               ],
@@ -556,7 +556,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Only senior staff get access to important systems",
+                  "text": "Only senior staff get access to key systems",
                   "correct": false
                 },
                 {
@@ -804,7 +804,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Delete them, because their retention period has now passed",
+                  "text": "Delete them, since their retention period has passed",
                   "correct": false
                 },
                 {
@@ -1538,7 +1538,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Shut down your computer and stop working",
+                  "text": "Shut down your computer for the day",
                   "correct": false
                 }
               ],
@@ -1830,7 +1830,7 @@
                   "correct": true
                 },
                 {
-                  "text": "An attack that only affects large manufacturers and their factories",
+                  "text": "An attack that only affects large manufacturers",
                   "correct": false
                 }
               ],
@@ -2300,7 +2300,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Reply that this kind of request is not possible",
+                  "text": "Reply that this request is not possible",
                   "correct": false
                 }
               ],

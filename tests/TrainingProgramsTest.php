@@ -497,7 +497,7 @@ return array(
             'length_months' => 3,
             'onboarding_enabled' => 0
         ));
-        $lib = (int) $model->module_by_key($s['firm'], 'core-m02')['id'];
+        $lib = (int) $model->module_by_key($s['firm'], 'core-m03')['id'];
         $model->add_slot($s['firm'], $id, 1, 'Module', $lib, null, 1);
         $copy = $model->copy_module($s['firm'], $lib, $id, $s['user']);
         $model->add_slot($s['firm'], $id, 2, 'Module', $copy, null, 1);

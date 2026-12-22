@@ -140,7 +140,7 @@
                   "correct": true
                 },
                 {
-                  "text": "On the first day, before anyone notices",
+                  "text": "On day one, before anyone notices",
                   "correct": false
                 }
               ],
@@ -174,7 +174,7 @@
               "prompt": "Why might important messages suddenly stop arriving in your inbox during an attack?",
               "choices": [
                 {
-                  "text": "Your mailbox may be full and rejecting new mail",
+                  "text": "Your mailbox may be full and rejecting mail",
                   "correct": false
                 },
                 {
@@ -197,7 +197,7 @@
               "prompt": "You suspect your mailbox has been misused. What should you avoid doing before help arrives?",
               "choices": [
                 {
-                  "text": "Writing down what you noticed and when it happened",
+                  "text": "Writing down what you noticed and when",
                   "correct": false
                 },
                 {
@@ -400,7 +400,7 @@
                   "correct": true
                 },
                 {
-                  "text": "A routine change that is safe because the thread history is real",
+                  "text": "A routine change, safe because the thread is real",
                   "correct": false
                 },
                 {
@@ -597,7 +597,7 @@
               "prompt": "Which of these is a sign your account may be taken over?",
               "choices": [
                 {
-                  "text": "A newsletter you signed up for arrived as usual",
+                  "text": "A newsletter you signed up for arrived",
                   "correct": false
                 },
                 {
@@ -643,7 +643,7 @@
               "prompt": "Why should you reset your sign-in details from a device you trust?",
               "choices": [
                 {
-                  "text": "Trusted devices create stronger passwords for you",
+                  "text": "Trusted devices create stronger passwords",
                   "correct": false
                 },
                 {
@@ -828,7 +828,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Nothing, since marketing may never get contact details",
+                  "text": "Nothing. Marketing may never get contact details",
                   "correct": false
                 },
                 {
@@ -1040,7 +1040,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Leave them, since corner alerts cannot do any harm",
+                  "text": "Leave them, since corner alerts can't do harm",
                   "correct": false
                 }
               ],
@@ -1063,7 +1063,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Turn off automatic updates so it stops asking",
+                  "text": "Turn off updates so it stops asking",
                   "correct": false
                 }
               ],
@@ -1149,7 +1149,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Hide the Wi-Fi network name from neighbors",
+                  "text": "Hide the Wi-Fi name from neighbors",
                   "correct": false
                 },
                 {
@@ -1214,7 +1214,7 @@
               "prompt": "What makes a good family code word?",
               "choices": [
                 {
-                  "text": "Your first pet's name, since it is easy to recall",
+                  "text": "Your first pet's name, as it's easy to recall",
                   "correct": false
                 },
                 {
@@ -1337,7 +1337,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Each post is shared with your employer automatically",
+                  "text": "Each post is shared with your employer",
                   "correct": false
                 }
               ],
@@ -1348,7 +1348,7 @@
               "prompt": "You want to post a photo taken at your desk. What should you check first?",
               "choices": [
                 {
-                  "text": "That the lighting and framing look professional",
+                  "text": "That the lighting and framing look good",
                   "correct": false
                 },
                 {
@@ -1375,7 +1375,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Photos can be edited and improved once you are back home",
+                  "text": "Photos can be edited and improved once you're home",
                   "correct": false
                 },
                 {
@@ -1602,7 +1602,7 @@
                   "correct": true
                 },
                 {
-                  "text": "A software update that is pushed to AI assistants",
+                  "text": "A software update pushed to AI assistants",
                   "correct": false
                 },
                 {
@@ -1816,7 +1816,7 @@
               "prompt": "What is a safe rule for refunds?",
               "choices": [
                 {
-                  "text": "Refund to whichever account the customer asks for",
+                  "text": "Refund to any account the customer asks for",
                   "correct": false
                 },
                 {
@@ -1843,7 +1843,7 @@
                   "correct": false
                 },
                 {
-                  "text": "Gift cards are safer and more private than bank transfers",
+                  "text": "Gift cards are safer than bank transfers",
                   "correct": false
                 },
                 {
@@ -2001,7 +2001,7 @@
                   "correct": false
                 },
                 {
-                  "text": "A free file-sharing site, using a private link only",
+                  "text": "A free file-sharing site with a private link",
                   "correct": false
                 },
                 {
@@ -2135,7 +2135,7 @@
               "prompt": "What does a meeting lobby or waiting room do?",
               "choices": [
                 {
-                  "text": "Records the meeting automatically for later",
+                  "text": "Records the meeting automatically",
                   "correct": false
                 },
                 {
@@ -2162,7 +2162,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Carry on, since only invited people were sent the link",
+                  "text": "Carry on, since only invited people got the link",
                   "correct": false
                 },
                 {
@@ -2204,7 +2204,7 @@
               "prompt": "Which file link setting is safest for sharing a document with an outside partner?",
               "choices": [
                 {
-                  "text": "Anyone with the link can edit, which is convenient",
+                  "text": "Anyone with the link can edit, for convenience",
                   "correct": false
                 },
                 {
@@ -2235,7 +2235,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Whether the figures have already been shared by email",
+                  "text": "Whether the figures were already emailed",
                   "correct": false
                 },
                 {
@@ -2371,7 +2371,7 @@
               "prompt": "Why are mistakes by insiders especially risky?",
               "choices": [
                 {
-                  "text": "Insiders are usually more careless than outsiders are",
+                  "text": "Insiders are more careless than outsiders",
                   "correct": false
                 },
                 {
@@ -2452,7 +2452,7 @@
                   "correct": true
                 },
                 {
-                  "text": "Use it, since unlisted tools are allowed by default",
+                  "text": "Use it, since unlisted tools are allowed",
                   "correct": false
                 }
               ],
