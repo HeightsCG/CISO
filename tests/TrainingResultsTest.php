@@ -801,14 +801,10 @@ if (!class_exists('ResultsTestKit')) {
 
         public static function server_up(): bool
         {
-            $socket = @fsockopen('localhost', 8093, $errno, $errstr, 1);
-
-            if ($socket === false) {
-                fwrite(STDERR, "SKIP (dev server on :8093 not running) results HTTP tests\n");
+            if (!TrainingTestKit::site_up()) {
+                fwrite(STDERR, "SKIP (dev site not reachable) results HTTP tests\n");
                 return false;
             }
-
-            fclose($socket);
 
             return is_file(self::HELPER_DIR.'/thttp.py');
         }
@@ -832,7 +828,7 @@ if (!class_exists('ResultsTestKit')) {
                 ."        return {'status': e.code, 'type': e.headers.get('Content-Type', ''), 'disposition': e.headers.get('Content-Disposition', ''), 'body': ''}\n";
             file_put_contents($file, $prelude.$script."\nprint(json.dumps(OUT))\n");
             file_put_contents($dir.'/input.json', json_encode($input));
-            $output = shell_exec('python3 '.escapeshellarg($file).' '.escapeshellarg($dir.'/input.json').' 2>&1');
+            $output = shell_exec('TRAINING_SITE='.escapeshellarg(Main::get_base_domain()).' python3 '.escapeshellarg($file).' '.escapeshellarg($dir.'/input.json').' 2>&1');
             @unlink($file);
             @unlink($dir.'/input.json');
             @rmdir($dir);

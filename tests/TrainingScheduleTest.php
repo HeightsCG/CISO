@@ -955,7 +955,7 @@ return array(
             sort($links);
             sort($expected);
             Assert::same($expected, $links, 'links match the listed assignments');
-            Assert::true(strpos($email['body'], 'http://localhost:8093/training/take/id/') !== false || count($expected) === 0, 'absolute links to the app');
+            Assert::true(strpos($email['body'], Main::get_base_domain().'/training/take/id/') !== false || count($expected) === 0, 'absolute links to the app');
             $checked++;
         }
         Assert::true($checked > 500, 'checked '.$checked.' emails');

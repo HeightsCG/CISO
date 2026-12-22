@@ -147,25 +147,13 @@ if (!class_exists('TrainingLibraryTestKit')) {
         /** Runs a python snippet with the shared HTTP helper; returns its stdout, or null when the dev server is not reachable. */
         public static function http(string $code)
         {
-            $fp = false;
-            foreach (array('127.0.0.1', '[::1]') as $host) {
-                try {
-                    $fp = fsockopen($host, 8093, $errno, $errstr, 1.0);
-                } catch (Throwable $e) {
-                    $fp = false;
-                }
-                if ($fp !== false) {
-                    break;
-                }
-            }
-            if ($fp === false) {
-                fwrite(STDERR, "SKIP (dev server not running) library HTTP checks\n");
+            if (!TrainingTestKit::site_up()) {
+                fwrite(STDERR, "SKIP (dev site not reachable) library HTTP checks\n");
                 return null;
             }
-            fclose($fp);
             $script = tempnam(sys_get_temp_dir(), 'tlib').'.py';
             file_put_contents($script, "import sys, json\nsys.path.insert(0, '/Users/danielglauber/ciso-training-build')\nfrom thttp import Client\n".$code);
-            $out = shell_exec('python3 -I '.escapeshellarg($script).' 2>&1');
+            $out = shell_exec('TRAINING_SITE='.escapeshellarg(Main::get_base_domain()).' python3 -I '.escapeshellarg($script).' 2>&1');
             @unlink($script);
             return (string) $out;
         }

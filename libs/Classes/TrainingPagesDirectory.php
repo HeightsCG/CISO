@@ -24,7 +24,6 @@ trait TrainingPagesDirectory
         $learners = new TrainingLearnersModel();
         $this->view->clients = $learners->client_choices(TrainingAccess::firm_id());
         $this->view->can_manage = TrainingAccess::can('directory.manage');
-        $this->view->crypto_ready = TrainingCrypto::configured();
         $this->view->ms_ready = TrainingDirectorySync::ms_configured();
         $this->view->google_ready = TrainingDirectorySync::google_configured();
         $this->view->consent_notice = $this->directory_consent_callback();

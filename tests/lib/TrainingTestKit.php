@@ -35,6 +35,31 @@ class TrainingTestKit
 
     private static $skipped = array();
 
+    /** True when the dev site answers. */
+    public static function site_up(): bool
+    {
+        $parts = parse_url(Main::get_base_domain());
+        $host = (string) ($parts['host'] ?? '');
+
+        if ($host === '') {
+            return false;
+        }
+
+        try {
+            $socket = @fsockopen($host, (int) ($parts['port'] ?? 80), $errno, $errstr, 1);
+        } catch (Throwable $e) {
+            return false;
+        }
+
+        if ($socket === false) {
+            return false;
+        }
+
+        fclose($socket);
+
+        return true;
+    }
+
     public static function db_ready(string $test): bool
     {
         $env = (string) getenv('APPLICATION_ENV');

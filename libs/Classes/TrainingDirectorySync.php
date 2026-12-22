@@ -87,19 +87,12 @@ class TrainingDirectorySync
 
     public static function redirect_uri(): string
     {
-        $config = Main::get_config();
-        $env = (string) Main::get_environment();
-
-        return rtrim((string) ($config[$env]['app_url'] ?? ''), '/').'/training/directory';
+        return Main::get_base_domain().'/training/directory';
     }
 
     public static function default_factory(TrainingDirectoryTransport $transport): callable
     {
         return function (array $connection, TrainingDirectoryModel $model) use ($transport) {
-            if (!TrainingCrypto::configured()) {
-                throw new TrainingDirectoryError('Directory connections need the training encryption key in app.ini.');
-            }
-
             list($token, $expires) = $model->cached_token($connection);
 
             if ($connection['provider'] === 'Microsoft') {
