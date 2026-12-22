@@ -272,7 +272,11 @@ class TrainingLearnersModel extends Model
 
     public static function invite_url(string $raw_token): string
     {
-        return Main::get_base_domain().'/account/reset/token/'.$raw_token;
+        $config = Main::get_config();
+        $env = (string) Main::get_environment();
+        $base = rtrim((string) ($config[$env]['app_url'] ?? ''), '/');
+
+        return ($base !== '' ? $base : Main::get_base_domain()).'/account/reset/token/'.$raw_token;
     }
 
     /** Learner-role accounts follow their learner records: disabled when no record is left in use. */

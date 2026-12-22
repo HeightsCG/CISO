@@ -398,7 +398,13 @@ class TrainingDirectoryModel extends Model
 
     public function admin_email(array $connection): string
     {
-        return (string) ($connection['admin_subject_enc'] ?? '');
+        $stored = (string) ($connection['admin_subject_enc'] ?? '');
+
+        if (strpos($stored, 'v1:') === 0) {
+            return self::decrypt_legacy($stored);
+        }
+
+        return $stored;
     }
 
     /** The cached access token as array(token, expires_unix), or array('', 0). */
@@ -411,7 +417,41 @@ class TrainingDirectoryModel extends Model
             return array('', 0);
         }
 
+        if (strpos($stored, 'v1:') === 0) {
+            $stored = self::decrypt_legacy($stored);
+            if ($stored === '') {
+                return array('', 0);
+            }
+        }
+
         return array($stored, (int) $expires);
+    }
+
+    /** Decrypts a legacy TrainingCrypto v1: value when the key is still in app.ini; '' otherwise. */
+    private static function decrypt_legacy(string $stored): string
+    {
+        $config = Main::get_config();
+        $encoded = (string) ($config['global']['training_encryption_key'] ?? '');
+
+        if ($encoded === '') {
+            return '';
+        }
+
+        $key = base64_decode($encoded, true);
+
+        if ($key === false || strlen($key) !== 32) {
+            return '';
+        }
+
+        $raw = base64_decode(substr($stored, 3), true);
+
+        if ($raw === false || strlen($raw) < 29) {
+            return '';
+        }
+
+        $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+
+        return $plain === false ? '' : $plain;
     }
 
     public function store_token(int $company_id, int $connection_id, string $token, int $expires_at): void

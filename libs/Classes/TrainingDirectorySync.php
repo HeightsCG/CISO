@@ -87,7 +87,11 @@ class TrainingDirectorySync
 
     public static function redirect_uri(): string
     {
-        return Main::get_base_domain().'/training/directory';
+        $config = Main::get_config();
+        $env = (string) Main::get_environment();
+        $base = rtrim((string) ($config[$env]['app_url'] ?? ''), '/');
+
+        return ($base !== '' ? $base : Main::get_base_domain()).'/training/directory';
     }
 
     public static function default_factory(TrainingDirectoryTransport $transport): callable
