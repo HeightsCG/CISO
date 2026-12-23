@@ -7,6 +7,7 @@ class ApiController extends Controller {
     use TrainingApiClients;
     use TrainingApiTake;
     use TrainingApiSettings;
+    use TrainingApiPhish;
 
     public $protected = 1;
     public $json = 1;

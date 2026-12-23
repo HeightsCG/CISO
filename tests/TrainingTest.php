@@ -556,5 +556,155 @@ return array(
         } finally {
             TrainingTestKit::cleanup();
         }
+    },
+
+    'a phishing email fills merge fields, carries the lure link and an open pixel' => function () {
+        $campaign = array(
+            'email_subject' => 'Action needed, {{FIRST_NAME}}',
+            'email_body' => 'Hi {{FIRST_NAME}} at {{CLIENT_NAME}}, review here: %%PHISH_LINK%%',
+            'sender_name' => 'IT Desk',
+            'sender_email' => 'it@vendor.example'
+        );
+        $target = array(
+            'person_name' => 'Dana Ortiz',
+            'email' => 'dana@example.com',
+            'phish_token' => str_repeat('a', 64)
+        );
+        list($subject, $body) = TrainingPhishMailer::compose($campaign, $target, array(
+            'company_name' => 'Acme Air'
+        ), array(
+            'company_name' => 'Firm'
+        ));
+        Assert::same('Action needed, Dana', $subject, 'subject merge-filled');
+        Assert::true(strpos($body, 'Dana at Acme Air') !== false, 'body merge-filled');
+        Assert::true(strpos($body, '/training/phishclick/token/'.str_repeat('a', 64)) !== false, 'lure link present');
+        Assert::true(strpos($body, '/training/phishopen/token/'.str_repeat('a', 64)) !== false, 'open pixel present');
+        Assert::true(strpos($body, '%%PHISH_LINK%%') === false, 'placeholder replaced');
+    },
+
+    'a body without the placeholder still gets the lure link appended' => function () {
+        list($ignore, $body) = TrainingPhishMailer::compose(array(
+            'email_subject' => 'Hi',
+            'email_body' => 'No link here.',
+            'sender_name' => '',
+            'sender_email' => 'x@y.example'
+        ), array(
+            'person_name' => 'Al',
+            'email' => 'al@example.com',
+            'phish_token' => str_repeat('b', 64)
+        ), array(), array());
+        Assert::true(strpos($body, '/training/phishclick/token/'.str_repeat('b', 64)) !== false, 'link appended');
+    },
+
+    'phishing delivery stays logged-only off production, and injection is not enabled yet' => function () {
+        Assert::true(!(TrainingPhishMailer::live_enabled()), 'not live off production');
+        list($ok, $error) = TrainingPhishMailer::deliver(array(
+            'email_subject' => 'Hi',
+            'email_body' => '%%PHISH_LINK%%',
+            'sender_name' => 'IT',
+            'sender_email' => 'it@vendor.example'
+        ), array(
+            'person_name' => 'Al',
+            'email' => 'al@example.com',
+            'phish_token' => str_repeat('c', 64)
+        ), array(), array(), array(
+            'provider' => 'Microsoft'
+        ));
+        Assert::true(!($ok), 'nothing delivered off production');
+        Assert::same('', $error, 'logged-only is not an error');
+        list($mok, $merror) = TrainingPhishProvider::inject(array(
+            'provider' => 'Microsoft'
+        ), array(
+            'sender_name' => 'IT',
+            'sender_email' => 'it@vendor.example'
+        ), array(
+            'email' => 'al@example.com'
+        ), 'Sub', '<p>Body</p>');
+        Assert::true(!($mok), 'injection not enabled');
+        Assert::true($merror !== '', 'injection reports why');
+    },
+
+    'the Graph and Gmail payloads are shaped correctly' => function () {
+        $campaign = array(
+            'sender_name' => 'Help Desk',
+            'sender_email' => 'help@vendor.example'
+        );
+        $graph = TrainingPhishProvider::graph_message($campaign, 'ann@acme.example', 'Reset', '<p>Hi</p>');
+        Assert::same('Reset', $graph['subject'], 'graph subject');
+        Assert::same('help@vendor.example', $graph['from']['emailAddress']['address'], 'graph from');
+        Assert::same('ann@acme.example', $graph['toRecipients'][0]['emailAddress']['address'], 'graph to');
+        $gmail = TrainingPhishProvider::gmail_message($campaign, 'ann@acme.example', 'Reset', '<p>Hi</p>');
+        $raw = base64_decode(strtr($gmail['raw'], '-_', '+/'));
+        Assert::true(strpos($raw, 'To: ann@acme.example') !== false, 'gmail To header');
+        Assert::true(strpos($raw, 'Help Desk') !== false, 'gmail From name');
+        Assert::true(in_array('INBOX', $gmail['labelIds'], true), 'gmail inbox label');
+    },
+
+    'a phishing campaign makes one target per person, tracks events, and remediates once' => function () {
+        if (!TrainingTestKit::db_ready('phishing campaign')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $clients = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $phish = new TrainingPhishModel();
+            $module = TrainingTestKit::published_module($firm, 'After A Phish');
+            $template_id = $phish->create_template($firm, array(
+                'template_name' => 'Fake Reset',
+                'sender_name' => 'IT Desk',
+                'sender_email' => 'it@vendor.example',
+                'email_subject' => 'Reset your password',
+                'email_body' => 'Click %%PHISH_LINK%%',
+                'lure_kind' => 'Credential Capture',
+                'teachable_html' => '<p>This was a test.</p>',
+                'remediation_module_id' => $module,
+                'template_status' => 'Ready'
+            ), 0);
+            $template = $phish->get_template($template_id, $firm);
+            Assert::true($template !== null, 'template saved');
+
+            $people = array();
+            foreach (array('ann', 'bob', 'cy') as $name) {
+                $people[] = $clients->add_person($firm, $client, ucfirst($name), $name.'@example.com', 'Manual', null, null, 0);
+            }
+
+            $campaign_id = $phish->create_campaign($firm, $client, $template, 'December Test', 'Microsoft', '2026-12-01 09:00:00', 0);
+            $made = array();
+            foreach ($people as $person) {
+                $made[] = $phish->create_target($firm, $campaign_id, $client, array(
+                    'id' => $person,
+                    'person_name' => 'P'.$person,
+                    'email' => 'p'.$person.'@example.com'
+                ));
+            }
+            Assert::same(3, count(array_filter($made)), 'one target per person');
+            Assert::same(0, $phish->create_target($firm, $campaign_id, $client, array(
+                'id' => $people[0],
+                'person_name' => 'again',
+                'email' => 'p'.$people[0].'@example.com'
+            )), 'the same person is not targeted twice');
+
+            $first = $phish->get_target($made[0], $firm);
+            $token = (string) $first['phish_token'];
+            $phish->mark('opened_at', $token);
+            $phish->mark('clicked_at', $token);
+            $phish->mark('credential_at', $token);
+            $again = $phish->target_by_token($token);
+            Assert::true($again['opened_at'] !== null && $again['clicked_at'] !== null && $again['credential_at'] !== null, 'events recorded');
+            Assert::same('Credential Capture', $again['lure_kind'], 'campaign lure carried on the token');
+
+            $send_id = $sends->create_remediation_send($firm, $client, $people[0], $campaign_id, $module, 'After A Phish', '2027-01-01 00:00:00');
+            Assert::true($send_id > 0, 'remediation send created');
+            Assert::same($send_id, $sends->create_remediation_send($firm, $client, $people[0], $campaign_id, $module, 'After A Phish', '2027-01-01 00:00:00'), 'remediation is queued once per campaign');
+            $phish->set_remediation($firm, $made[0], $send_id);
+
+            $roll = $phish->rollup($campaign_id, $firm);
+            Assert::same(array(3, 0, 1, 1, 1), array($roll['people'], $roll['delivered'], $roll['opened'], $roll['clicked'], $roll['entered']), 'rollup counts');
+            Assert::same(1, count($phish->client_campaigns($firm, $client)), 'campaign listed for the client');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
     }
 );

@@ -18,8 +18,8 @@
                 <tr>
                     <th scope="col">Program</th>
                     <th scope="col">Started</th>
-                    <th scope="col">Current Month</th>
                     <th scope="col">Status</th>
+                    <th scope="col">Current Month</th>
                     <th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>
                 </tr>
             </thead>
@@ -264,9 +264,9 @@ $(document).ready(function () {
     var tc_confirm = null;
     var TC_EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
     var TC_ASSIGNMENT_TONE = {
-        'Active': 'status--ok',
-        'Paused': 'status--moderate',
-        'Completed': 'status--info'
+        'Active': 'is-ok',
+        'Paused': 'is-partial',
+        'Completed': 'is-none'
     };
     var TC_MONTH_TONE = {
         'Done': 'status--ok',
@@ -340,8 +340,8 @@ $(document).ready(function () {
             html += '<tr>'
                 + '<td><span class="listpage__name">' + esc(a.program_name) + '</span></td>'
                 + '<td>' + esc(a.started) + '</td>'
+                + '<td><span class="listpage__status"><span class="rollup__dot ' + (TC_ASSIGNMENT_TONE[a.assignment_status] || 'is-none') + '"></span>' + esc(a.assignment_status) + '</span></td>'
                 + '<td>' + (a.current_month > 0 ? 'Month ' + a.current_month + ' of ' + a.months : '') + '</td>'
-                + '<td><span class="status ' + (TC_ASSIGNMENT_TONE[a.assignment_status] || '') + '">' + esc(a.assignment_status) + '</span></td>'
                 + '<td class="actions">' + (items.length > 0 ? tc_menu('training_assignment_menu_' + a.id, 'Assignment actions', items) : '') + '</td>'
                 + '</tr>';
         }

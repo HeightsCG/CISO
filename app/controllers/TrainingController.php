@@ -14,7 +14,11 @@ class TrainingController extends Controller
 
     public $public_actions = array(
         'takeAction',
-        'videoAction'
+        'videoAction',
+        'phishopenAction',
+        'phishclickAction',
+        'phishenterAction',
+        'phishtaughtAction'
     );
 
     public function __construct()
@@ -44,6 +48,18 @@ class TrainingController extends Controller
     public function libraryAction()
     {
         $this->view->stats = $this->stats();
+        $this->view->render();
+    }
+
+    /** Phishing templates and campaigns. */
+    public function phishingAction()
+    {
+        $this->view->render();
+    }
+
+    /** The client hub: assign a program and launch a campaign per client. */
+    public function clientsAction()
+    {
         $this->view->render();
     }
 
@@ -180,5 +196,136 @@ class TrainingController extends Controller
         $this->view->ok = $ok;
         $this->view->message = $message;
         $this->view->content();
+    }
+
+    private function phish_headers(): void
+    {
+        header('X-Robots-Tag: noindex, nofollow');
+        header('Referrer-Policy: no-referrer');
+        header('Cache-Control: no-store');
+    }
+
+    /**
+     * The open pixel: /training/phishopen/token/<token>. Records the first open and
+     * returns a 1x1 transparent GIF, whatever the token.
+     */
+    public function phishOpenAction()
+    {
+        $this->phish_headers();
+
+        if (TrainingPhishModel::phish_ready()) {
+            (new TrainingPhishModel())->mark('opened_at', (string) Main::get_param('token'));
+        }
+
+        header('Content-Type: image/gif');
+        echo base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+        exit;
+    }
+
+    private function phish_taught_redirect(string $token): void
+    {
+        header('Location: '.Main::get_base_domain().'/training/phishtaught/token/'.rawurlencode($token));
+        exit;
+    }
+
+    /**
+     * The lure link: /training/phishclick/token/<token>. Records the click. A
+     * credential-capture test then shows a neutral sign-in page that captures
+     * nothing (phishclick.php); a link-click test goes straight to the teachable
+     * page.
+     */
+    public function phishClickAction()
+    {
+        $this->phish_headers();
+        $token = (string) Main::get_param('token');
+        $target = TrainingPhishModel::phish_ready() ? (new TrainingPhishModel())->target_by_token($token) : null;
+
+        if ($target === null) {
+            $this->phish_taught_redirect($token);
+            return;
+        }
+
+        (new TrainingPhishModel())->mark('clicked_at', $token);
+
+        if ((string) $target['lure_kind'] !== 'Credential Capture') {
+            $this->phish_taught_redirect($token);
+            return;
+        }
+
+        $this->view->token = $token;
+        $this->view->sender_name = (string) $target['sender_name'];
+        $this->view->content();
+    }
+
+    /**
+     * The fake sign-in's button: /training/phishenter/token/<token>. Records that a
+     * credential entry was attempted — never any typed value — then sends the
+     * person to the teachable page.
+     */
+    public function phishEnterAction()
+    {
+        $this->phish_headers();
+        $token = (string) Main::get_param('token');
+
+        if (TrainingPhishModel::phish_ready() && (new TrainingPhishModel())->target_by_token($token) !== null) {
+            (new TrainingPhishModel())->mark('credential_at', $token);
+        }
+
+        $this->phish_taught_redirect($token);
+    }
+
+    /**
+     * The teachable page: /training/phishtaught/token/<token>. On the first view it
+     * records teachable_at and queues the remediation training once, linking the
+     * learner to it (phishtaught.php).
+     */
+    public function phishTaughtAction()
+    {
+        $this->phish_headers();
+        $token = (string) Main::get_param('token');
+        $target = TrainingPhishModel::phish_ready() ? (new TrainingPhishModel())->target_by_token($token) : null;
+        $firm_name = Main::site_name();
+        $teachable = '';
+        $take_url = '';
+
+        if (is_array($target)) {
+            (new TrainingPhishModel())->mark('teachable_at', $token);
+            $firm = (new TrainingModel())->get_firm((int) $target['company_id']);
+            $firm_name = $firm === null ? $firm_name : (string) $firm['company_name'];
+            $teachable = (string) $target['teachable_html'];
+            $take_url = $this->phish_remediation_link($target);
+        }
+
+        $this->view->firm_name = $firm_name;
+        $this->view->teachable_html = $teachable;
+        $this->view->take_url = $take_url;
+        $this->view->content();
+    }
+
+    /** Queues the remediation training once and returns the learner's take link, or ''. */
+    private function phish_remediation_link(array $target): string
+    {
+        if ($target['remediation_module_id'] === null) {
+            return '';
+        }
+
+        $company_id = (int) $target['company_id'];
+        $module = (new TrainingLibraryModel())->get_module((int) $target['remediation_module_id'], $company_id);
+
+        if ($module === null) {
+            return '';
+        }
+
+        $sends = new TrainingSendsModel();
+        $due_at = (new DateTimeImmutable('now'))->modify('+14 days')->format('Y-m-d H:i:s');
+        $send_id = $sends->create_remediation_send($company_id, (int) $target['client_id'], (int) $target['person_id'], (int) $target['campaign_id'], (int) $module['id'], (string) $module['title'], $due_at);
+
+        if ($send_id > 0) {
+            (new TrainingPhishModel())->set_remediation($company_id, (int) $target['id'], $send_id);
+        }
+
+        $token = $send_id > 0 ? $sends->token_for($send_id, $company_id) : '';
+
+        return $token === '' ? '' : TrainingMailer::take_url($token);
     }
 }

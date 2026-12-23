@@ -57,8 +57,8 @@
                         <thead>
                             <tr>
                                 <th scope="col">Invoice</th>
-                                <th scope="col">Status</th>
                                 <th scope="col">Due</th>
+                                <th scope="col">Status</th>
                                 <th scope="col" class="num">Total</th>
                                 <th scope="col" class="num">Balance</th>
                             </tr>
@@ -590,7 +590,7 @@ $(document).ready(function () {
             html += '<tr class="rowlink">'
                 + '<td><a class="rowlink__a listpage__name" href="/assessments/detail/id/' + assessments[i].id + '">' + esc(assessments[i].assessment_name) + '</a></td>'
                 + '<td>' + esc(assessments[i].short_code || '') + '</td>'
-                + '<td><span class="listpage__status" title="' + state.label + '"><span class="rollup__dot ' + state.tone + '"></span><span class="visually-hidden">' + state.label + '</span></span></td>'
+                + '<td><span class="listpage__status"><span class="rollup__dot ' + state.tone + '"></span>' + state.label + '</span></td>'
                 + '<td><span class="listpage__progress"><span class="progress"><span class="progress__bar" style="width:' + pct + '%"></span></span><span class="listpage__pct">' + pct + '%</span></span></td>'
                 + '</tr>';
         }
@@ -602,21 +602,21 @@ $(document).ready(function () {
 
     function invoice_tone(value) {
         if (value === 'Paid') {
-            return 'badge--active';
+            return 'is-ok';
         }
         if (value === 'Overdue' || value === 'Payment Failed') {
-            return 'badge--critical';
+            return 'is-gap';
         }
         if (value === 'Payment Processing' || value === 'Sending' || value === 'Action Needed') {
-            return 'badge--admin';
+            return 'is-na';
         }
         if (value === 'Awaiting Payment') {
-            return 'badge--onboarding';
+            return 'is-partial';
         }
         if (value === 'Void' || value === 'Written Off') {
-            return 'badge--inactive';
+            return 'is-none';
         }
-        return 'badge--prospect';
+        return 'is-na';
     }
 
     function due_text(invoice) {
@@ -644,8 +644,8 @@ $(document).ready(function () {
 
             html += '<tr class="rowlink">'
                 + '<td><a class="rowlink__a listpage__name" href="/billing/pdf/id/' + invoices[i].id + '" target="_blank" rel="noopener">' + esc(invoices[i].invoice_number) + '</a><span class="listpage__sub">' + esc(invoices[i].date_created_display) + '</span></td>'
-                + '<td><span class="badge ' + invoice_tone(invoices[i].invoice_status_display) + '">' + esc(invoices[i].invoice_status_display) + '</span></td>'
                 + '<td>' + due_text(invoices[i]) + '</td>'
+                + '<td><span class="listpage__status"><span class="rollup__dot ' + invoice_tone(invoices[i].invoice_status_display) + '"></span>' + esc(invoices[i].invoice_status_display) + '</span></td>'
                 + '<td class="num">' + esc(invoices[i].total_display) + '</td>'
                 + '<td class="num">' + esc(invoices[i].amount_due_display) + '</td>'
                 + '</tr>';

@@ -87,6 +87,58 @@ class TrainingSendsModel extends Model
         return (int) parent::insert('training_sends', $data);
     }
 
+    /**
+     * A remedial training send queued when a person fails a phishing campaign.
+     * Keyed by the campaign (month_number = campaign id, client_program_id 0) so
+     * one person can be remediated once per campaign without clashing with their
+     * monthly program sends, and marked emailed now because the teachable page is
+     * its delivery: the monthly worker never re-emails it. Returns the send id, or
+     * the existing one for this campaign.
+     */
+    public function create_remediation_send(int $company_id, int $client_id, int $person_id, int $campaign_id, int $module_id, string $module_title, string $due_at): int
+    {
+        if ($this->has_send(0, $person_id, $campaign_id)) {
+            $where = array(
+                'person_id' => $person_id,
+                'campaign_id' => $campaign_id
+            );
+            $rows = parent::select("SELECT id FROM training_sends WHERE client_program_id = 0 and person_id = :person_id and month_number = :campaign_id", $where);
+
+            return count($rows) === 1 ? (int) $rows[0]['id'] : 0;
+        }
+
+        $data = array(
+            'company_id' => $company_id,
+            'client_id' => $client_id,
+            'person_id' => $person_id,
+            'client_program_id' => 0,
+            'month_number' => $campaign_id,
+            'module_id' => $module_id,
+            'module_title' => mb_substr($module_title, 0, 150),
+            'calendar_month' => date('Y-m'),
+            'send_token' => bin2hex(random_bytes(32)),
+            'due_at' => $due_at,
+            'emailed_at' => TrainingModel::now(),
+            'video_done_at' => null,
+            'finished_at' => null,
+            'date_created' => TrainingModel::now()
+        );
+
+        return (int) parent::insert('training_sends', $data);
+    }
+
+    /** The emailed-link token for a send the firm owns, or '' if absent. */
+    public function token_for(int $send_id, int $company_id): string
+    {
+        $where = array(
+            'id' => $send_id,
+            'company_id' => $company_id
+        );
+        $rows = parent::select("SELECT send_token FROM training_sends WHERE id = :id and company_id = :company_id", $where);
+
+        return count($rows) === 1 ? (string) $rows[0]['send_token'] : '';
+    }
+
     /** Sends not emailed yet and not past due, with the person, grouped later by person. */
     public function unemailed(int $company_id, string $now): array
     {

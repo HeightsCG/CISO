@@ -67,6 +67,7 @@ class TrainingScheduler
             'sends' => 0,
             'emails' => 0,
             'completed' => 0,
+            'phish_sends' => 0,
             'directory_syncs' => 0
         );
 
@@ -97,11 +98,60 @@ class TrainingScheduler
             foreach (array_keys($firms) as $company_id) {
                 $totals['emails'] += $this->send_emails($company_id, $now);
             }
+
+            $totals['phish_sends'] = $this->run_phishing($now, $only_firm);
         } finally {
             $this->sends->release_run_lock();
         }
 
         return $totals;
+    }
+
+    /**
+     * Sends every scheduled phishing campaign whose time has come: one target per
+     * live person, delivered through the client's mailbox connection (logged only
+     * off production), then the campaign is marked Done. Keyed by person so a
+     * re-run never doubles a target. Returns the number of targets delivered.
+     */
+    private function run_phishing(DateTimeImmutable $now, int $only_firm): int
+    {
+        if (!TrainingPhishModel::phish_ready()) {
+            return 0;
+        }
+
+        $model = new TrainingPhishModel();
+        $directory = new TrainingDirectoryModel();
+        $when = self::db_time($now);
+        $delivered = 0;
+
+        foreach ($model->due_campaigns($when, $only_firm) as $campaign) {
+            $company_id = (int) $campaign['company_id'];
+            $client_id = (int) $campaign['client_id'];
+            $model->set_campaign_status($company_id, (int) $campaign['id'], 'Sending', null);
+            $firm = $this->training->get_firm($company_id) ?? array();
+            $client = $this->training->get_client($client_id, $company_id) ?? array();
+            $connection = $directory->client_connection($company_id, $client_id);
+
+            foreach ($this->clients->people($company_id, $client_id) as $person) {
+                $target_id = $model->create_target($company_id, (int) $campaign['id'], $client_id, $person);
+
+                if ($target_id === 0) {
+                    continue;
+                }
+
+                $target = $model->get_target($target_id, $company_id);
+                list($ok, $error) = TrainingPhishMailer::deliver($campaign, $target, $client, $firm, $connection);
+                $model->mark_delivered($company_id, $target_id, $error, $when);
+
+                if ($error === '') {
+                    $delivered++;
+                }
+            }
+
+            $model->set_campaign_status($company_id, (int) $campaign['id'], 'Done', $when);
+        }
+
+        return $delivered;
     }
 
     /** Returns array(sends created, 1 when completed). */

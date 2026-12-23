@@ -116,6 +116,9 @@ class TrainingTestKit
             foreach (array(
                 'training_answers',
                 'training_email_log',
+                'training_phish_targets',
+                'training_phish_campaigns',
+                'training_phish_templates',
                 'training_sends',
                 'training_people',
                 'training_directory_connections',
@@ -126,9 +129,13 @@ class TrainingTestKit
                 'training_modules',
                 'training_settings'
             ) as $table) {
-                $db->prepare('DELETE FROM '.$table.' WHERE company_id = :f')->execute(array(
-                    'f' => $firm
-                ));
+                try {
+                    $db->prepare('DELETE FROM '.$table.' WHERE company_id = :f')->execute(array(
+                        'f' => $firm
+                    ));
+                } catch (Throwable $e) {
+                    continue;
+                }
             }
             $db->prepare('DELETE FROM companies WHERE id = :f or parent_company_id = :p')->execute(array(
                 'f' => $firm,
