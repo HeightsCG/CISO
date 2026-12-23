@@ -48,11 +48,12 @@ trait TrainingApiLibrary
         return array(
             'id' => (int) $module['id'],
             'title' => $module['title'],
+            'module_details' => (string) $module['module_details'],
             'module_status' => $module['module_status'],
             'video' => (string) $module['video_key'] === '' ? null : array(
                 'name' => $module['video_name'],
                 'size' => (int) $module['video_size'],
-                'url' => '/training/video/module/'.(int) $module['id'].'/v/'.substr(hash('sha256', $module['video_key']), 0, 12)
+                'url' => TrainingVideo::staff_url((int) $module['id'], (string) $module['video_key'])
             ),
             'questions' => $questions
         );
@@ -73,11 +74,13 @@ trait TrainingApiLibrary
 
         $modules = array();
 
-        foreach ($this->library_model()->modules(TrainingAccess::firm_id()) as $row) {
+        foreach ($this->library_model()->gallery(TrainingAccess::firm_id()) as $row) {
             $modules[] = array(
                 'id' => (int) $row['id'],
                 'title' => $row['title'],
-                'module_status' => $row['module_status']
+                'module_status' => $row['module_status'],
+                'module_details' => (string) $row['module_details'],
+                'video_url' => (string) $row['video_key'] === '' ? '' : TrainingVideo::staff_url((int) $row['id'], (string) $row['video_key'])
             );
         }
 
@@ -94,6 +97,7 @@ trait TrainingApiLibrary
         }
 
         $title = preg_replace('/\s+/', ' ', $this->t_input('title'));
+        $details = str_replace("\r\n", "\n", $this->t_input('module_details'));
 
         if ($title === '') {
             $this->t_fail('Enter a title.');
@@ -105,7 +109,12 @@ trait TrainingApiLibrary
             exit;
         }
 
-        $id = $this->library_model()->create_module(TrainingAccess::firm_id(), $title, TrainingAccess::user_id());
+        if (mb_strlen($details) > TrainingLibraryModel::MAX_DETAILS) {
+            $this->t_fail('The details are too long.');
+            exit;
+        }
+
+        $id = $this->library_model()->create_module(TrainingAccess::firm_id(), $title, $details, TrainingAccess::user_id());
 
         $this->t_ok('Module created.', array(
             'module_id' => $id
@@ -130,7 +139,8 @@ trait TrainingApiLibrary
     }
 
     /**
-     * Saves the title and questions. questions is a JSON list of one or two
+     * Saves the title, details (kept as they are when not posted) and
+     * questions. questions is a JSON list of one or two
      * objects: question_text, choices (list of strings), correct_choice
      * (index into choices) and explanation.
      */
@@ -147,6 +157,7 @@ trait TrainingApiLibrary
         }
 
         $title = preg_replace('/\s+/', ' ', $this->t_input('title'));
+        $details = isset($this->post['module_details']) ? str_replace("\r\n", "\n", $this->t_input('module_details')) : (string) $module['module_details'];
         $posted = $this->t_json('questions');
 
         if ($title === '') {
@@ -156,6 +167,11 @@ trait TrainingApiLibrary
 
         if (mb_strlen($title) > 150) {
             $this->t_fail('The title is too long.');
+            exit;
+        }
+
+        if (mb_strlen($details) > TrainingLibraryModel::MAX_DETAILS) {
+            $this->t_fail('The details are too long.');
             exit;
         }
 
@@ -173,14 +189,13 @@ trait TrainingApiLibrary
 
         $firm = TrainingAccess::firm_id();
         $id = (int) $module['id'];
-        $this->library_model()->save_title($firm, $id, $title, TrainingAccess::user_id());
+        $this->library_model()->save_module($firm, $id, $title, $details, TrainingAccess::user_id());
 
         foreach ($questions as $index => $question) {
             $this->library_model()->save_question($firm, $id, $index + 1, $question['question_text'], $question['choices'], $question['correct_choice'], $question['explanation']);
         }
 
         $this->library_model()->trim_questions($firm, $id, count($questions));
-        $this->library_model()->enforce_publish_rule($firm, $id, TrainingAccess::user_id());
         (new TrainingSendsModel())->finish_answered_sends($firm, $id, count($questions) > 0 ? range(1, count($questions)) : array());
 
         $this->t_ok('Module saved.', array(
@@ -273,16 +288,6 @@ trait TrainingApiLibrary
 
         $firm = TrainingAccess::firm_id();
 
-        if ((string) $module['video_key'] === '') {
-            $this->t_fail('Upload a video before publishing.');
-            exit;
-        }
-
-        if (count($this->library_model()->questions((int) $module['id'], $firm)) === 0) {
-            $this->t_fail('Add at least one question before publishing.');
-            exit;
-        }
-
         $this->library_model()->set_status($firm, (int) $module['id'], 'Published', TrainingAccess::user_id());
 
         $this->t_ok('Module published.', array(
@@ -308,6 +313,26 @@ trait TrainingApiLibrary
         $this->t_ok('Module moved to Draft.', array(
             'module' => $this->library_payload((int) $module['id'])
         ));
+        exit;
+    }
+
+    /** Deletes a module with its questions and video. */
+    public function training_library_deleteAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $module = $this->library_module_or_fail($this->t_int('module_id'));
+
+        if ($module === null) {
+            exit;
+        }
+
+        $this->library_model()->delete_module(TrainingAccess::firm_id(), (int) $module['id']);
+        TrainingVideo::delete((string) $module['video_key']);
+
+        $this->t_ok('Module deleted.');
         exit;
     }
 
@@ -382,7 +407,6 @@ trait TrainingApiLibrary
         $firm = TrainingAccess::firm_id();
         $id = (int) $module['id'];
         $this->library_model()->set_video($firm, $id, '', '', '', 0, TrainingAccess::user_id());
-        $this->library_model()->enforce_publish_rule($firm, $id, TrainingAccess::user_id());
         TrainingVideo::delete((string) $module['video_key']);
 
         $this->t_ok('Video removed.', array(

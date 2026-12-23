@@ -1,12 +1,14 @@
 <?php
 /**
- * The Content Library: modules (a title, one video, Draft or Published) and
+ * The Content Library: modules (a title, details, one video, Draft or Published) and
  * their one or two multiple choice questions. Every method is scoped by the
  * firm. A module that loses its video or all its questions goes back to Draft.
  */
 class TrainingLibraryModel extends Model
 {
     const MAX_QUESTIONS = 2;
+
+    const MAX_DETAILS = 10000;
 
     const MIN_CHOICES = 2;
 
@@ -22,6 +24,25 @@ class TrainingLibraryModel extends Model
                 FROM training_modules
                 WHERE company_id = :company_id
                 ORDER BY title, id";
+
+        return parent::select($sql, $where);
+    }
+
+    /** The Modules page: every module with its details and video, in the order programs teach them. */
+    public function gallery(int $company_id): array
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'months_company_id' => $company_id
+        );
+        $sql = "SELECT m.id, m.title, m.module_status, m.module_details, m.video_key
+                FROM training_modules m
+                LEFT JOIN (SELECT module_id, MIN(month_number) AS first_month
+                           FROM training_program_months
+                           WHERE company_id = :months_company_id
+                           GROUP BY module_id) pm ON pm.module_id = m.id
+                WHERE m.company_id = :company_id
+                ORDER BY pm.first_month IS NULL, pm.first_month, m.title, m.id";
 
         return parent::select($sql, $where);
     }
@@ -62,11 +83,12 @@ class TrainingLibraryModel extends Model
         return $rows;
     }
 
-    public function create_module(int $company_id, string $title, int $by): int
+    public function create_module(int $company_id, string $title, string $module_details, int $by): int
     {
         $data = array(
             'company_id' => $company_id,
             'title' => $title,
+            'module_details' => $module_details,
             'module_status' => 'Draft',
             'video_key' => '',
             'video_name' => '',
@@ -81,10 +103,11 @@ class TrainingLibraryModel extends Model
         return (int) parent::insert('training_modules', $data);
     }
 
-    public function save_title(int $company_id, int $module_id, string $title, int $by): void
+    public function save_module(int $company_id, int $module_id, string $title, string $module_details, int $by): void
     {
         $data = array(
             'title' => $title,
+            'module_details' => $module_details,
             'updated_by' => $by,
             'date_updated' => TrainingModel::now()
         );
@@ -157,23 +180,37 @@ class TrainingLibraryModel extends Model
         parent::update('training_modules', $data, 'id = :id and company_id = :company_id', $where);
     }
 
-    /** The publish rule: a video and at least one question. */
-    public function can_publish(int $module_id, int $company_id): bool
+    /** Deletes the module and its questions and empties the months using it. What people already did stays in their history. */
+    public function delete_module(int $company_id, int $module_id): void
     {
-        $module = $this->get_module($module_id, $company_id);
+        $this->db->beginTransaction();
 
-        return $module !== null
-            && (string) $module['video_key'] !== ''
-            && count($this->questions($module_id, $company_id)) > 0;
-    }
+        try {
+            $where = array(
+                'used_module_id' => $module_id,
+                'company_id' => $company_id
+            );
+            $data = array(
+                'module_id' => null,
+                'date_updated' => TrainingModel::now()
+            );
+            parent::update('training_program_months', $data, 'module_id = :used_module_id and company_id = :company_id', $where);
 
-    /** Puts a Published module back to Draft when it no longer meets the publish rule. */
-    public function enforce_publish_rule(int $company_id, int $module_id, int $by): void
-    {
-        $module = $this->get_module($module_id, $company_id);
+            $where = array(
+                'module_id' => $module_id,
+                'company_id' => $company_id
+            );
+            parent::delete_all('training_questions', 'module_id = :module_id and company_id = :company_id', $where);
 
-        if ($module !== null && $module['module_status'] === 'Published' && !$this->can_publish($module_id, $company_id)) {
-            $this->set_status($company_id, $module_id, 'Draft', $by);
+            $where = array(
+                'id' => $module_id,
+                'company_id' => $company_id
+            );
+            parent::delete('training_modules', 'id = :id and company_id = :company_id', 1, $where);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
         }
     }
 }

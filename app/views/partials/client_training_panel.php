@@ -4,7 +4,7 @@
         <span class="page__actions">
             <button type="button" class="btn btn--icon" id="do_training_assign_open" aria-label="Assign Program" title="Assign Program"><i class="fa-regular fa-plus"></i></button>
             <span class="dropdown">
-                <button type="button" class="btn btn--icon" id="training_panel_menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More training actions" title="More"><i class="fa-regular fa-ellipsis"></i></button>
+                <button type="button" class="btn btn--icon" id="training_panel_menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More training actions" title="More"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><button type="button" class="dropdown-item" id="do_training_people_open"><i class="fa-regular fa-users"></i> People</button></li>
                     <li><button type="button" class="dropdown-item" id="do_training_settings_open"><i class="fa-regular fa-gear"></i> Training Settings</button></li>
@@ -37,7 +37,7 @@
                 <span class="page__actions ms-auto">
                     <button type="button" class="btn btn--icon" id="do_training_person_open" aria-label="Add Person" title="Add Person"><i class="fa-regular fa-plus"></i></button>
                     <span class="dropdown">
-                        <button type="button" class="btn btn--icon" id="training_people_menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More people actions" title="More"><i class="fa-regular fa-ellipsis"></i></button>
+                        <button type="button" class="btn btn--icon" id="training_people_menu" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="More people actions" title="More"><i class="fa-regular fa-ellipsis"></i></button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><button type="button" class="dropdown-item" id="do_training_import_open"><i class="fa-regular fa-file-csv"></i> Import CSV</button></li>
                         </ul>
@@ -64,56 +64,67 @@
 </div>
 
 <div class="modal fade" data-bs-backdrop="static" id="training_settings_modal" tabindex="-1" aria-labelledby="training_settings_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content tset">
             <div class="modal-header">
                 <h2 class="modal-title" id="training_settings_title">Training Settings</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3">
-                    <div class="col-12">
-                        <h3 class="tclient__group">Schedule</h3>
+                    <div class="col-lg-5 tset__column">
+                        <section class="tset__card">
+                            <h3 class="tset__title">Schedule</h3>
+                            <div class="row g-3">
+                                <div class="col-md-6 form-group">
+                                    <label for="training_send_day">Send Day</label>
+                                    <select id="training_send_day" class="selectpicker" data-style="form-control" data-width="100%" data-size="8" data-container="body"></select>
+                                </div>
+                                <div class="col-md-6 form-group">
+                                    <label for="training_send_time">Send Time</label>
+                                    <select id="training_send_time" class="selectpicker" data-style="form-control" data-width="100%" data-size="8" data-container="body"></select>
+                                </div>
+                                <div class="col-md-12 form-group">
+                                    <label for="training_due_window">Days to Finish</label>
+                                    <input type="text" class="form-control" id="training_due_window" inputmode="numeric" maxlength="3" autocomplete="off">
+                                </div>
+                            </div>
+                        </section>
+                        <section class="tset__card tset__card--fill">
+                            <h3 class="tset__title">Directory</h3>
+                            <div class="tset__source" data-provider="Microsoft">
+                                <span class="tset__logo" aria-hidden="true"><i class="fa-brands fa-microsoft"></i></span>
+                                <span class="tset__name">Microsoft 365<span class="tset__account"></span></span>
+                                <button type="button" class="btn btn--secondary btn--sm" id="do_training_connect_microsoft" data-provider="Microsoft" aria-label="Connect Microsoft">Connect</button>
+                            </div>
+                            <div class="tset__source" data-provider="Google">
+                                <span class="tset__logo" aria-hidden="true"><i class="fa-brands fa-google"></i></span>
+                                <span class="tset__name">Google Workspace<span class="tset__account"></span></span>
+                                <button type="button" class="btn btn--secondary btn--sm" id="do_training_connect_google" data-provider="Google" aria-label="Connect Google">Connect</button>
+                            </div>
+                            <p class="tset__error" id="training_directory_error" role="status" hidden></p>
+                            <div class="tset__foot" id="training_directory_actions" hidden>
+                                <span id="training_directory_synced"></span>
+                                <span class="page__actions">
+                                    <button type="button" class="btn btn--secondary btn--sm" id="do_training_sync">Sync Now</button>
+                                    <button type="button" class="btn btn--destructive btn--sm" id="do_training_disconnect_open">Disconnect</button>
+                                </span>
+                            </div>
+                        </section>
                     </div>
-                    <div class="col-md-4 form-group">
-                        <label for="training_send_day">Send Day</label>
-                        <select id="training_send_day" class="selectpicker" data-style="form-control" data-width="100%" data-size="8" data-container="body"></select>
-                    </div>
-                    <div class="col-md-4 form-group">
-                        <label for="training_send_time">Send Time</label>
-                        <select id="training_send_time" class="selectpicker" data-style="form-control" data-width="100%" data-size="8" data-container="body"></select>
-                    </div>
-                    <div class="col-md-4 form-group">
-                        <label for="training_due_window">Due Window (Days)</label>
-                        <input type="text" class="form-control" id="training_due_window" inputmode="numeric" maxlength="3" autocomplete="off">
-                    </div>
-                    <div class="col-12 tclient__group-head">
-                        <h3 class="tclient__group">Email</h3>
-                        <span class="dropdown">
-                            <button type="button" class="btn btn--secondary btn--sm dropdown-toggle" id="training_merge_btn" data-bs-toggle="dropdown" aria-expanded="false">Insert Field</button>
-                            <ul class="dropdown-menu dropdown-menu-end" id="training_merge_menu"></ul>
-                        </span>
-                    </div>
-                    <div class="col-md-12 form-group">
-                        <label for="training_email_subject">Email Subject</label>
-                        <input type="text" class="form-control" id="training_email_subject" maxlength="200" autocomplete="off">
-                    </div>
-                    <div class="col-md-12 form-group">
-                        <label for="training_email_message">Email Message</label>
-                        <textarea class="form-control form-control--notes" id="training_email_message"></textarea>
-                    </div>
-                    <div class="col-12">
-                        <h3 class="tclient__group">Directory</h3>
-                    </div>
-                    <div class="col-12 tclient__directory">
-                        <span id="training_directory_status"></span>
-                        <span class="page__actions">
-                            <button type="button" class="btn btn--secondary btn--sm" id="do_training_connect_microsoft" data-provider="Microsoft" hidden><i class="fa-brands fa-microsoft"></i> Connect Microsoft</button>
-                            <button type="button" class="btn btn--secondary btn--sm" id="do_training_connect_google" data-provider="Google" hidden><i class="fa-brands fa-google"></i> Connect Google</button>
-                            <button type="button" class="btn btn--secondary btn--sm" id="do_training_consent_copy" hidden><i class="fa-regular fa-link"></i> Copy Approval Link</button>
-                            <button type="button" class="btn btn--secondary btn--sm" id="do_training_sync" hidden><i class="fa-regular fa-arrows-rotate"></i> Sync Now</button>
-                            <button type="button" class="btn btn--destructive btn--sm" id="do_training_disconnect_open" hidden><i class="fa-regular fa-link-slash"></i> Disconnect</button>
-                        </span>
+                    <div class="col-lg-7 tset__column">
+                        <section class="tset__card tset__card--fill">
+                            <h3 class="tset__title">Email</h3>
+                            <div class="form-group">
+                                <label for="training_email_subject">Subject</label>
+                                <input type="text" class="form-control" id="training_email_subject" maxlength="200" autocomplete="off">
+                            </div>
+                            <div class="form-group tset__message">
+                                <label for="training_email_message">Message</label>
+                                <textarea class="form-control" id="training_email_message"></textarea>
+                            </div>
+                            <div class="tset__fields" id="training_merge_menu" role="group" aria-label="Insert a field"></div>
+                        </section>
                     </div>
                 </div>
             </div>
@@ -203,33 +214,6 @@
     </div>
 </div>
 
-<div class="modal fade" data-bs-backdrop="static" id="training_connect_modal" tabindex="-1" aria-labelledby="training_connect_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="training_connect_title">Connect Microsoft</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-md-12 form-group" id="training_connect_tenant_group">
-                        <label for="training_connect_tenant">Microsoft Domain</label>
-                        <input type="text" class="form-control" id="training_connect_tenant" maxlength="250" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="contoso.com">
-                    </div>
-                    <div class="col-md-12 form-group" id="training_connect_admin_group">
-                        <label for="training_connect_admin">Google Admin Email</label>
-                        <input type="email" class="form-control" id="training_connect_admin" maxlength="250" autocomplete="off" autocapitalize="none" spellcheck="false">
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_training_connect" class="btn btn--primary">Connect</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="modal fade" data-bs-backdrop="static" id="training_confirm_modal" tabindex="-1" aria-labelledby="training_confirm_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -274,7 +258,7 @@ $(document).ready(function () {
         start_months: [],
         directory: null
     };
-    var tc_provider = '';
+    var tc_channel = new BroadcastChannel('training_directory');
     var tc_parent = null;
     var ts_target = 'training_email_message';
     var tc_confirm = null;
@@ -401,21 +385,24 @@ $(document).ready(function () {
 
         var d = tc.directory;
 
-        $('.tclient__directory .btn').prop('hidden', true);
-
         if (d === null) {
             return;
         }
 
-        $('#training_directory_status').text(d.status_text);
+        $('.tset__source').each(function () {
 
-        if (d.connected) {
-            $('#do_training_sync').prop('hidden', false);
-            $('#do_training_consent_copy').prop('hidden', d.consent_url === '');
-            $('#do_training_disconnect_open').prop('hidden', !d.can_manage);
-        } else if (d.can_manage) {
-            $('#do_training_connect_microsoft, #do_training_connect_google').prop('hidden', false);
-        }
+            var provider = $(this).attr('data-provider');
+            var mine = d.connected && d.provider === provider;
+
+            $(this).prop('hidden', d.connected && !mine);
+            $(this).find('.tset__account').text(mine ? d.account : '');
+            $(this).find('.btn').prop('hidden', !d.can_manage || (mine && d.error === '')).text(mine ? 'Sign In Again' : 'Connect');
+        });
+
+        $('#training_directory_error').text(d.error).prop('hidden', d.error === '');
+        $('#training_directory_actions').prop('hidden', !d.connected);
+        $('#training_directory_synced').text(d.synced === '' ? '' : 'Synced ' + d.synced);
+        $('#do_training_disconnect_open').prop('hidden', !d.can_manage);
     }
 
     function tc_child(id) {
@@ -441,7 +428,7 @@ $(document).ready(function () {
         modal(open).hide();
     }
 
-    $('#training_person_add_modal, #training_import_modal, #training_connect_modal, #training_confirm_modal, #training_person_modal').on('hidden.bs.modal', function () {
+    $('#training_person_add_modal, #training_import_modal, #training_confirm_modal, #training_person_modal').on('hidden.bs.modal', function () {
 
         var back = tc_parent;
 
@@ -714,7 +701,7 @@ $(document).ready(function () {
 
             html += '<section class="tclient__month">'
                 + '<div class="tclient__month-head">'
-                + '<div><span class="listpage__name">' + esc(m.month) + '</span><span class="listpage__sub">' + esc(m.module_title) + ' &middot; ' + esc(m.program_name) + ', Month ' + m.month_number + '</span></div>'
+                + '<div><span class="listpage__name">' + esc(m.month) + '</span><span class="listpage__sub">' + esc(m.module_title) + (m.program_name !== '' ? ' &middot; ' + esc(m.program_name) + (m.month_number > 0 ? ', Month ' + m.month_number : '') : '') + '</span></div>'
                 + (m.finished !== '' ? '<span class="status status--ok">Finished ' + esc(m.finished) + '</span>' : '<span class="status status--info">Not Finished</span>')
                 + '</div>';
 
@@ -801,66 +788,55 @@ $(document).ready(function () {
 
     $('#do_training_connect_microsoft, #do_training_connect_google').click(function () {
 
-        tc_provider = $(this).attr('data-provider');
+        var button = '#' + $(this).attr('id');
+        var left = Math.max(0, window.screenX + (window.outerWidth - 520) / 2);
+        var top = Math.max(0, window.screenY + (window.outerHeight - 680) / 2);
+        var sign_in = window.open('', 'training_directory', 'width=520,height=680,left=' + left + ',top=' + top);
 
-        $('#training_connect_title').text('Connect ' + tc_provider);
-        $('#training_connect_tenant_group').prop('hidden', tc_provider !== 'Microsoft');
-        $('#training_connect_admin_group').prop('hidden', tc_provider !== 'Google');
-        $('#training_connect_tenant, #training_connect_admin').val('').removeClass('is-invalid');
-        tc_child('training_connect_modal');
-    });
+        set_loading(button, true);
 
-    $('#training_connect_modal').on('shown.bs.modal', function () {
-        $(tc_provider === 'Microsoft' ? '#training_connect_tenant' : '#training_connect_admin').focus();
-    });
+        ApiDataSvc.apiCall('post', 'training_client_directory_connect', {
+            client_id: tc_client_id,
+            provider: $(this).attr('data-provider')
+        }, function (data) {
 
-    $('#do_training_connect').click(function () {
+            var obj = JSON.parse(data);
 
-        var values = {
-            provider: tc_provider
-        };
+            set_loading(button, false);
 
-        $('#training_connect_modal .form-control').removeClass('is-invalid');
+            if (!obj.success) {
 
-        if (tc_provider === 'Microsoft') {
+                if (sign_in) {
+                    sign_in.close();
+                }
 
-            values.tenant = $('#training_connect_tenant').val().trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-
-            if (values.tenant === '') {
-                $('#training_connect_tenant').addClass('is-invalid').focus();
-                toastr.error('Enter the client\'s Microsoft domain.');
+                toastr.error(obj.message);
                 return;
             }
-        } else {
 
-            values.admin_email = $('#training_connect_admin').val().trim().toLowerCase();
-
-            if (!TC_EMAIL.test(values.admin_email)) {
-                $('#training_connect_admin').addClass('is-invalid').focus();
-                toastr.error('Enter a valid email.');
-                return;
+            if (sign_in) {
+                sign_in.location.href = obj.sign_in_url;
+                sign_in.focus();
+            } else {
+                window.location.href = obj.sign_in_url;
             }
-        }
-
-        tc_call('training_client_directory_connect', values, '#do_training_connect', function () {
-            modal('training_connect_modal').hide();
         });
     });
 
-    $('#do_training_consent_copy').click(function () {
+    tc_channel.onmessage = function (event) {
 
-        var url = tc.directory === null ? '' : tc.directory.consent_url;
-
-        if (url === '') {
+        if (event.data.client_id !== tc_client_id) {
             return;
         }
 
-        navigator.clipboard.writeText(url).then(function () {
-            toastr.success('Approval link copied. Send it to the client\'s Microsoft administrator.');
-        }, function () {
-            toastr.error('The link could not be copied.');
-        });
-    });
+        if (event.data.ok) {
+            toastr.success(event.data.message);
+        } else {
+            toastr.error(event.data.message);
+        }
+
+        tc_load();
+    };
 
     $('#do_training_sync').click(function () {
         tc_call('training_client_directory_sync', {}, '#do_training_sync');
@@ -934,7 +910,7 @@ $(document).ready(function () {
             ts_options('training_send_time', obj.send_times, obj.settings.send_time, obj.can_edit);
 
             for (var i = 0; i < obj.merge_fields.length; i++) {
-                menu += '<li><button type="button" class="dropdown-item" data-insert="' + esc(obj.merge_fields[i].insert) + '">' + esc(obj.merge_fields[i].label) + '</button></li>';
+                menu += '<button type="button" class="tset__field" data-insert="' + esc(obj.merge_fields[i].insert) + '"><i class="fa-regular fa-plus" aria-hidden="true"></i> ' + esc(obj.merge_fields[i].label) + '</button>';
             }
 
             $('#training_merge_menu').html(menu);
@@ -943,7 +919,7 @@ $(document).ready(function () {
             $('#training_email_message').val(obj.settings.email_message);
             $('#training_settings_modal .form-control').removeClass('is-invalid');
             $('#training_settings_modal').find('input, textarea').prop('disabled', !obj.can_edit);
-            $('#training_merge_btn').prop('disabled', !obj.can_edit);
+            $('#training_merge_menu').prop('hidden', !obj.can_edit);
             $('#do_training_settings_save').prop('hidden', !obj.can_edit);
             tc_apply(obj);
             modal('training_settings_modal').show();

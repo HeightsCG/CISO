@@ -6,6 +6,9 @@
  * following. Every failure is a TrainingDirectoryError whose message holds no
  * token, secret or response body.
  *
+ * Access comes from a person signing in at Microsoft or Google: sign_in() trades
+ * the returned code for tokens, and later runs use the refresh token it gave.
+ *
  * Users come back normalized: id, first_name, last_name, email, enabled,
  * guest, service.
  */
@@ -43,6 +46,12 @@ abstract class TrainingDirectoryProvider
 
     protected $transport;
 
+    protected $client_id;
+
+    protected $client_secret;
+
+    private $refresh_token;
+
     private $token = '';
 
     private $expires_at = 0;
@@ -51,9 +60,12 @@ abstract class TrainingDirectoryProvider
 
     private $retried_auth = false;
 
-    public function __construct(TrainingDirectoryTransport $transport, string $cached_token = '', int $cached_expires_at = 0)
+    public function __construct(TrainingDirectoryTransport $transport, string $client_id, string $client_secret, string $refresh_token = '', string $cached_token = '', int $cached_expires_at = 0)
     {
         $this->transport = $transport;
+        $this->client_id = $client_id;
+        $this->client_secret = $client_secret;
+        $this->refresh_token = $refresh_token;
 
         if ($cached_token !== '' && $cached_expires_at > time() + self::TOKEN_MARGIN) {
             $this->token = $cached_token;
@@ -63,8 +75,85 @@ abstract class TrainingDirectoryProvider
 
     abstract public function provider_name(): string;
 
+    abstract protected function token_url(): string;
+
+    /** The organization behind a sign-in, from its identity claims: array(tenant, domain, email). Throws when it is not an organization account. */
+    abstract protected function account(array $claims): array;
+
+    /** Trades the code from the sign-in for tokens. Returns array(tenant, domain, email). */
+    public function sign_in(string $code, string $redirect_uri): array
+    {
+        $data = $this->token_reply(array(
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'redirect_uri' => $redirect_uri
+        ));
+
+        if ($this->refresh_token === '') {
+            throw new TrainingDirectoryError($this->provider_name().' did not give lasting access. Connect again.');
+        }
+
+        $parts = explode('.', (string) ($data['id_token'] ?? ''));
+        $claims = count($parts) === 3 ? json_decode((string) base64_decode(strtr($parts[1], '-_', '+/')), true) : null;
+
+        if (!is_array($claims) || (string) ($claims['aud'] ?? '') !== $this->client_id) {
+            throw new TrainingDirectoryError($this->provider_name().' did not say who signed in. Connect again.');
+        }
+
+        $this->token = (string) $data['access_token'];
+        $this->expires_at = time() + max(60, (int) ($data['expires_in'] ?? 3599));
+        $this->fetched = true;
+
+        return $this->account($claims);
+    }
+
+    /** The newest refresh token; a refresh may replace it. */
+    public function refresh_token(): string
+    {
+        return (string) $this->refresh_token;
+    }
+
     /** Asks for a new access token. Returns array(token, expires_in_seconds). */
-    abstract protected function request_token(): array;
+    protected function request_token(): array
+    {
+        $data = $this->token_reply(array(
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $this->refresh_token
+        ));
+
+        return array(
+            (string) $data['access_token'],
+            (int) ($data['expires_in'] ?? 3599)
+        );
+    }
+
+    private function token_reply(array $fields): array
+    {
+        $fields['client_id'] = $this->client_id;
+        $fields['client_secret'] = $this->client_secret;
+
+        list($status, $data) = $this->post_form($this->token_url(), $fields);
+
+        if ($status === 200 && !empty($data['access_token'])) {
+            if (!empty($data['refresh_token'])) {
+                $this->refresh_token = (string) $data['refresh_token'];
+            }
+
+            return $data;
+        }
+
+        $error = (string) ($data['error'] ?? '');
+
+        if ($error === 'invalid_grant' || $error === 'interaction_required') {
+            throw new TrainingDirectoryError($this->provider_name().' needs a new sign-in. Connect again.');
+        }
+
+        if ($error === 'invalid_client') {
+            throw new TrainingDirectoryError('The '.$this->provider_name().' app secret for this site is wrong or has expired.');
+        }
+
+        throw new TrainingDirectoryError($this->provider_name().' did not allow access (HTTP '.$status.').');
+    }
 
     /** Every user in the directory, normalized. */
     abstract public function users(): array;
@@ -216,7 +305,7 @@ abstract class TrainingDirectoryProvider
             }
 
             if ($status === 403) {
-                throw new TrainingDirectoryError($this->provider_name().' refused the request (403). Check that the read permissions are still approved.');
+                throw new TrainingDirectoryError($this->provider_name().' did not let this account read the directory. Connect again with an administrator account.');
             }
 
             if ($status === 404) {

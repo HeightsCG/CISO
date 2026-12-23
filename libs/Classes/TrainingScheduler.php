@@ -119,7 +119,7 @@ class TrainingScheduler
         $month = $local->format('Y-m');
         $number = TrainingClientsModel::current_month($assignment, $month);
 
-        if ($number < 1) {
+        if ($number < 1 || (int) $assignment['program_months'] === 0) {
             return array(0, 0);
         }
 

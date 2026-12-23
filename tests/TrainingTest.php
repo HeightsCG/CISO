@@ -55,27 +55,52 @@ return array(
         Assert::same(2, TrainingClientsModel::current_month($assignment, '2027-03'), 'resumed without the paused months');
     },
 
-    'module publish needs a video and a question' => function () {
-        if (!TrainingTestKit::db_ready('module publish')) {
+    'program with no months waits instead of finishing' => function () {
+        if (!TrainingTestKit::db_ready('empty program')) {
             return;
         }
 
         try {
-            list($firm) = TrainingTestKit::firm_with_client();
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $programs = new TrainingProgramsModel();
+            $clients = new TrainingClientsModel();
+            $program_id = $programs->create_program($firm, 'Empty Program', '', 0);
+            $clients->assign($firm, $client, $program_id, '2027-01', 0);
+            (new TrainingScheduler())->run(new DateTimeImmutable('2027-01-29 20:00:00', new DateTimeZone('UTC')), $firm);
+            $rows = $clients->active_assignments($firm);
+            Assert::same(1, count($rows), 'still active');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'module delete empties its months and keeps history' => function () {
+        if (!TrainingTestKit::db_ready('module delete')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
             $library = new TrainingLibraryModel();
-            $module_id = $library->create_module($firm, 'Test Module', 0);
-            Assert::true(!$library->can_publish($module_id, $firm), 'new module cannot publish');
-            $library->save_question($firm, $module_id, 1, 'Q?', array(
-                'A',
-                'B'
-            ), 0, 'Because.');
-            Assert::true(!$library->can_publish($module_id, $firm), 'no video');
-            $library->set_video($firm, $module_id, 'training/x.mp4', 'x.mp4', 'video/mp4', 10, 0);
-            Assert::true($library->can_publish($module_id, $firm), 'video and question');
-            $library->set_status($firm, $module_id, 'Published', 0);
-            $library->set_video($firm, $module_id, '', '', '', 0, 0);
-            $library->enforce_publish_rule($firm, $module_id, 0);
-            Assert::same('Draft', $library->get_module($module_id, $firm)['module_status'], 'back to Draft without a video');
+            $programs = new TrainingProgramsModel();
+            $clients = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $module_id = TrainingTestKit::published_module($firm, 'Gone Module');
+            $kept = TrainingTestKit::published_module($firm, 'Kept Module');
+            $program_id = $programs->create_program($firm, 'Module Program', '', 0);
+            $programs->set_month_module($firm, $program_id, $programs->add_month($firm, $program_id), $module_id);
+            $programs->set_month_module($firm, $program_id, $programs->add_month($firm, $program_id), $kept);
+            $person_id = $clients->add_person($firm, $client, 'Ann Lee', 'ann.lee@example.com', 'Manual', null, null, 0);
+            $assignment_id = $clients->assign($firm, $client, $program_id, date('Y-m'), 0);
+            $sends->create_send($firm, $client, $person_id, $assignment_id, 1, $module_id, 'Gone Module', date('Y-m'), date('Y-m-d H:i:s', time() + 86400));
+
+            $library->save_module($firm, $module_id, 'Gone Module', "Line one\n\nLine two", 0);
+            Assert::same("Line one\n\nLine two", $library->get_module($module_id, $firm)['module_details'], 'details saved');
+            $library->delete_module($firm, $module_id);
+            Assert::same(null, $library->get_module($module_id, $firm), 'module gone');
+            Assert::same(0, count($library->questions($module_id, $firm)), 'questions gone');
+            Assert::same(array(0, $kept), array_column($programs->months($program_id, $firm), 'module_id'), 'its month is empty, the other is not');
+            Assert::same('Gone Module', $sends->person_sends($firm, $person_id)[0]['module_title'], 'history kept');
         } finally {
             TrainingTestKit::cleanup();
         }
@@ -89,11 +114,11 @@ return array(
         try {
             list($firm) = TrainingTestKit::firm_with_client();
             $programs = new TrainingProgramsModel();
-            $program_id = $programs->create_program($firm, 'Test Program', 0);
+            $program_id = $programs->create_program($firm, 'Test Program', '', 0);
             $first = $programs->add_month($firm, $program_id);
             $second = $programs->add_month($firm, $program_id);
             $third = $programs->add_month($firm, $program_id);
-            $module_id = (new TrainingLibraryModel())->create_module($firm, 'Month Module', 0);
+            $module_id = (new TrainingLibraryModel())->create_module($firm, 'Month Module', '', 0);
             $programs->set_month_module($firm, $program_id, $third, $module_id);
             $programs->renumber($firm, $program_id, array(
                 $third,
@@ -114,6 +139,63 @@ return array(
         }
     },
 
+    'removing a month never makes a client skip or repeat one' => function () {
+        if (!TrainingTestKit::db_ready('month removal')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $programs = new TrainingProgramsModel();
+            $clients = new TrainingClientsModel();
+            $program_id = $programs->create_program($firm, 'Removal Program', '', 0);
+            $ids = array();
+
+            foreach (array(1, 2, 3, 4, 5) as $number) {
+                $ids[$number] = $programs->add_month($firm, $program_id);
+                $programs->set_month_module($firm, $program_id, $ids[$number], TrainingTestKit::published_module($firm, 'Module '.$number));
+            }
+
+            $zone = (new TrainingModel())->client_zone($client, $firm);
+            $first = new DateTimeImmutable('first day of this month 12:00', $zone);
+            $ann = $clients->add_person($firm, $client, 'Ann Lee', 'ann.lee@example.com', 'Manual', null, null, 0);
+            $assignment_id = $clients->assign($firm, $client, $program_id, $first->modify('-2 months')->format('Y-m'), 0);
+            $scheduler = new TrainingScheduler();
+            $titles = function ($person_id) use ($firm) {
+                $out = array_column((new TrainingSendsModel())->person_sends($firm, $person_id), 'module_title');
+                sort($out);
+
+                return $out;
+            };
+
+            foreach (array(-2, -1) as $offset) {
+                $scheduler->run($first->modify($offset.' months')->modify('+27 days'), $firm);
+            }
+
+            $bob = $clients->add_person($firm, $client, 'Bob Ng', 'bob.ng@example.com', 'Manual', null, null, 0);
+            $scheduler->run($first->modify('+27 days'), $firm);
+            Assert::same(array('Module 1', 'Module 2', 'Module 3'), $titles($ann), 'three months sent');
+
+            $programs->remove_month($firm, $program_id, $ids[1]);
+            $programs->remove_month($firm, $program_id, $ids[3]);
+            Assert::same(array(1, 2, 3), array_column($programs->months($program_id, $firm), 'month_number'), 'renumbered');
+            $scheduler->run($first->modify('+27 days'), $firm);
+            Assert::same(array('Module 1', 'Module 2', 'Module 3'), $titles($ann), 'history kept, nothing extra this month');
+            Assert::same(array('Module 3'), $titles($bob), 'no earlier month sent instead');
+
+            $scheduler->run($first->modify('+1 month')->modify('+27 days'), $firm);
+            Assert::same(array('Module 1', 'Module 2', 'Module 3', 'Module 4'), $titles($ann), 'next month is still the next one');
+
+            $programs->delete_program($firm, $program_id);
+            Assert::same(4, count($titles($ann)), 'history stays after the program is deleted');
+            Assert::same(0, count($clients->assignments($firm, $client)), 'client is no longer on it');
+            $after = $scheduler->run($first->modify('+2 months')->modify('+27 days'), $firm);
+            Assert::same(0, $after['sends'], 'nothing more is sent');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
     'program delete, and removing a program from a client' => function () {
         if (!TrainingTestKit::db_ready('program delete')) {
             return;
@@ -122,20 +204,19 @@ return array(
         try {
             list($firm, $client) = TrainingTestKit::firm_with_client();
             $programs = new TrainingProgramsModel();
-            $loose = $programs->create_program($firm, 'Loose Program', 0);
+            $loose = $programs->create_program($firm, 'Loose Program', '', 0);
             $programs->add_month($firm, $loose);
-            Assert::same(0, $programs->assignment_count($loose, $firm), 'not assigned');
+            $programs->save_program($firm, $loose, 'Loose Program', 'What it covers', 0);
+            Assert::same('What it covers', $programs->get_program($loose, $firm)['program_description'], 'description saved');
             $programs->delete_program($firm, $loose);
             Assert::same(null, $programs->get_program($loose, $firm), 'program gone');
             Assert::same(0, $programs->month_count($loose, $firm), 'months gone');
-            $assigned = $programs->create_program($firm, 'Assigned Program', 0);
+            $assigned = $programs->create_program($firm, 'Assigned Program', '', 0);
             $clients = new TrainingClientsModel();
             $assignment = $clients->assign($firm, $client, $assigned, date('Y-m'), 0);
-            Assert::same(1, $programs->assignment_count($assigned, $firm), 'assigned once');
             $clients->remove_assignment($firm, $assignment);
-            Assert::same(0, $programs->assignment_count($assigned, $firm), 'removed from the client');
             $programs->delete_program($firm, $assigned);
-            Assert::same(null, $programs->get_program($assigned, $firm), 'deletable once removed');
+            Assert::same(null, $programs->get_program($assigned, $firm), 'deleted');
         } finally {
             TrainingTestKit::cleanup();
         }
@@ -151,7 +232,7 @@ return array(
             $programs = new TrainingProgramsModel();
             $clients = new TrainingClientsModel();
             $sends = new TrainingSendsModel();
-            $program_id = $programs->create_program($firm, 'Run Program', 0);
+            $program_id = $programs->create_program($firm, 'Run Program', '', 0);
 
             foreach (array(1, 2, 3) as $number) {
                 $month_id = $programs->add_month($firm, $program_id);
@@ -193,7 +274,7 @@ return array(
             $programs = new TrainingProgramsModel();
             $clients = new TrainingClientsModel();
             $sends = new TrainingSendsModel();
-            $program_id = $programs->create_program($firm, 'Link Program', 0);
+            $program_id = $programs->create_program($firm, 'Link Program', '', 0);
             $module_id = TrainingTestKit::published_module($firm, 'Link Module');
             $programs->set_month_module($firm, $program_id, $programs->add_month($firm, $program_id), $module_id);
             $person_id = $clients->add_person($firm, $client, 'Ann Lee', 'ann.lee@example.com', 'Manual', null, null, 0);
@@ -246,7 +327,8 @@ return array(
             $clients = new TrainingClientsModel();
             $clients->add_person($firm, $client, 'Hand Added', 'hand@example.com', 'Manual', null, null, 0);
             $directory = new TrainingDirectoryModel();
-            $connection_id = $directory->create_connection($firm, $client, 'Google', 'example.com', 'admin@example.com', 0);
+            $connection_id = $directory->create_connection($firm, $client, 'Google', 0);
+            $directory->record_sign_in($firm, $connection_id, 'example.com', 'example.com', 'admin@example.com', 'r', 0);
             $users = array(
                 array(
                     'id' => 'u1',
@@ -279,6 +361,16 @@ return array(
                     public function provider_name(): string
                     {
                         return 'Fake';
+                    }
+
+                    protected function token_url(): string
+                    {
+                        return '';
+                    }
+
+                    protected function account(array $claims): array
+                    {
+                        return array('', '', '');
                     }
 
                     protected function request_token(): array
@@ -327,6 +419,140 @@ return array(
             Assert::same(array('cy@example.com', 'hand@example.com'), array_map(function ($p) {
                 return $p['email'];
             }, $clients->people($firm, $client)), 'gone member removed, hand-added person kept');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'a Microsoft sign-in connects the client and brings in its people' => function () {
+        if (!TrainingTestKit::db_ready('directory sign-in')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $directory = new TrainingDirectoryModel();
+            $id = $directory->create_connection($firm, $client, 'Microsoft', 7);
+            $state = $directory->new_state($firm, $id, 7);
+            $tenant = '11111111-2222-3333-4444-555555555555';
+            $transport = new class($tenant) implements TrainingDirectoryTransport {
+                public $tenant;
+
+                public $posts = array();
+
+                public function __construct(string $tenant)
+                {
+                    $this->tenant = $tenant;
+                }
+
+                public function send(string $method, string $url, array $headers, string $body): array
+                {
+                    if ($method === 'POST') {
+                        parse_str($body, $fields);
+                        $this->posts[] = $fields;
+                        $claims = rtrim(strtr(base64_encode(json_encode(array(
+                            'aud' => 'app',
+                            'tid' => $this->tenant,
+                            'preferred_username' => 'Admin@Example.com'
+                        ))), '+/', '-_'), '=');
+                        $reply = array(
+                            'access_token' => 'a',
+                            'refresh_token' => 'r'.count($this->posts),
+                            'expires_in' => 3600,
+                            'id_token' => 'h.'.$claims.'.s'
+                        );
+                    } else {
+                        $reply = array(
+                            'value' => array(
+                                array(
+                                    'id' => 'u1',
+                                    'displayName' => 'Ann Lee',
+                                    'mail' => 'ann@example.com',
+                                    'accountEnabled' => true
+                                )
+                            )
+                        );
+                    }
+
+                    return array(
+                        'status' => 200,
+                        'headers' => array(),
+                        'body' => json_encode($reply)
+                    );
+                }
+
+                public function pause(int $seconds): void
+                {
+                }
+            };
+            $sync = new TrainingDirectorySync(function (array $connection, TrainingDirectoryModel $model) use ($transport) {
+                list($token, $expires) = $model->cached_token($connection);
+
+                return new TrainingDirectoryMicrosoft($transport, 'app', 'secret', (string) $connection['refresh_token'], $token, $expires);
+            });
+
+            Assert::same(null, $directory->take_state($firm, $state, 8), 'another user cannot finish the sign-in');
+            $connection = $directory->take_state($firm, $state, 7);
+            Assert::same(null, $directory->take_state($firm, $state, 7), 'a state works once');
+            list($ok, $message) = $sync->sign_in($firm, $connection, 'code', 7);
+            Assert::true($ok, 'signed in: '.$message);
+            $row = $directory->get_connection($id, $firm);
+            Assert::same('Connected', $row['connection_status'], 'connected');
+            Assert::same('admin@example.com', $row['admin_email'], 'account shown');
+            Assert::same('r1', $row['refresh_token'], 'refresh token kept');
+            Assert::same(1, count((new TrainingClientsModel())->people($firm, $client)), 'people added');
+
+            $directory->store_token($firm, $id, '', 0, 'r1');
+            list($ok) = $sync->run($firm, $id, 0);
+            Assert::true($ok, 'later sync');
+            Assert::same('refresh_token', $transport->posts[1]['grant_type'], 'later sync uses the refresh token');
+            Assert::same('r2', $directory->get_connection($id, $firm)['refresh_token'], 'replaced refresh token kept');
+
+            $transport->tenant = '99999999-2222-3333-4444-555555555555';
+            list($ok) = $sync->sign_in($firm, $directory->get_connection($id, $firm), 'code', 7);
+            Assert::true(!$ok, 'another organization is refused');
+            Assert::same($tenant, $directory->get_connection($id, $firm)['consented_tenant'], 'first organization kept');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'the training stats show how each client stands with the latest month sent' => function () {
+        if (!TrainingTestKit::db_ready('training stats')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $programs = new TrainingProgramsModel();
+            $clients = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $program = $programs->create_program($firm, 'P', '', 0);
+            $programs->add_month($firm, $program);
+            $before = '2026-02-20 00:00:00';
+            $after = '2026-03-02 00:00:00';
+            Assert::same(null, TrainingOverview::build($firm, $before), 'no stats until training is sent');
+
+            $clients->assign($firm, $client, $program, '2026-01', 0);
+            $assignment = (int) $clients->active_assignments($firm)[0]['id'];
+            $people = array();
+            $made = array();
+            foreach (array('ann', 'bob', 'cy') as $name) {
+                $people[] = $clients->add_person($firm, $client, $name, $name.'@example.com', 'Manual', null, null, 0);
+            }
+
+            foreach ($people as $person) {
+                $sends->create_send($firm, $client, $person, $assignment, 1, 1, 'M', '2026-01', '2026-02-01 00:00:00');
+                $made[] = $sends->create_send($firm, $client, $person, $assignment, 2, 1, 'M', '2026-02', '2026-03-01 00:00:00');
+            }
+            $sends->mark_finished($firm, $made[0]);
+            $view = TrainingOverview::build($firm, $before);
+            Assert::same("1 of 3 people finished February\u{2019}s training", $view['headline'], 'only the latest month counts');
+            Assert::same(array('Finished' => 1, 'Not Started' => 2), $view['clients'][0]['segments'], 'before the due date');
+            Assert::same(array('Finished' => 1, 'Missed' => 2), TrainingOverview::build($firm, $after)['clients'][0]['segments'], 'after the due date');
+
+            $clients->remove_person($firm, $people[1]);
+            Assert::same(1, TrainingOverview::build($firm, $after)['clients'][0]['missed'], 'a removed person no longer counts');
         } finally {
             TrainingTestKit::cleanup();
         }

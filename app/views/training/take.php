@@ -29,49 +29,73 @@
 </div>
 </body>
 <?php } else { ?>
-<body class="paypage">
-<div class="page paypage__page take">
-    <header class="headline">
-        <div class="headline__text">
-            <h1 class="headline__title"><?php echo htmlspecialchars($this->take['title'], ENT_QUOTES, 'UTF-8'); ?></h1>
-        </div>
+<body class="app takepage">
+<main class="take">
+    <header class="take__head">
+        <h1 class="take__title"><?php echo htmlspecialchars($this->take['title'], ENT_QUOTES, 'UTF-8'); ?></h1>
+        <?php if ($this->take['due'] !== '' && !$this->take['finished']) { ?>
+        <p class="take__due">Due <?php echo htmlspecialchars($this->take['due'], ENT_QUOTES, 'UTF-8'); ?></p>
+        <?php } ?>
     </header>
 
-    <?php if ($this->take['video_url'] !== '') { ?>
-    <video class="take__video" id="take_video" src="<?php echo htmlspecialchars($this->take['video_url'], ENT_QUOTES, 'UTF-8'); ?>" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
-    <p class="take__lock" id="take_lock"<?php echo $this->take['video_done'] || $this->take['finished'] ? ' hidden' : ''; ?>><i class="fa-regular fa-lock" aria-hidden="true"></i> The questions appear when the video ends.</p>
-    <?php } ?>
-
-    <?php $count = count($this->take['questions']); ?>
-    <?php foreach ($this->take['questions'] as $position => $question) { ?>
-    <section class="panel take__question" data-number="<?php echo (int) $question['question_number']; ?>" data-answered="<?php echo $question['answered'] ? '1' : '0'; ?>" hidden>
-        <div class="panel__head">
-            <h2 class="panel__title"><?php echo $count > 1 ? 'Question '.($position + 1).' of '.$count : 'Question'; ?></h2>
-        </div>
-        <div class="panel__body">
-            <p class="take__prompt"><?php echo htmlspecialchars($question['question_text'], ENT_QUOTES, 'UTF-8'); ?></p>
-            <div class="take__choices">
-                <?php foreach ($question['choices'] as $choice) { ?>
-                <button type="button" class="btn btn--secondary take__choice<?php echo $question['answered'] && $choice['text'] === $question['chosen_text'] ? ($question['is_correct'] ? ' is-right' : ' is-wrong') : ''; ?>" data-index="<?php echo (int) $choice['index']; ?>"<?php echo $question['answered'] ? ' disabled' : ''; ?>><?php echo htmlspecialchars($choice['text'], ENT_QUOTES, 'UTF-8'); ?></button>
+    <div class="take__body">
+        <div class="take__stage<?php echo $this->take['video_url'] === '' ? ' take__stage--empty' : ''; ?>">
+            <?php if ($this->take['video_url'] !== '') { ?>
+            <video class="take__video" id="take_video" src="<?php echo htmlspecialchars($this->take['video_url'], ENT_QUOTES, 'UTF-8'); ?>" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture></video>
+            <?php } else { ?>
+            <div class="emptyset">
+                <span class="emptyset__icon"><i class="fa-regular fa-film" aria-hidden="true"></i></span>
+                <p class="emptyset__title">No Video</p>
+                <?php if ($this->take['preview']) { ?>
+                <p class="emptyset__text">The video you upload to this module plays here.</p>
                 <?php } ?>
             </div>
-            <div class="take__result"<?php echo $question['answered'] ? '' : ' hidden'; ?>>
-                <span class="status <?php echo $question['is_correct'] ? 'status--ok' : 'status--critical'; ?>"><?php echo $question['is_correct'] ? 'Correct' : 'Incorrect'; ?></span>
-                <p class="take__explanation"><?php echo htmlspecialchars($question['explanation'], ENT_QUOTES, 'UTF-8'); ?></p>
-                <button type="button" class="btn btn--primary btn--pill take__next"><?php echo $position + 1 < $count ? 'Next Question' : 'Finish'; ?></button>
-            </div>
+            <?php } ?>
         </div>
-    </section>
-    <?php } ?>
 
-    <div class="panel take__done" id="take_done" hidden>
-        <div class="emptyset">
-            <span class="emptyset__icon"><i class="fa-regular fa-check" aria-hidden="true"></i></span>
-            <p class="emptyset__title">Done</p>
-            <p class="emptyset__text">You&rsquo;re finished for this month.</p>
+        <div class="take__side" id="take_side"<?php echo $this->take['module_details'] === '' || $this->take['video_done'] || $this->take['finished'] ? ' hidden' : ''; ?>>
+            <?php if ($this->take['module_details'] !== '') { ?>
+            <section class="take__card" id="take_details">
+                <div class="take__scroll">
+                    <h2 class="take__prompt">Details</h2>
+                    <p class="take__text take__copy"><?php echo htmlspecialchars($this->take['module_details'], ENT_QUOTES, 'UTF-8'); ?></p>
+                </div>
+                <?php if ($this->take['video_url'] === '' && !$this->take['preview']) { ?>
+                <div class="take__foot">
+                    <button type="button" class="btn btn--primary btn--pill" id="take_continue">Continue</button>
+                </div>
+                <?php } ?>
+            </section>
+            <?php } ?>
+
+            <?php foreach ($this->take['questions'] as $position => $question) { ?>
+            <section class="take__card take__question" data-number="<?php echo (int) $question['question_number']; ?>" data-answered="<?php echo $question['answered'] ? '1' : '0'; ?>" hidden>
+                <div class="take__scroll">
+                    <h2 class="take__prompt" tabindex="-1"><?php echo htmlspecialchars($question['question_text'], ENT_QUOTES, 'UTF-8'); ?></h2>
+                    <div class="take__choices">
+                        <?php foreach ($question['choices'] as $choice) { ?>
+                        <button type="button" class="take__choice" data-index="<?php echo (int) $choice['index']; ?>"><span class="take__radio" aria-hidden="true"></span><span><?php echo htmlspecialchars($choice['text'], ENT_QUOTES, 'UTF-8'); ?></span></button>
+                        <?php } ?>
+                    </div>
+                    <div class="take__result" role="status" hidden>
+                        <p class="take__verdict"></p>
+                        <p class="take__explanation"></p>
+                    </div>
+                </div>
+                <div class="take__foot" hidden>
+                    <button type="button" class="btn btn--primary btn--pill take__next"><?php echo $position + 1 < count($this->take['questions']) ? 'Next Question' : 'Finish'; ?></button>
+                </div>
+            </section>
+            <?php } ?>
+
+            <section class="take__card take__card--center" id="take_done" hidden>
+                <span class="emptyset__icon take__donemark"><i class="fa-regular fa-check" aria-hidden="true"></i></span>
+                <h2 class="take__prompt" tabindex="-1">You&rsquo;re done</h2>
+                <p class="take__text">Your training for this month is finished.</p>
+            </section>
         </div>
     </div>
-</div>
+</main>
 
 <script>
 $(document).ready(function () {
@@ -80,37 +104,60 @@ $(document).ready(function () {
         token: <?php echo json_encode((string) $this->token, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
         preview_module_id: <?php echo (int) $this->preview_module_id; ?>
     };
-    var unlocked = <?php echo $this->take['video_done'] || $this->take['finished'] || $this->take['video_url'] === '' ? 'true' : 'false'; ?>;
+    var unlocked = <?php echo $this->take['video_done'] || $this->take['finished'] ? 'true' : 'false'; ?>;
     var video = document.getElementById('take_video');
     var furthest = 0;
 
-    function show_step() {
+    function show_step(focus) {
 
         var next = $('.take__question[data-answered="0"]').first();
+        var card = next.length === 0 ? $('#take_done') : next;
 
-        $('.take__question').prop('hidden', true);
+        $('#take_side').prop('hidden', false);
+        $('.take__card').prop('hidden', true);
+        card.prop('hidden', false);
 
-        if (next.length === 0) {
-            $('#take_done').prop('hidden', false);
-            return;
+        if (focus) {
+            card.find('.take__prompt')[0].focus();
         }
-
-        next.prop('hidden', false);
-        next[0].scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-        });
     }
 
     function unlock() {
         unlocked = true;
-        $('#take_lock').prop('hidden', true);
-        show_step();
+        show_step(true);
+    }
+
+    function video_done() {
+
+        ApiDataSvc.apiCall('post', 'training_take_video_done', {
+            token: target.token,
+            preview_module_id: target.preview_module_id
+        }, function (data) {
+
+            var obj = JSON.parse(data);
+
+            set_loading('#take_continue', false);
+
+            if (obj.success) {
+                unlock();
+            } else {
+                toastr.error(obj.message);
+            }
+        });
     }
 
     if (unlocked) {
-        show_step();
-    } else if (video !== null) {
+        show_step(false);
+    } else if (video === null && target.token !== '' && $('#take_details').length === 0) {
+        video_done();
+    }
+
+    $('#take_continue').click(function () {
+        set_loading('#take_continue', true);
+        video_done();
+    });
+
+    if (!unlocked && video !== null) {
 
         video.addEventListener('timeupdate', function () {
             if (!video.seeking && video.currentTime > furthest && video.currentTime - furthest < 2) {
@@ -135,19 +182,7 @@ $(document).ready(function () {
                 return;
             }
 
-            ApiDataSvc.apiCall('post', 'training_take_video_done', {
-                token: target.token,
-                preview_module_id: target.preview_module_id
-            }, function (data) {
-
-                var obj = JSON.parse(data);
-
-                if (obj.success) {
-                    unlock();
-                } else {
-                    toastr.error(obj.message);
-                }
-            });
+            video_done();
         });
     }
 
@@ -162,7 +197,7 @@ $(document).ready(function () {
 
         question.attr('data-answering', '1');
         question.find('.take__choice').prop('disabled', true);
-        set_loading(button, true);
+        button.addClass('is-chosen').find('.take__radio').html('<i class="fa-regular fa-spinner-third fa-spin"></i>');
 
         ApiDataSvc.apiCall('post', 'training_take_answer', {
             token: target.token,
@@ -173,15 +208,21 @@ $(document).ready(function () {
 
             var obj = JSON.parse(data);
 
-            set_loading(button, false);
+            button.find('.take__radio').empty();
             question.attr('data-answering', '0');
 
             if (obj.success) {
-                button.addClass(obj.is_correct ? 'is-right' : 'is-wrong');
-                question.find('.take__result .status').text(obj.is_correct ? 'Correct' : 'Incorrect').toggleClass('status--ok', obj.is_correct).toggleClass('status--critical', !obj.is_correct);
+                button.addClass(obj.is_correct ? 'is-right' : 'is-wrong').find('.take__radio').html('<i class="fa-solid ' + (obj.is_correct ? 'fa-check' : 'fa-xmark') + '"></i>');
+                question.find('.take__verdict').text(obj.is_correct ? 'Correct' : 'Incorrect');
                 question.find('.take__explanation').text(obj.explanation);
-                question.find('.take__result').prop('hidden', false);
+                question.find('.take__result').addClass(obj.is_correct ? 'is-right' : 'is-wrong').prop('hidden', false);
+                question.find('.take__foot').prop('hidden', false);
+                question.find('.take__next')[0].focus();
+                question.find('.take__result')[0].scrollIntoView({
+                    block: 'nearest'
+                });
             } else {
+                button.removeClass('is-chosen');
                 question.find('.take__choice').prop('disabled', false);
                 toastr.error(obj.message);
             }
@@ -190,7 +231,7 @@ $(document).ready(function () {
 
     $('.take__next').click(function () {
         $(this).closest('.take__question').attr('data-answered', '1');
-        show_step();
+        show_step(true);
     });
 
 });

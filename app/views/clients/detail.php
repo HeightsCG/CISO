@@ -12,6 +12,8 @@
                 <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
                     <li><button type="button" class="dropdown-item" id="do_rate_open"><i class="fa-regular fa-dollar-sign"></i> Bill Rate</button></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button type="button" class="dropdown-item dropdown-item--danger" id="do_delete_open"><i class="fa-regular fa-trash-can"></i> Delete Client</button></li>
                 </ul>
             </div>
             <?php } ?>
@@ -164,9 +166,6 @@
                     </dl>
                 </div>
             </div>
-            <?php if ((int) Session::get('role_id') === 1) { ?>
-            <button type="button" class="btn btn--destructive w-100" id="do_delete_open"><i class="fa-regular fa-trash"></i> Delete Client</button>
-            <?php } ?>
         </div>
     </div>
 </div>

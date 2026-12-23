@@ -28,36 +28,35 @@ class TrainingDirectorySync
         $this->factory = $factory ?? self::default_factory(new TrainingDirectoryCurl());
     }
 
-    public static function ms_credentials(): array
+    /** This site's app ID and secret at Microsoft or Google, from app.ini. */
+    public static function credentials(string $provider): array
     {
-        $config = Main::get_config();
+        $global = Main::get_config()['global'] ?? array();
+        $prefix = $provider === 'Microsoft' ? 'training_ms_' : 'training_google_';
 
         return array(
-            trim((string) ($config['global']['training_ms_client_id'] ?? '')),
-            trim((string) ($config['global']['training_ms_client_secret'] ?? ''))
+            trim((string) ($global[$prefix.'client_id'] ?? '')),
+            trim((string) ($global[$prefix.'client_secret'] ?? ''))
         );
     }
 
-    public static function ms_configured(): bool
+    public static function configured(string $provider): bool
     {
-        list($id, $secret) = self::ms_credentials();
+        list($id, $secret) = self::credentials($provider);
 
         return $id !== '' && $secret !== '';
     }
 
-    public static function google_key()
+    public static function sign_in_url(string $provider, string $state): string
     {
-        $config = Main::get_config();
+        $id = self::credentials($provider)[0];
 
-        return TrainingDirectoryGoogle::load_key_file(trim((string) ($config['global']['training_google_key_file'] ?? '')));
+        return $provider === 'Microsoft'
+            ? TrainingDirectoryMicrosoft::sign_in_url($id, $state, self::redirect_uri())
+            : TrainingDirectoryGoogle::sign_in_url($id, $state, self::redirect_uri());
     }
 
-    public static function google_configured(): bool
-    {
-        return self::google_key() !== null;
-    }
-
-    /** The address Microsoft returns the admin approval to (registered on the Entra app). */
+    /** The address both sign-ins come back to (registered on the Microsoft and Google apps). */
     public static function redirect_uri(): string
     {
         return Main::get_base_domain().'/training/directory';
@@ -68,21 +67,18 @@ class TrainingDirectorySync
         return function (array $connection, TrainingDirectoryModel $model) use ($transport) {
             list($token, $expires) = $model->cached_token($connection);
 
-            if ($connection['provider'] === 'Microsoft') {
-                list($client_id, $secret) = self::ms_credentials();
-                if ($client_id === '' || $secret === '') {
-                    throw new TrainingDirectoryError('Microsoft is not set up for this site.');
-                }
-                return new TrainingDirectoryMicrosoft($transport, (string) $connection['consented_tenant'], $client_id, $secret, $token, $expires);
+            $name = (string) $connection['provider'];
+            list($client_id, $secret) = self::credentials($name);
+
+            if ($client_id === '' || $secret === '') {
+                throw new TrainingDirectoryError($name.' is not set up for this site.');
             }
 
-            $key = self::google_key();
+            $refresh = (string) ($connection['refresh_token'] ?? '');
 
-            if ($key === null) {
-                throw new TrainingDirectoryError('Google is not set up for this site.');
-            }
-
-            return new TrainingDirectoryGoogle($transport, $key, (string) $connection['admin_email'], $token, $expires);
+            return $name === 'Microsoft'
+                ? new TrainingDirectoryMicrosoft($transport, $client_id, $secret, $refresh, $token, $expires)
+                : new TrainingDirectoryGoogle($transport, $client_id, $secret, $refresh, $token, $expires);
         };
     }
 
@@ -97,6 +93,30 @@ class TrainingDirectorySync
         return 'The directory could not be read.';
     }
 
+    /** Finishes a sign-in that came back with $code, then reads the directory. Returns array(ok, message). */
+    public function sign_in(int $company_id, array $connection, string $code, int $by): array
+    {
+        $id = (int) $connection['id'];
+
+        try {
+            $provider = ($this->factory)($connection, $this->directory);
+            list($tenant, $domain, $email) = $provider->sign_in($code, self::redirect_uri());
+
+            if (TrainingDirectoryModel::consented($connection) && $connection['consented_tenant'] !== $tenant) {
+                return array(false, 'That account belongs to a different organization. Nothing was changed.');
+            }
+
+            $this->directory->record_sign_in($company_id, $id, $tenant, $domain, $email, $provider->refresh_token(), $by);
+            $this->keep_token($company_id, $id, $provider);
+        } catch (Throwable $e) {
+            return array(false, self::safe_message($e));
+        }
+
+        list($ok, $message) = $this->run($company_id, $id, $by);
+
+        return array($ok, $message);
+    }
+
     /** Reads the directory and applies the changes. Returns array(ok, message, summary). */
     public function run(int $company_id, int $connection_id, int $by): array
     {
@@ -107,7 +127,7 @@ class TrainingDirectorySync
         }
 
         if (!TrainingDirectoryModel::consented($connection)) {
-            return array(false, 'The client administrator has not approved the connection yet.', array());
+            return array(false, 'This client is not connected.', array());
         }
 
         if (!$this->directory->acquire_sync_lock($connection_id)) {
@@ -150,7 +170,7 @@ class TrainingDirectorySync
         $fresh = $provider->fresh_token();
 
         if ($fresh !== null) {
-            $this->directory->store_token($company_id, $connection_id, $fresh[0], $fresh[1]);
+            $this->directory->store_token($company_id, $connection_id, $fresh[0], $fresh[1], $provider->refresh_token());
         }
     }
 

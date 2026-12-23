@@ -27,15 +27,23 @@ class TrainingController extends Controller
         }
     }
 
+    /** The client progress above the Programs and Modules tabs; null before the training tables exist. */
+    private function stats()
+    {
+        return TrainingModel::schema_ready() ? TrainingOverview::build(TrainingAccess::firm_id(), date('Y-m-d H:i:s')) : null;
+    }
+
     /** Programs list. */
     public function indexAction()
     {
+        $this->view->stats = $this->stats();
         $this->view->render();
     }
 
     /** Content Library list. */
     public function libraryAction()
     {
+        $this->view->stats = $this->stats();
         $this->view->render();
     }
 
@@ -51,6 +59,7 @@ class TrainingController extends Controller
 
         $this->view->module_id = (int) $module['id'];
         $this->view->crumb_title = (string) $module['title'];
+        $this->view->module_details = (string) $module['module_details'];
         $this->view->render();
     }
 
@@ -66,6 +75,7 @@ class TrainingController extends Controller
 
         $this->view->program_id = (int) $program['id'];
         $this->view->crumb_title = (string) $program['program_name'];
+        $this->view->program_description = (string) $program['program_description'];
         $this->view->render();
     }
 
@@ -113,7 +123,7 @@ class TrainingController extends Controller
         $module = null;
         $token = (string) Main::get_param('token');
 
-        if ($token !== '') {
+        if ($token !== '' && $token !== '0') {
             $send = TrainingTake::open_send($token);
             $module = $send === null ? null : (new TrainingLibraryModel())->get_module((int) $send['module_id'], (int) $send['company_id']);
         } else {
@@ -129,15 +139,18 @@ class TrainingController extends Controller
     }
 
     /**
-     * The Microsoft admin approval comes back here. Microsoft sends the
-     * result only as query string values (admin_consent, tenant, state, or
-     * error) on a GET redirect, so this one action reads QUERY_STRING with
-     * parse_str and never $_GET. Only a signed-in firm admin records it; the
-     * state must match one of the firm's Microsoft connections. Then the
-     * directory is read and the client page opens.
+     * A Microsoft or Google sign-in comes back here, in the window the
+     * Connect button opened. The result arrives only as query string values
+     * (code and state, or error) on a GET redirect, so this one action reads
+     * QUERY_STRING with parse_str and never $_GET. The state must be the one
+     * given to this signed-in firm admin. The page tells the client page how
+     * it went and closes.
      */
     public function directoryAction()
     {
+        header('Referrer-Policy: no-referrer');
+        header('Cache-Control: no-store');
+
         if (!TrainingAccess::is_firm_admin() || !TrainingModel::schema_ready()) {
             Errors::access_denied();
             return;
@@ -146,29 +159,26 @@ class TrainingController extends Controller
         $query = array();
         parse_str((string) ($_SERVER['QUERY_STRING'] ?? ''), $query);
         $state = is_string($query['state'] ?? null) ? $query['state'] : '';
-        $tenant = is_string($query['tenant'] ?? null) ? $query['tenant'] : '';
-        $approved = is_string($query['admin_consent'] ?? null) && strtolower($query['admin_consent']) === 'true' && !is_string($query['error'] ?? null);
+        $code = is_string($query['code'] ?? null) ? $query['code'] : '';
         $firm = TrainingAccess::firm_id();
-        $directory = new TrainingDirectoryModel();
-
-        list($error, $connection) = $directory->record_consent($firm, $state, $approved ? $tenant : '', TrainingAccess::user_id());
+        $user = TrainingAccess::user_id();
+        $connection = (new TrainingDirectoryModel())->take_state($firm, $state, $user);
 
         if ($connection === null) {
             Errors::page_not_found();
             return;
         }
 
-        if (!$approved) {
-            $error = 'The client administrator did not approve the connection.';
-        }
-
-        if ($error !== '') {
-            $directory->set_state($firm, (int) $connection['id'], 'Error', $error, false);
+        if ($code === '') {
+            $ok = false;
+            $message = $connection['provider'].' was not connected.';
         } else {
-            (new TrainingDirectorySync())->run($firm, (int) $connection['id'], TrainingAccess::user_id());
+            list($ok, $message) = (new TrainingDirectorySync())->sign_in($firm, $connection, $code, $user);
         }
 
-        header('Location: /clients/detail/id/'.(int) $connection['client_id']);
-        exit;
+        $this->view->client_id = (int) $connection['client_id'];
+        $this->view->ok = $ok;
+        $this->view->message = $message;
+        $this->view->content();
     }
 }

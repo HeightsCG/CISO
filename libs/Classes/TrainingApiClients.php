@@ -112,31 +112,16 @@ trait TrainingApiClients
     private function client_directory_payload(int $client_id): array
     {
         $connection = (new TrainingDirectoryModel())->client_connection(TrainingAccess::firm_id(), $client_id);
-        $status = 'Not connected.';
-
-        if ($connection !== null) {
-            if ($connection['connection_status'] === 'Connected') {
-                $status = 'Connected to '.$connection['provider'].'. People are added and removed automatically.';
-            } elseif ($connection['connection_status'] === 'Error') {
-                $status = $connection['provider'].' could not be read: '.$connection['last_error'];
-            } elseif ($connection['provider'] === 'Microsoft' && !TrainingDirectoryModel::consented($connection)) {
-                $status = 'Waiting for the client\'s Microsoft administrator to approve the connection.';
-            } else {
-                $status = 'Connecting to '.$connection['provider'].'.';
-            }
-        }
+        $connected = $connection !== null && TrainingDirectoryModel::consented($connection);
+        $synced = $connected ? strtotime((string) $connection['last_sync_at']) : false;
 
         return array(
-            'connected' => $connection !== null,
-            'provider' => $connection === null ? '' : $connection['provider'],
-            'connection_status' => $connection === null ? '' : $connection['connection_status'],
-            'status_text' => $status,
-            'consent_url' => $connection !== null && $connection['provider'] === 'Microsoft' && !TrainingDirectoryModel::consented($connection)
-                ? TrainingDirectoryMicrosoft::consent_url((string) $connection['tenant_ref'], TrainingDirectorySync::ms_credentials()[0], (string) $connection['state_token'], TrainingDirectorySync::redirect_uri())
-                : '',
-            'can_manage' => TrainingAccess::is_firm_admin(),
-            'microsoft_ready' => TrainingDirectorySync::ms_configured(),
-            'google_ready' => TrainingDirectorySync::google_configured()
+            'connected' => $connected,
+            'provider' => $connected ? $connection['provider'] : '',
+            'account' => $connected ? $connection['admin_email'] : '',
+            'synced' => $synced === false ? '' : date('F j, Y', $synced),
+            'error' => $connected && $connection['connection_status'] === 'Error' ? $connection['last_error'] : '',
+            'can_manage' => TrainingAccess::is_firm_admin()
         );
     }
 
@@ -209,11 +194,6 @@ trait TrainingApiClients
 
         if (!TrainingClientsModel::valid_month($start)) {
             $this->t_fail('Choose a start month.');
-            exit;
-        }
-
-        if ((new TrainingProgramsModel())->month_count((int) $program['id'], TrainingAccess::firm_id()) === 0) {
-            $this->t_fail('That program has no months yet.');
             exit;
         }
 
@@ -420,8 +400,8 @@ trait TrainingApiClients
                 );
             }
             $months[] = array(
-                'program_name' => $row['program_name'],
-                'month_number' => (int) $row['month_number'],
+                'program_name' => (string) $row['program_name'],
+                'month_number' => (int) $row['month_number'] >= TrainingSendsModel::REMOVED_MONTH ? 0 : (int) $row['month_number'],
                 'month' => self::month_label((string) $row['calendar_month']),
                 'module_title' => $row['module_title'],
                 'finished' => $row['finished_at'] === null ? '' : date('M j, Y', strtotime((string) $row['finished_at'])),
@@ -440,11 +420,7 @@ trait TrainingApiClients
         exit;
     }
 
-    /**
-     * Connect Microsoft (tenant: the client's Microsoft domain or tenant ID;
-     * answers with consent_url for the client's administrator) or Google
-     * (admin_email: a Google Workspace admin of the client; reads at once).
-     */
+    /** Connect Microsoft or Google: answers with the provider's own sign-in page to open. */
     public function training_client_directory_connectAction()
     {
         if (!TrainingAccess::api_admin()) {
@@ -458,70 +434,32 @@ trait TrainingApiClients
         }
 
         $firm = TrainingAccess::firm_id();
+        $user = TrainingAccess::user_id();
         $directory = new TrainingDirectoryModel();
         $provider = $this->t_input('provider');
 
-        if ($directory->client_connection($firm, (int) $client['id']) !== null) {
-            $this->t_fail('This client is already connected. Disconnect first.');
-            exit;
-        }
-
-        if ($provider === 'Microsoft') {
-            $tenant = strtolower($this->t_input('tenant'));
-
-            if (!TrainingDirectorySync::ms_configured()) {
-                $this->t_fail('Connecting to Microsoft is not set up on this site yet: its Microsoft app ID and secret are missing from the site configuration.');
-                exit;
-            }
-
-            if (!TrainingDirectoryMicrosoft::valid_tenant($tenant)) {
-                $this->t_fail('Enter the client\'s Microsoft domain, such as contoso.com.');
-                exit;
-            }
-
-            if ($directory->tenant_in_use('Microsoft', $tenant, 0)) {
-                $this->t_fail('Another client already reads this directory.');
-                exit;
-            }
-
-            $directory->create_connection($firm, (int) $client['id'], 'Microsoft', $tenant, '', TrainingAccess::user_id());
-
-            $this->t_ok('Send the approval link to the client\'s Microsoft administrator.', array(
-                'directory' => $this->client_directory_payload((int) $client['id'])
-            ));
-            exit;
-        }
-
-        if ($provider !== 'Google') {
+        if ($provider !== 'Microsoft' && $provider !== 'Google') {
             $this->t_fail('Choose Microsoft or Google.');
             exit;
         }
 
-        $admin_email = strtolower($this->t_input('admin_email'));
-
-        if (!TrainingDirectorySync::google_configured()) {
-            $this->t_fail('Connecting to Google is not set up on this site yet: its Google service account key is missing from the site configuration.');
+        if (!TrainingDirectorySync::configured($provider)) {
+            $this->t_fail($provider.' sign-in is not set up on this site yet.');
             exit;
         }
 
-        if (filter_var($admin_email, FILTER_VALIDATE_EMAIL) === false) {
-            $this->t_fail('Enter the email of a Google Workspace admin at the client.');
-            exit;
+        $connection = $directory->client_connection($firm, (int) $client['id']);
+
+        if ($connection !== null && $connection['provider'] !== $provider) {
+            $this->clients_model()->release_directory_people($firm, (int) $connection['id']);
+            $directory->delete_connection($firm, (int) $connection['id']);
+            $connection = null;
         }
 
-        $domain = substr((string) strrchr($admin_email, '@'), 1);
+        $id = $connection === null ? $directory->create_connection($firm, (int) $client['id'], $provider, $user) : (int) $connection['id'];
 
-        if ($directory->tenant_in_use('Google', $domain, 0)) {
-            $this->t_fail('Another client already reads this directory.');
-            exit;
-        }
-
-        $id = $directory->create_connection($firm, (int) $client['id'], 'Google', $domain, $admin_email, TrainingAccess::user_id());
-        list($ok, $message) = (new TrainingDirectorySync())->run($firm, $id, TrainingAccess::user_id());
-
-        $this->t_ok($ok ? $message : 'Google could not be read: '.$message, array(
-            'directory' => $this->client_directory_payload((int) $client['id']),
-            'people' => $this->client_people_payload((int) $client['id'])
+        $this->t_ok('', array(
+            'sign_in_url' => TrainingDirectorySync::sign_in_url($provider, $directory->new_state($firm, $id, $user))
         ));
         exit;
     }

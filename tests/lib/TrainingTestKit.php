@@ -92,7 +92,7 @@ class TrainingTestKit
     public static function published_module(int $firm, string $title): int
     {
         $library = new TrainingLibraryModel();
-        $module_id = $library->create_module($firm, $title, 0);
+        $module_id = $library->create_module($firm, $title, '', 0);
         $library->save_question($firm, $module_id, 1, 'What do you do with a strange link?', array(
             'Report it',
             'Click it'

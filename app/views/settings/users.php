@@ -154,7 +154,7 @@
             <div class="modal-footer">
                 <span class="me-auto modal-footer__aux">
                     <button type="button" id="open_reset" class="btn btn--secondary">Reset</button>
-                    <button type="button" class="btn btn--destructive" id="open_delete">Delete</button>
+                    <button type="button" class="btn btn--destructive btn--trash" id="open_delete" aria-label="Delete user" title="Delete user"><i class="fa-regular fa-trash-can"></i></button>
                 </span>
                 <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="save" class="btn btn--primary">Save</button>

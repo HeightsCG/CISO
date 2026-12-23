@@ -8,6 +8,9 @@
  */
 class TrainingSendsModel extends Model
 {
+    /** Sends numbered from here up belong to a month since removed from the program. */
+    const REMOVED_MONTH = 1000000;
+
     /** A send by its emailed token, with the person still live, or null. */
     public function by_token(string $token)
     {
@@ -221,7 +224,7 @@ class TrainingSendsModel extends Model
         return $out;
     }
 
-    /** Every month a person was sent, newest first, with program name. */
+    /** Every month a person was sent, newest first, with program name (null when the program was deleted). */
     public function person_sends(int $company_id, int $person_id): array
     {
         $where = array(
@@ -231,9 +234,48 @@ class TrainingSendsModel extends Model
         $sql = "SELECT s.id, s.month_number, s.module_title, s.calendar_month, s.due_at, s.finished_at, p.program_name
                 FROM training_sends s
                 JOIN training_client_programs cp ON cp.id = s.client_program_id and cp.company_id = s.company_id
-                JOIN training_programs p ON p.id = cp.program_id
+                LEFT JOIN training_programs p ON p.id = cp.program_id and p.company_id = cp.company_id
                 WHERE s.company_id = :company_id and s.person_id = :person_id
                 ORDER BY s.calendar_month DESC, p.program_name, s.month_number DESC";
+
+        return parent::select($sql, $where);
+    }
+
+    /** The latest month anyone still live was sent training, or an empty string. */
+    public function latest_month(int $company_id): string
+    {
+        $where = array(
+            'company_id' => $company_id
+        );
+        $sql = "SELECT MAX(s.calendar_month) AS latest
+                FROM training_sends s
+                JOIN training_people pe ON pe.id = s.person_id and pe.company_id = s.company_id and pe.removed_at IS NULL
+                JOIN companies c ON c.id = s.client_id and c.parent_company_id = s.company_id and c.deleted = 0
+                WHERE s.company_id = :company_id";
+
+        return (string) parent::select($sql, $where)[0]['latest'];
+    }
+
+    /** Every client sent training that month and how its people stand, the ones needing attention first. */
+    public function client_progress(int $company_id, string $calendar_month, string $now): array
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'calendar_month' => $calendar_month,
+            'now' => $now,
+            'now_watched' => $now
+        );
+        $sql = "SELECT c.id, c.company_name,
+                       COUNT(*) AS sent,
+                       SUM(s.finished_at IS NOT NULL) AS finished,
+                       SUM(s.finished_at IS NULL and s.due_at <= :now) AS missed,
+                       SUM(s.finished_at IS NULL and s.due_at > :now_watched and s.video_done_at IS NOT NULL) AS watched
+                FROM training_sends s
+                JOIN training_people pe ON pe.id = s.person_id and pe.company_id = s.company_id and pe.removed_at IS NULL
+                JOIN companies c ON c.id = s.client_id and c.parent_company_id = s.company_id and c.deleted = 0
+                WHERE s.company_id = :company_id and s.calendar_month = :calendar_month
+                GROUP BY c.id, c.company_name
+                ORDER BY missed DESC, finished / sent, c.company_name, c.id";
 
         return parent::select($sql, $where);
     }

@@ -1,104 +1,60 @@
 <?php
 /**
- * Microsoft 365 reader over Microsoft Graph v1.0 with app-only (client
- * credentials) access. Application permission: User.Read.All, approved by
- * the client's administrator through the admin consent link. Read only.
+ * Microsoft 365 reader over Microsoft Graph v1.0. The client's administrator
+ * signs in at Microsoft and approves reading users (delegated User.Read.All).
+ * Read only.
  */
 class TrainingDirectoryMicrosoft extends TrainingDirectoryProvider
 {
-    const LOGIN = 'https://login.microsoftonline.com/';
+    const LOGIN = 'https://login.microsoftonline.com/organizations/oauth2/v2.0/';
 
     const GRAPH = 'https://graph.microsoft.com/v1.0';
 
-    const SCOPE = 'https://graph.microsoft.com/.default';
+    const SCOPE = 'openid profile email offline_access https://graph.microsoft.com/User.Read.All';
 
     const USER_FIELDS = 'id,displayName,givenName,surname,mail,userPrincipalName,accountEnabled,userType,employeeType';
 
     const PAGE_SIZE = 999;
-
-    /** Token endpoint error codes and what they mean to the firm. */
-    const TOKEN_ERRORS = array(
-        700016 => 'The client has not approved access yet, or removed it. Send their administrator the approval link.',
-        65001 => 'The client has not approved access yet. Send their administrator the approval link.',
-        90002 => 'No Microsoft tenant was found for this tenant ID or domain.',
-        7000215 => 'The app secret in app.ini is not valid.',
-        7000222 => 'The app secret in app.ini has expired. Create a new one in Entra and update app.ini.',
-        500014 => 'The client has disabled this app in their tenant.',
-        7000112 => 'This app is disabled.'
-    );
-
-    private $tenant;
-
-    private $client_id;
-
-    private $client_secret;
-
-    public function __construct(TrainingDirectoryTransport $transport, string $tenant, string $client_id, string $client_secret, string $cached_token = '', int $cached_expires_at = 0)
-    {
-        parent::__construct($transport, $cached_token, $cached_expires_at);
-        $this->tenant = $tenant;
-        $this->client_id = $client_id;
-        $this->client_secret = $client_secret;
-    }
 
     public function provider_name(): string
     {
         return 'Microsoft';
     }
 
-    /** A tenant GUID or a domain name such as contoso.onmicrosoft.com. */
-    public static function valid_tenant(string $tenant): bool
+    /** Microsoft's own sign-in page. */
+    public static function sign_in_url(string $client_id, string $state, string $redirect_uri): string
     {
-        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $tenant)) {
-            return true;
-        }
-
-        return strlen($tenant) <= 253 && preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i', $tenant) === 1;
-    }
-
-    /** The link the client's administrator opens to approve the app for their tenant. */
-    public static function consent_url(string $tenant, string $client_id, string $state, string $redirect_uri): string
-    {
-        $tenant = self::valid_tenant($tenant) ? strtolower($tenant) : 'common';
-
-        return self::LOGIN.rawurlencode($tenant).'/adminconsent?'.http_build_query(array(
+        return self::LOGIN.'authorize?'.http_build_query(array(
             'client_id' => $client_id,
+            'response_type' => 'code',
+            'response_mode' => 'query',
+            'redirect_uri' => $redirect_uri,
+            'scope' => self::SCOPE,
             'state' => $state,
-            'redirect_uri' => $redirect_uri
+            'prompt' => 'select_account'
         ), '', '&', PHP_QUERY_RFC3986);
     }
 
-    protected function request_token(): array
+    protected function token_url(): string
     {
-        if (!self::valid_tenant($this->tenant)) {
-            throw new TrainingDirectoryError('Enter the client tenant ID or domain.');
+        return self::LOGIN.'token';
+    }
+
+    protected function account(array $claims): array
+    {
+        $tenant = strtolower((string) ($claims['tid'] ?? ''));
+
+        if (!TrainingDirectoryModel::is_guid($tenant)) {
+            throw new TrainingDirectoryError('Sign in with a Microsoft 365 work account.');
         }
 
-        list($status, $data) = $this->post_form(self::LOGIN.rawurlencode(strtolower($this->tenant)).'/oauth2/v2.0/token', array(
-            'client_id' => $this->client_id,
-            'scope' => self::SCOPE,
-            'client_secret' => $this->client_secret,
-            'grant_type' => 'client_credentials'
-        ));
+        $email = strtolower((string) ($claims['preferred_username'] ?? ($claims['email'] ?? '')));
 
-        if ($status === 200 && !empty($data['access_token'])) {
-            return array(
-                (string) $data['access_token'],
-                (int) ($data['expires_in'] ?? 3599)
-            );
-        }
-
-        $codes = is_array($data['error_codes'] ?? null) ? array_map('intval', $data['error_codes']) : array();
-
-        foreach ($codes as $code) {
-            if (isset(self::TOKEN_ERRORS[$code])) {
-                throw new TrainingDirectoryError(self::TOKEN_ERRORS[$code].' (AADSTS'.$code.')');
-            }
-        }
-
-        $suffix = count($codes) > 0 ? ' (AADSTS'.$codes[0].')' : ' (HTTP '.$status.')';
-
-        throw new TrainingDirectoryError('Microsoft did not issue an access token.'.$suffix);
+        return array(
+            $tenant,
+            substr((string) strrchr($email, '@'), 1),
+            $email
+        );
     }
 
     public function users(): array

@@ -1,18 +1,18 @@
 <?php
 /**
- * Programs: a name and a numbered list of months (Month 1, Month 2, ...),
+ * Programs: a name, a description and a numbered list of months (Month 1, Month 2, ...),
  * each pointing at a library module or empty. Month numbers are kept
  * 1..n with no gaps by every change. Every method is scoped by the firm.
  */
 class TrainingProgramsModel extends Model
 {
-    /** Program list: id, program_name, months, clients_assigned (Active or Paused). */
+    /** Program list: id, program_name, program_description, months, clients_assigned (Active or Paused). */
     public function programs(int $company_id): array
     {
         $where = array(
             'company_id' => $company_id
         );
-        $sql = "SELECT p.id, p.program_name,
+        $sql = "SELECT p.id, p.program_name, p.program_description,
                        (SELECT COUNT(*) FROM training_program_months pm WHERE pm.program_id = p.id) AS months,
                        (SELECT COUNT(DISTINCT cp.client_id)
                           FROM training_client_programs cp
@@ -31,17 +31,18 @@ class TrainingProgramsModel extends Model
             'id' => $program_id,
             'company_id' => $company_id
         );
-        $sql = "SELECT id, company_id, program_name FROM training_programs WHERE id = :id and company_id = :company_id";
+        $sql = "SELECT id, company_id, program_name, program_description FROM training_programs WHERE id = :id and company_id = :company_id";
         $rows = parent::select($sql, $where);
 
         return count($rows) === 1 ? $rows[0] : null;
     }
 
-    public function create_program(int $company_id, string $program_name, int $by): int
+    public function create_program(int $company_id, string $program_name, string $program_description, int $by): int
     {
         $data = array(
             'company_id' => $company_id,
             'program_name' => $program_name,
+            'program_description' => $program_description,
             'created_by' => $by,
             'updated_by' => $by,
             'date_created' => TrainingModel::now(),
@@ -51,10 +52,11 @@ class TrainingProgramsModel extends Model
         return (int) parent::insert('training_programs', $data);
     }
 
-    public function rename_program(int $company_id, int $program_id, string $program_name, int $by): void
+    public function save_program(int $company_id, int $program_id, string $program_name, string $program_description, int $by): void
     {
         $data = array(
             'program_name' => $program_name,
+            'program_description' => $program_description,
             'updated_by' => $by,
             'date_updated' => TrainingModel::now()
         );
@@ -65,20 +67,22 @@ class TrainingProgramsModel extends Model
         parent::update('training_programs', $data, 'id = :id and company_id = :company_id', $where);
     }
 
-    /** How many client assignments use the program, in any status. */
-    public function assignment_count(int $program_id, int $company_id): int
+    /** Active or Paused assignments of the program on live clients. */
+    private function running_assignments(int $program_id, int $company_id): array
     {
-        $sql = "SELECT COUNT(*) AS assignments FROM training_client_programs WHERE program_id = :program_id and company_id = :company_id";
         $where = array(
             'program_id' => $program_id,
             'company_id' => $company_id
         );
-        $rows = parent::select($sql, $where);
+        $sql = "SELECT cp.*
+                FROM training_client_programs cp
+                JOIN companies c ON c.id = cp.client_id and c.parent_company_id = cp.company_id and c.deleted = 0
+                WHERE cp.program_id = :program_id and cp.company_id = :company_id and cp.assignment_status IN ('Active', 'Paused')";
 
-        return (int) ($rows[0]['assignments'] ?? 0);
+        return parent::select($sql, $where);
     }
 
-    /** Deletes the program and its months. */
+    /** Deletes the program and its months. Clients on it stop getting it; what people already did stays in their history. */
     public function delete_program(int $company_id, int $program_id): void
     {
         $where = array(
@@ -177,19 +181,99 @@ class TrainingProgramsModel extends Model
         parent::update('training_program_months', $data, 'id = :id and program_id = :program_id and company_id = :company_id', $where);
     }
 
+    /** Removes a month; the months after it move up, and clients on the program carry on without skipping one. */
     public function remove_month(int $company_id, int $program_id, int $month_id): void
     {
-        if ($this->assignment_count($program_id, $company_id) > 0) {
+        $month = $this->get_month($month_id, $program_id, $company_id);
+
+        if ($month === null) {
             return;
         }
 
+        $this->db->beginTransaction();
+
+        try {
+            foreach ($this->running_assignments($program_id, $company_id) as $assignment) {
+                $this->close_gap($company_id, $assignment, $month['month_number']);
+            }
+
+            $where = array(
+                'id' => $month_id,
+                'program_id' => $program_id,
+                'company_id' => $company_id
+            );
+            parent::delete('training_program_months', 'id = :id and program_id = :program_id and company_id = :company_id', 1, $where);
+            $this->renumber($company_id, $program_id, array());
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Moves a client that is past month $removed, or was sent it, back one
+     * number along with its sends, so its next month is still its next
+     * month. A send of the removed month takes the number before it when
+     * that is free and it is the client's current month, so the earlier
+     * month is not sent in its place; otherwise it leaves the numbering
+     * (REMOVED_MONTH and up) and stays as history.
+     */
+    private function close_gap(int $company_id, array $assignment, int $removed): void
+    {
+        $zone = (new TrainingModel())->client_zone((int) $assignment['client_id'], $company_id);
+        $current = TrainingClientsModel::current_month($assignment, (new DateTimeImmutable('now', $zone))->format('Y-m'));
         $where = array(
-            'id' => $month_id,
-            'program_id' => $program_id,
+            'company_id' => $company_id,
+            'client_program_id' => (int) $assignment['id'],
+            'removed' => $removed,
+            'top' => TrainingSendsModel::REMOVED_MONTH
+        );
+        $sql = "SELECT id, person_id, month_number FROM training_sends
+                WHERE company_id = :company_id and client_program_id = :client_program_id and month_number >= :removed - 1 and month_number < :top
+                ORDER BY month_number, id";
+        $before = array();
+        $moves = array();
+        $sent = false;
+
+        foreach (parent::select($sql, $where) as $send) {
+            $number = (int) $send['month_number'];
+
+            if ($number < $removed) {
+                $before[(int) $send['person_id']] = true;
+            } elseif ($number > $removed) {
+                $moves[(int) $send['id']] = $number - 1;
+            } else {
+                $sent = true;
+                $takes_before = $current === $removed && $removed > 1 && !isset($before[(int) $send['person_id']]);
+                $moves[(int) $send['id']] = $takes_before ? $removed - 1 : TrainingSendsModel::REMOVED_MONTH + (int) $send['id'];
+            }
+        }
+
+        if ($current < $removed || ($current === $removed && !$sent)) {
+            return;
+        }
+
+        foreach ($moves as $send_id => $number) {
+            $data = array(
+                'month_number' => $number
+            );
+            $where = array(
+                'id' => $send_id,
+                'company_id' => $company_id
+            );
+            parent::update('training_sends', $data, 'id = :id and company_id = :company_id', $where);
+        }
+
+        $data = array(
+            'paused_months' => (int) $assignment['paused_months'] + 1,
+            'date_updated' => TrainingModel::now()
+        );
+        $where = array(
+            'id' => (int) $assignment['id'],
             'company_id' => $company_id
         );
-        parent::delete('training_program_months', 'id = :id and program_id = :program_id and company_id = :company_id', 1, $where);
-        $this->renumber($company_id, $program_id, array());
+        parent::update('training_client_programs', $data, 'id = :id and company_id = :company_id', $where);
     }
 
     /**
@@ -198,10 +282,6 @@ class TrainingProgramsModel extends Model
      */
     public function renumber(int $company_id, int $program_id, array $order): void
     {
-        if ($this->assignment_count($program_id, $company_id) > 0) {
-            return;
-        }
-
         $known = array_column($this->months($program_id, $company_id), 'id');
         $ids = array();
 

@@ -2,13 +2,18 @@
 <div class="page page--list">
     <header class="headline">
         <div class="headline__text">
-            <h1 class="headline__title"><button type="button" class="headline__edit" id="do_rename_open" aria-label="Edit name"><?php echo htmlspecialchars($this->crumb_title, ENT_QUOTES, 'UTF-8'); ?></button></h1>
+            <h1 class="headline__title"><?php echo htmlspecialchars($this->crumb_title, ENT_QUOTES, 'UTF-8'); ?></h1>
+            <?php if ($this->program_description !== '') { ?>
+            <p class="headline__desc"><?php echo htmlspecialchars($this->program_description, ENT_QUOTES, 'UTF-8'); ?></p>
+            <?php } ?>
         </div>
         <div class="headline__actions">
             <button type="button" class="btn btn--primary btn--add" id="do_month_add" aria-label="Add Month" title="Add Month"><i class="fa-regular fa-plus"></i></button>
             <div class="dropdown">
                 <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end headline__menu">
+                    <li><button type="button" class="dropdown-item" id="do_rename_open"><i class="fa-regular fa-pen"></i> Edit Program</button></li>
+                    <li><hr class="dropdown-divider"></li>
                     <li><button type="button" class="dropdown-item dropdown-item--danger" id="do_program_delete_open"><i class="fa-regular fa-trash-can"></i> Delete Program</button></li>
                 </ul>
             </div>
@@ -54,17 +59,26 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title" id="rename_modal_title">Edit Name</h2>
+                <h2 class="modal-title" id="rename_modal_title">Edit Program</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="rename_name">Program Name</label>
-                    <input type="text" class="form-control" id="rename_name" maxlength="200">
+                <div class="row g-3">
+                    <div class="col-md-12 form-group">
+                        <label for="rename_name">Name</label>
+                        <input type="text" class="form-control" id="rename_name" maxlength="200">
+                    </div>
+                    <div class="col-md-12 form-group">
+                        <label for="rename_description">Description</label>
+                        <textarea class="form-control" id="rename_description" rows="3" maxlength="1000"></textarea>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <span class="me-auto modal-footer__aux">
+                    <button type="button" id="do_program_trash" class="btn btn--destructive btn--trash" aria-label="Delete program" title="Delete program"><i class="fa-regular fa-trash-can"></i></button>
+                </span>
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_rename_save" class="btn btn--primary">Save</button>
             </div>
         </div>
@@ -117,6 +131,7 @@ $(document).ready(function () {
 
     var program_id = <?php echo (int) $this->program_id; ?>;
     var program_name = '';
+    var program_description = '';
     var months = [];
     var modules = [];
     var picking = 0;
@@ -301,7 +316,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#do_program_delete_open').click(function () {
+    $('#do_program_delete_open, #do_program_trash').click(function () {
         modal('program_delete_modal').show();
     });
 
@@ -362,6 +377,7 @@ $(document).ready(function () {
 
     $('#do_rename_open').click(function () {
         $('#rename_name').val(program_name).removeClass('is-invalid');
+        $('#rename_description').val(program_description);
         modal('rename_modal').show();
     });
 
@@ -389,9 +405,10 @@ $(document).ready(function () {
 
         set_loading('#do_rename_save', true);
 
-        ApiDataSvc.apiCall('post', 'training_programs_rename', {
+        ApiDataSvc.apiCall('post', 'training_programs_save', {
             program_id: program_id,
-            program_name: name
+            program_name: name,
+            program_description: $('#rename_description').val().trim()
         }, function (data) {
 
             var obj = JSON.parse(data);
@@ -414,6 +431,7 @@ $(document).ready(function () {
 
         if (obj.success) {
             program_name = obj.program.program_name;
+            program_description = obj.program.program_description;
             modules = obj.modules;
             apply(obj);
         } else {

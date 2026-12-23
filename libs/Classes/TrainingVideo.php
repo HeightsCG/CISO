@@ -69,9 +69,16 @@ class TrainingVideo
         return dirname(Main::app_path()).'/training-private/'.$key;
     }
 
+    /** Where staff watch a module's video; changes when the video is replaced. */
+    public static function staff_url(int $module_id, string $key): string
+    {
+        return '/training/video/module/'.$module_id.'/v/'.substr(hash('sha256', $key), 0, 12);
+    }
+
     /** Sends the video: a redirect to a signed S3 link, or the local file with byte-range support. */
     public static function send(string $key, string $mime): void
     {
+        session_write_close();
         header('X-Robots-Tag: noindex, nofollow');
         header('Referrer-Policy: no-referrer');
 

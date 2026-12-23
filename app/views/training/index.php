@@ -1,14 +1,13 @@
 <div class="page page--list">
-    <header class="headline">
-        <div class="headline__text">
-            <h1 class="headline__title">Programs</h1>
-        </div>
+    <h1 class="visually-hidden">Programs</h1>
+    <?php require Main::app_path().'/app/views/partials/training_stats.php'; ?>
+
+    <header class="tabrow">
+        <?php require Main::app_path().'/app/views/partials/training_submenu.php'; ?>
         <div class="headline__actions">
             <button type="button" class="btn btn--primary btn--add" data-bs-toggle="modal" data-bs-target="#program_add_modal" aria-label="New Program" title="New Program"><i class="fa-regular fa-plus"></i></button>
         </div>
     </header>
-
-    <?php require Main::app_path().'/app/views/partials/training_submenu.php'; ?>
 
     <div class="panel listpage">
         <div class="panel__head roster__toolbar">
@@ -43,9 +42,15 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="program_name">Name</label>
-                    <input type="text" class="form-control" id="program_name" maxlength="200">
+                <div class="row g-3">
+                    <div class="col-md-12 form-group">
+                        <label for="program_name">Name</label>
+                        <input type="text" class="form-control" id="program_name" maxlength="200">
+                    </div>
+                    <div class="col-md-12 form-group">
+                        <label for="program_description">Description</label>
+                        <textarea class="form-control" id="program_description" rows="3" maxlength="1000"></textarea>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -76,7 +81,7 @@ $(document).ready(function () {
             shown++;
 
             html += '<tr class="rowlink">'
-                + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + programs[i].id + '">' + esc(programs[i].program_name) + '</a></td>'
+                + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + programs[i].id + '">' + esc(programs[i].program_name) + '</a>' + (programs[i].program_description !== '' ? '<span class="listpage__sub">' + esc(programs[i].program_description) + '</span>' : '') + '</td>'
                 + '<td class="num">' + programs[i].months.toLocaleString('en-US') + '</td>'
                 + '<td class="num">' + programs[i].clients_assigned.toLocaleString('en-US') + '</td>'
                 + '</tr>';
@@ -93,6 +98,7 @@ $(document).ready(function () {
     $('#program_search').on('input', render);
 
     $('#program_add_modal').on('shown.bs.modal', function () {
+        $('#program_description').val('');
         $('#program_name').val('').removeClass('is-invalid').focus();
     });
 
@@ -117,7 +123,8 @@ $(document).ready(function () {
         set_loading('#do_program_create', true);
 
         ApiDataSvc.apiCall('post', 'training_programs_create', {
-            program_name: name
+            program_name: name,
+            program_description: $('#program_description').val().trim()
         }, function (data) {
 
             var obj = JSON.parse(data);

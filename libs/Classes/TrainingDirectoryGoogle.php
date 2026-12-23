@@ -1,122 +1,58 @@
 <?php
 /**
- * Google Workspace reader over the Admin SDK Directory API with a service
- * account and domain-wide delegation. The service account signs an RS256 JWT
- * (openssl_sign) acting as the customer admin email the firm enters. Scopes:
- * admin.directory.user.readonly. Read only.
+ * Google Workspace reader over the Admin SDK Directory API. The client's
+ * administrator signs in at Google and approves reading users
+ * (admin.directory.user.readonly). Read only.
  */
 class TrainingDirectoryGoogle extends TrainingDirectoryProvider
 {
+    const LOGIN = 'https://accounts.google.com/o/oauth2/v2/auth';
+
     const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     const API = 'https://admin.googleapis.com/admin/directory/v1';
 
-    const SCOPES = array(
-        'https://www.googleapis.com/auth/admin.directory.user.readonly'
-    );
+    const SCOPE = 'openid email https://www.googleapis.com/auth/admin.directory.user.readonly';
 
     const USER_PAGE = 500;
-
-    private $key;
-
-    private $admin_email;
-
-    public function __construct(TrainingDirectoryTransport $transport, array $key, string $admin_email, string $cached_token = '', int $cached_expires_at = 0)
-    {
-        parent::__construct($transport, $cached_token, $cached_expires_at);
-        $this->key = $key;
-        $this->admin_email = $admin_email;
-    }
 
     public function provider_name(): string
     {
         return 'Google';
     }
 
-    /** The service account key file as array(client_email, private_key, client_id), or null when unusable. */
-    public static function load_key_file(string $path)
+    /** Google's own sign-in page. */
+    public static function sign_in_url(string $client_id, string $state, string $redirect_uri): string
     {
-        if ($path === '' || !is_file($path) || !is_readable($path)) {
-            return null;
-        }
+        return self::LOGIN.'?'.http_build_query(array(
+            'client_id' => $client_id,
+            'response_type' => 'code',
+            'redirect_uri' => $redirect_uri,
+            'scope' => self::SCOPE,
+            'state' => $state,
+            'access_type' => 'offline',
+            'prompt' => 'select_account consent'
+        ), '', '&', PHP_QUERY_RFC3986);
+    }
 
-        $data = json_decode((string) file_get_contents($path), true);
+    protected function token_url(): string
+    {
+        return self::TOKEN_URL;
+    }
 
-        if (!is_array($data) || empty($data['client_email']) || empty($data['private_key']) || empty($data['client_id'])) {
-            return null;
+    protected function account(array $claims): array
+    {
+        $domain = strtolower((string) ($claims['hd'] ?? ''));
+
+        if ($domain === '') {
+            throw new TrainingDirectoryError('Sign in with a Google Workspace account, not a personal Google account.');
         }
 
         return array(
-            'client_email' => (string) $data['client_email'],
-            'private_key' => (string) $data['private_key'],
-            'client_id' => (string) $data['client_id']
+            $domain,
+            $domain,
+            strtolower((string) ($claims['email'] ?? ''))
         );
-    }
-
-    private static function b64url(string $raw): string
-    {
-        return rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
-    }
-
-    /** The signed assertion for the token request. */
-    public function assertion(int $now): string
-    {
-        $header = self::b64url(json_encode(array(
-            'alg' => 'RS256',
-            'typ' => 'JWT'
-        )));
-        $claims = self::b64url(json_encode(array(
-            'iss' => $this->key['client_email'],
-            'scope' => implode(' ', self::SCOPES),
-            'aud' => self::TOKEN_URL,
-            'iat' => $now,
-            'exp' => $now + 3600,
-            'sub' => $this->admin_email
-        )));
-        $private = openssl_pkey_get_private($this->key['private_key']);
-
-        if ($private === false) {
-            throw new TrainingDirectoryError('The Google service account key cannot be read.');
-        }
-
-        $signature = '';
-
-        if (!openssl_sign($header.'.'.$claims, $signature, $private, OPENSSL_ALGO_SHA256)) {
-            throw new TrainingDirectoryError('The Google sign-in request could not be signed.');
-        }
-
-        return $header.'.'.$claims.'.'.self::b64url($signature);
-    }
-
-    protected function request_token(): array
-    {
-        if (!filter_var($this->admin_email, FILTER_VALIDATE_EMAIL)) {
-            throw new TrainingDirectoryError('Enter the client admin email that Google access acts as.');
-        }
-
-        list($status, $data) = $this->post_form(self::TOKEN_URL, array(
-            'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-            'assertion' => $this->assertion(time())
-        ));
-
-        if ($status === 200 && !empty($data['access_token'])) {
-            return array(
-                (string) $data['access_token'],
-                (int) ($data['expires_in'] ?? 3600)
-            );
-        }
-
-        $error = (string) ($data['error'] ?? '');
-
-        if ($error === 'unauthorized_client') {
-            throw new TrainingDirectoryError('The client has not authorized the Client ID and scopes under Domain Wide Delegation yet (changes can take up to 24 hours).');
-        }
-
-        if ($error === 'invalid_grant') {
-            throw new TrainingDirectoryError('Google refused the sign-in. Check the client admin email and the server clock.');
-        }
-
-        throw new TrainingDirectoryError('Google did not issue an access token (HTTP '.$status.').');
     }
 
     public function users(): array

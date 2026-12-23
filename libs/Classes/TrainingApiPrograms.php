@@ -58,7 +58,7 @@ trait TrainingApiPrograms
         return $months;
     }
 
-    private static function program_name_error(string $name): string
+    private static function program_error(string $name, string $description): string
     {
         if ($name === '') {
             return 'Enter a name.';
@@ -66,6 +66,10 @@ trait TrainingApiPrograms
 
         if (mb_strlen($name) > 200) {
             return 'The name is too long.';
+        }
+
+        if (mb_strlen($description) > 1000) {
+            return 'The description is too long.';
         }
 
         return '';
@@ -90,6 +94,7 @@ trait TrainingApiPrograms
             $programs[] = array(
                 'id' => (int) $row['id'],
                 'program_name' => $row['program_name'],
+                'program_description' => $row['program_description'],
                 'months' => (int) $row['months'],
                 'clients_assigned' => (int) $row['clients_assigned']
             );
@@ -108,14 +113,15 @@ trait TrainingApiPrograms
         }
 
         $name = preg_replace('/\s+/', ' ', $this->t_input('program_name'));
-        $error = self::program_name_error($name);
+        $description = preg_replace('/\s+/', ' ', $this->t_input('program_description'));
+        $error = self::program_error($name, $description);
 
         if ($error !== '') {
             $this->t_fail($error);
             exit;
         }
 
-        $id = $this->programs_model()->create_program(TrainingAccess::firm_id(), $name, TrainingAccess::user_id());
+        $id = $this->programs_model()->create_program(TrainingAccess::firm_id(), $name, $description, TrainingAccess::user_id());
 
         $this->t_ok('Program created.', array(
             'program_id' => $id
@@ -149,7 +155,8 @@ trait TrainingApiPrograms
         $this->t_ok('', array(
             'program' => array(
                 'id' => (int) $program['id'],
-                'program_name' => $program['program_name']
+                'program_name' => $program['program_name'],
+                'program_description' => $program['program_description']
             ),
             'months' => $this->program_months_payload((int) $program['id']),
             'modules' => $modules
@@ -157,7 +164,7 @@ trait TrainingApiPrograms
         exit;
     }
 
-    public function training_programs_renameAction()
+    public function training_programs_saveAction()
     {
         if (!TrainingAccess::api_staff()) {
             exit;
@@ -170,22 +177,21 @@ trait TrainingApiPrograms
         }
 
         $name = preg_replace('/\s+/', ' ', $this->t_input('program_name'));
-        $error = self::program_name_error($name);
+        $description = preg_replace('/\s+/', ' ', $this->t_input('program_description'));
+        $error = self::program_error($name, $description);
 
         if ($error !== '') {
             $this->t_fail($error);
             exit;
         }
 
-        $this->programs_model()->rename_program(TrainingAccess::firm_id(), (int) $program['id'], $name, TrainingAccess::user_id());
+        $this->programs_model()->save_program(TrainingAccess::firm_id(), (int) $program['id'], $name, $description, TrainingAccess::user_id());
 
-        $this->t_ok('Program saved.', array(
-            'program_name' => $name
-        ));
+        $this->t_ok('Program saved.');
         exit;
     }
 
-    /** Deletes a program no client is assigned to. */
+    /** Deletes a program. */
     public function training_programs_deleteAction()
     {
         if (!TrainingAccess::api_staff()) {
@@ -195,11 +201,6 @@ trait TrainingApiPrograms
         $program = $this->program_or_fail($this->t_int('program_id'));
 
         if ($program === null) {
-            exit;
-        }
-
-        if ($this->programs_model()->assignment_count((int) $program['id'], TrainingAccess::firm_id()) > 0) {
-            $this->t_fail('This program has been assigned to a client, so it cannot be deleted.');
             exit;
         }
 
@@ -307,11 +308,6 @@ trait TrainingApiPrograms
             exit;
         }
 
-        if ($this->programs_model()->assignment_count((int) $program['id'], TrainingAccess::firm_id()) > 0) {
-            $this->t_fail('This program has been assigned to a client, so its months cannot be removed.');
-            exit;
-        }
-
         $this->programs_model()->remove_month(TrainingAccess::firm_id(), (int) $program['id'], $month['id']);
 
         $this->t_ok('Month removed.', array(
@@ -330,11 +326,6 @@ trait TrainingApiPrograms
         $program = $this->program_or_fail($this->t_int('program_id'));
 
         if ($program === null) {
-            exit;
-        }
-
-        if ($this->programs_model()->assignment_count((int) $program['id'], TrainingAccess::firm_id()) > 0) {
-            $this->t_fail('This program has been assigned to a client, so its months cannot be reordered.');
             exit;
         }
 

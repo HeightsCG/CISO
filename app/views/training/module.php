@@ -1,38 +1,33 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <div class="page page--assessment">
-    <header class="headline">
-        <div class="headline__text">
-            <h1 class="headline__title"><button type="button" class="headline__edit" id="do_rename_open" aria-label="Edit title"><span id="module_headline"><?php echo htmlspecialchars($this->crumb_title, ENT_QUOTES, 'UTF-8'); ?></span></button></h1>
-        </div>
-        <div class="headline__actions">
-            <span class="headline__status is-muted" id="module_status" hidden></span>
-            <button type="button" class="btn btn--primary btn--pill" id="do_publish" hidden>Publish</button>
-            <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
-                <ul class="dropdown-menu dropdown-menu-end headline__menu">
-                    <li><a class="dropdown-item" href="/training/take/preview/<?php echo (int) $this->module_id; ?>" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> Preview</a></li>
-                    <li id="unpublish_item" hidden><button type="button" class="dropdown-item" id="do_unpublish"><i class="fa-regular fa-eye-slash"></i> Unpublish</button></li>
-                </ul>
+    <div class="panel module__desc">
+        <div class="panel__head">
+            <h1 class="panel__title module__name"><button type="button" class="headline__edit" id="do_name_edit" title="Edit module"><span id="module_headline"><?php echo htmlspecialchars($this->crumb_title, ENT_QUOTES, 'UTF-8'); ?></span></button></h1>
+            <div class="headline__actions">
+                <button type="button" class="btn btn--destructive btn--trash" id="do_module_delete_open" aria-label="Delete module" title="Delete module"><i class="fa-regular fa-trash-can"></i></button>
+                <button type="button" class="btn btn--icon" id="do_module_edit" aria-label="Edit module" title="Edit module"><i class="fa-regular fa-pen"></i></button>
+                <a class="btn btn--icon" href="/training/take/preview/<?php echo (int) $this->module_id; ?>" target="_blank" rel="noopener" aria-label="Preview" title="Preview"><i class="fa-regular fa-eye"></i></a>
+                <button type="button" class="btn btn--secondary btn--pill" id="do_unpublish" hidden>Unpublish</button>
+                <button type="button" class="btn btn--primary btn--pill" id="do_publish" hidden>Publish</button>
             </div>
         </div>
-    </header>
+        <div class="panel__body module__desc-edit" id="module_desc_body" role="button" tabindex="0" title="Edit module"<?php echo $this->module_details === '' ? ' hidden' : ''; ?>>
+            <p class="module__desc-text" id="module_desc"><?php echo htmlspecialchars($this->module_details, ENT_QUOTES, 'UTF-8'); ?></p>
+        </div>
+    </div>
 
     <div class="row g-4 module__layout">
         <div class="col-lg-8">
             <div class="panel record__panel">
                 <div class="panel__head">
                     <h2 class="panel__title">Video</h2>
-                    <div class="dropdown" id="video_menu" hidden>
-                        <button type="button" class="btn btn--tertiary btn--sm" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Video actions"><i class="fa-regular fa-ellipsis"></i></button>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li><button type="button" class="dropdown-item" id="do_video_replace"><i class="fa-regular fa-arrow-up-from-bracket"></i> Replace Video</button></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><button type="button" class="dropdown-item dropdown-item--danger" id="do_video_remove"><i class="fa-regular fa-trash-can"></i> Remove Video</button></li>
-                        </ul>
-                    </div>
+                    <span class="page__actions" id="video_menu" hidden>
+                        <button type="button" class="btn btn--trash" id="do_video_remove_open" aria-label="Remove video" title="Remove video"><i class="fa-regular fa-trash-can"></i></button>
+                        <button type="button" class="btn btn--icon" id="do_video_replace" aria-label="Replace video" title="Replace video"><i class="fa-regular fa-arrow-up-from-bracket"></i></button>
+                    </span>
                 </div>
                 <div class="panel__body">
-                    <div class="module__stage">
+                    <div class="module__stage" id="video_stage">
                         <p class="tiles__empty" id="video_loading"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading video&hellip;</p>
                         <div class="settings settings--single" id="video_empty" hidden>
                             <div class="dropzone" id="video_dropzone" tabindex="0" role="button" aria-label="Upload video">
@@ -70,21 +65,66 @@
     </div>
 </div>
 
-<div class="modal fade" data-bs-backdrop="static" id="rename_modal" tabindex="-1" aria-labelledby="rename_modal_title" aria-hidden="true">
+<div class="modal fade" data-bs-backdrop="static" id="video_remove_modal" tabindex="-1" aria-labelledby="video_remove_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title" id="rename_modal_title">Edit Title</h2>
+                <h2 class="modal-title" id="video_remove_title">Remove Video</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="rename_title">Title</label>
-                    <input type="text" class="form-control" id="rename_title" maxlength="150" autocomplete="off">
-                </div>
+                <p>Remove this video from the module? This cannot be undone.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_video_remove" class="btn btn--destructive">Remove Video</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" data-bs-backdrop="static" id="module_delete_modal" tabindex="-1" aria-labelledby="module_delete_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="module_delete_title">Delete Module</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Delete <strong id="module_delete_name"></strong> with its video and questions? This cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_module_delete" class="btn btn--destructive">Delete Module</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" data-bs-backdrop="static" id="rename_modal" tabindex="-1" aria-labelledby="rename_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="rename_modal_title">Edit Module</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-12 form-group">
+                        <label for="rename_title">Title</label>
+                        <input type="text" class="form-control" id="rename_title" maxlength="150" autocomplete="off">
+                    </div>
+                    <div class="col-md-12 form-group">
+                        <label for="rename_details">Details</label>
+                        <textarea class="form-control" id="rename_details" rows="12" maxlength="10000"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="me-auto modal-footer__aux">
+                    <button type="button" id="do_module_trash" class="btn btn--destructive btn--trash" aria-label="Delete module" title="Delete module"><i class="fa-regular fa-trash-can"></i></button>
+                </span>
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_rename_save" class="btn btn--primary">Save</button>
             </div>
         </div>
@@ -101,22 +141,23 @@
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-md-12 form-group">
-                        <label for="question_text">Question</label>
-                        <textarea class="form-control" id="question_text" rows="2" maxlength="1000"></textarea>
+                        <textarea class="form-control" id="question_text" aria-labelledby="question_modal_title" rows="2" maxlength="1000"></textarea>
                     </div>
                     <div class="col-md-12 form-group">
-                        <label class="module__choices-label">Answer Choices</label>
-                        <div class="module__choices" id="question_choices"></div>
+                        <div class="module__choices" id="question_choices" role="group" aria-label="Answer choices"></div>
                         <button type="button" class="btn btn--secondary btn--sm mt-3" id="do_choice_add"><i class="fa-regular fa-plus"></i> Add Choice</button>
                     </div>
                     <div class="col-md-12 form-group">
                         <label for="question_explanation">Explanation</label>
-                        <input type="text" class="form-control" id="question_explanation" maxlength="500" autocomplete="off">
+                        <textarea class="form-control" id="question_explanation" rows="3" maxlength="500"></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <span class="me-auto modal-footer__aux">
+                    <button type="button" id="do_question_remove" class="btn btn--destructive btn--trash" aria-label="Remove question" title="Remove question"><i class="fa-regular fa-trash-can"></i></button>
+                </span>
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_question_save" class="btn btn--primary">Save</button>
             </div>
         </div>
@@ -129,6 +170,7 @@ $(document).ready(function () {
     var module_id = <?php echo (int) $this->module_id; ?>;
     var module = null;
     var editing = 0;
+    var edit_field = '#rename_title';
     var uploading = false;
 
     function set_module(data) {
@@ -136,9 +178,10 @@ $(document).ready(function () {
         module = data;
 
         $('#module_headline').text(module.title);
-        $('#module_status').text(module.module_status).prop('hidden', false).toggleClass('is-ok', module.module_status === 'Published').toggleClass('is-muted', module.module_status !== 'Published');
+        $('#module_desc').text(module.module_details);
+        $('#module_desc_body').prop('hidden', module.module_details === '');
         $('#do_publish').prop('hidden', module.module_status === 'Published');
-        $('#unpublish_item').prop('hidden', module.module_status !== 'Published');
+        $('#do_unpublish').prop('hidden', module.module_status !== 'Published');
 
         set_video(module.video);
         render_questions();
@@ -150,6 +193,7 @@ $(document).ready(function () {
         $('#video_empty').prop('hidden', video !== null);
         $('#video_menu').prop('hidden', video === null);
         $('#video_player').prop('hidden', video === null);
+        $('#video_stage').toggleClass('has-video', video !== null);
 
         if (video !== null) {
             if ($('#video_player').attr('src') !== video.url) {
@@ -167,19 +211,9 @@ $(document).ready(function () {
         for (var i = 0; i < module.questions.length; i++) {
 
             var question = module.questions[i];
-            var menu = '';
-
-            if (module.questions.length > 1) {
-                menu = '<span class="dropdown tmonths__menu">'
-                    + '<button type="button" class="btn btn--tertiary btn--sm" data-bs-toggle="dropdown" data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false" aria-label="Question ' + (i + 1) + ' actions" id="question_menu_' + (i + 1) + '"><i class="fa-regular fa-ellipsis"></i></button>'
-                    + '<ul class="dropdown-menu dropdown-menu-end">'
-                    + '<li><button type="button" class="dropdown-item dropdown-item--danger" data-action="remove" data-number="' + (i + 1) + '"><i class="fa-regular fa-trash-can"></i> Remove Question</button></li>'
-                    + '</ul></span>';
-            }
 
             html += '<tr class="rowlink">'
-                + '<td><a class="rowlink__a listpage__name" href="#" data-action="edit" data-number="' + (i + 1) + '">Question ' + (i + 1) + '</a><span class="listpage__sub">' + esc(question.question_text) + '</span></td>'
-                + '<td class="actions">' + menu + '</td>'
+                + '<td><a class="rowlink__a listpage__name" href="#" data-number="' + (i + 1) + '">Question ' + (i + 1) + '</a><span class="listpage__sub">' + esc(question.question_text) + '</span></td>'
                 + '</tr>';
         }
 
@@ -189,13 +223,14 @@ $(document).ready(function () {
         $('#do_question_add').prop('hidden', module.questions.length >= 2);
     }
 
-    function save(title, questions, button, done) {
+    function save(title, details, questions, button, done) {
 
         set_loading(button, true);
 
         ApiDataSvc.apiCall('post', 'training_library_save', {
             module_id: module_id,
             title: title,
+            module_details: details,
             questions: JSON.stringify(questions)
         }, function (data) {
 
@@ -259,6 +294,7 @@ $(document).ready(function () {
         }
 
         $('#question_modal_title').text('Question ' + number);
+        $('#do_question_remove').prop('hidden', question === null);
         $('#question_text').val(question === null ? '' : question.question_text);
         $('#question_explanation').val(question === null ? '' : question.explanation);
         $('#question_choices').html(html);
@@ -375,7 +411,7 @@ $(document).ready(function () {
             questions.push(question);
         }
 
-        save(module.title, questions, '#do_question_save', function () {
+        save(module.title, module.module_details, questions, '#do_question_save', function () {
             modal('question_modal').hide();
         });
     });
@@ -384,30 +420,51 @@ $(document).ready(function () {
         open_question(module.questions.length + 1);
     });
 
-    $('#questions_list').on('click', '[data-action]', function (e) {
-
-        var number = parseInt($(this).attr('data-number'), 10);
-
+    $('#questions_list').on('click', '[data-number]', function (e) {
         e.preventDefault();
+        open_question(parseInt($(this).attr('data-number'), 10));
+    });
 
-        if ($(this).attr('data-action') === 'edit') {
-            open_question(number);
-            return;
-        }
+    $('#do_question_remove').click(function () {
 
         var questions = current_questions();
 
-        questions.splice(number - 1, 1);
-        save(module.title, questions, '#question_menu_' + number, function () {});
+        questions.splice(editing - 1, 1);
+
+        save(module.title, module.module_details, questions, '#do_question_remove', function () {
+            modal('question_modal').hide();
+        });
     });
 
-    $('#do_rename_open').click(function () {
-        $('#rename_title').val(module === null ? '' : module.title).removeClass('is-invalid');
+    function open_edit(field) {
+
+        if (module === null) {
+            return;
+        }
+
+        $('#rename_title').val(module.title).removeClass('is-invalid');
+        $('#rename_details').val(module.module_details);
+        edit_field = field;
         modal('rename_modal').show();
+    }
+
+    $('#do_module_edit, #do_name_edit').click(function () {
+        open_edit('#rename_title');
+    });
+
+    $('#module_desc_body').click(function () {
+        open_edit('#rename_details');
+    });
+
+    $('#module_desc_body').on('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            open_edit('#rename_details');
+        }
     });
 
     $('#rename_modal').on('shown.bs.modal', function () {
-        $('#rename_title').focus();
+        $(edit_field).focus();
     });
 
     $('#do_rename_save').click(function () {
@@ -419,8 +476,33 @@ $(document).ready(function () {
             return;
         }
 
-        save(title, current_questions(), '#do_rename_save', function () {
+        save(title, $('#rename_details').val().trim(), current_questions(), '#do_rename_save', function () {
             modal('rename_modal').hide();
+        });
+    });
+
+    $('#do_module_delete_open, #do_module_trash').click(function () {
+        $('#module_delete_name').text($('#module_headline').text());
+        modal('module_delete_modal').show();
+    });
+
+    $('#do_module_delete').click(function () {
+
+        set_loading('#do_module_delete', true);
+
+        ApiDataSvc.apiCall('post', 'training_library_delete', {
+            module_id: module_id
+        }, function (data) {
+
+            var obj = JSON.parse(data);
+
+            if (obj.success) {
+                window.location.href = '/training/library';
+                return;
+            }
+
+            set_loading('#do_module_delete', false);
+            toastr.error(obj.message);
         });
     });
 
@@ -447,11 +529,15 @@ $(document).ready(function () {
 
     $('#do_unpublish').click(function () {
 
+        set_loading('#do_unpublish', true);
+
         ApiDataSvc.apiCall('post', 'training_library_unpublish', {
             module_id: module_id
         }, function (data) {
 
             var obj = JSON.parse(data);
+
+            set_loading('#do_unpublish', false);
 
             if (obj.success) {
                 set_module(obj.module);
@@ -487,6 +573,7 @@ $(document).ready(function () {
         uploading = true;
         $('#video_empty, #video_player').prop('hidden', true);
         $('#video_menu').prop('hidden', true);
+        $('#video_stage').removeClass('has-video');
         $('#video_bar').css('width', '0%');
         $('#video_progressbar').attr('aria-valuenow', 0);
         $('#video_label').text('Uploading 0%');
@@ -581,7 +668,13 @@ $(document).ready(function () {
         }
     });
 
+    $('#do_video_remove_open').click(function () {
+        modal('video_remove_modal').show();
+    });
+
     $('#do_video_remove').click(function () {
+
+        set_loading('#do_video_remove', true);
 
         ApiDataSvc.apiCall('post', 'training_library_video_remove', {
             module_id: module_id
@@ -589,7 +682,10 @@ $(document).ready(function () {
 
             var obj = JSON.parse(data);
 
+            set_loading('#do_video_remove', false);
+
             if (obj.success) {
+                modal('video_remove_modal').hide();
                 set_module(obj.module);
                 toastr.success(obj.message);
             } else {

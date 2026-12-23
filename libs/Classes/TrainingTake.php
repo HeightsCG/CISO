@@ -138,6 +138,7 @@ class TrainingTake
 
         return array(
             'title' => $send === null ? (string) $module['title'] : (string) $send['module_title'],
+            'module_details' => (string) $module['module_details'],
             'video_url' => $video_key === '' ? '' : ($send === null
                 ? '/training/video/module/'.(int) $module['id'].'/v/'.substr(hash('sha256', $video_key), 0, 12)
                 : '/training/video/token/'.$send['send_token']),

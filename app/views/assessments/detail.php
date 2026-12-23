@@ -323,7 +323,7 @@
                     </section>
                     <?php if ((int) Session::get('role_id') === 1) { ?>
                     <div class="prefs__actions">
-                        <button type="button" class="btn btn--destructive" id="do_assessment_delete_open"><i class="fa-regular fa-trash"></i> Delete Assessment</button>
+                        <button type="button" class="btn btn--destructive btn--trash" id="do_assessment_delete_open" aria-label="Delete assessment" title="Delete assessment"><i class="fa-regular fa-trash-can"></i></button>
                     </div>
                     <?php } ?>
                 </div>
