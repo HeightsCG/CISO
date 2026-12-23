@@ -118,7 +118,7 @@ class TrainingMailer
         return array($subject, $body);
     }
 
-    /** Logs the message and, when live, hands it to the mail service. Returns the log id. */
+    /** Logs the message and, when live, hands it to the mail service. Returns the log id, or 0 when live delivery failed. */
     public static function send(int $company_id, int $client_id, array $person, string $calendar_month, string $subject, string $body, string $when): int
     {
         $sends = new TrainingSendsModel();
@@ -132,6 +132,10 @@ class TrainingMailer
                 )
             ), 0, $subject, $body);
             $sends->set_delivery($company_id, $log_id, $sent ? 'Sent' : 'Failed', $sent ? '' : 'The mail service did not accept the message.');
+
+            if (!$sent) {
+                return 0;
+            }
         }
 
         return $log_id;

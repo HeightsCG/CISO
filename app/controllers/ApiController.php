@@ -90,7 +90,7 @@ class ApiController extends Controller {
 
         $rows = $this->user_model->get_user_by_username($this->post['u_name']);
 
-        if (empty($rows)) {
+        if (empty($rows) || (int) $rows[0]['role_id'] === UsersModel::LEARNER_ROLE_ID) {
             $this->user_model->add_throttle_failure('login', $this->get_ip_address(), $this->post['u_name']);
             $response['message'] = 'Username or password is incorrect';
             echo json_encode($response);

@@ -13,6 +13,8 @@ class TrainingAccess
 {
     const ADMIN_ROLE_ID = 1;
 
+    const LEARNER_ROLE_ID = 4;
+
     public static function firm_id(): int
     {
         return (int) Session::get('company_id');
@@ -25,7 +27,10 @@ class TrainingAccess
 
     public static function is_staff(): bool
     {
-        return Session::get('user_type') === 'staff' && self::firm_id() > 0 && self::user_id() > 0;
+        return Session::get('user_type') === 'staff'
+            && (int) Session::get('role_id') !== self::LEARNER_ROLE_ID
+            && self::firm_id() > 0
+            && self::user_id() > 0;
     }
 
     public static function is_firm_admin(): bool

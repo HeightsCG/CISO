@@ -128,6 +128,7 @@ class Bootstrap
         $user = $rows[0];
 
         $ended = $user['user_status'] !== 'Active'
+            || (int) $user['role_id'] === UsersModel::LEARNER_ROLE_ID
             || $user['company_deleted'] === null
             || (int) $user['company_deleted'] === 1
             || ($user['user_type'] === 'portal' && (empty($user['client_id']) || $user['client_deleted'] === null || (int) $user['client_deleted'] === 1));

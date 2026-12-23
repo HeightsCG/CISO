@@ -136,6 +136,34 @@ class TrainingSendsModel extends Model
         parent::update('training_sends', $data, 'id = :id and company_id = :company_id and finished_at IS NULL', $where);
     }
 
+    /** Finishes open sends of a module whose video is done and every remaining question is answered. */
+    public function finish_answered_sends(int $company_id, int $module_id, array $question_numbers): void
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'module_id' => $module_id
+        );
+        $sql = "SELECT id FROM training_sends
+                WHERE company_id = :company_id and module_id = :module_id and video_done_at IS NOT NULL and finished_at IS NULL";
+
+        foreach (parent::select($sql, $where) as $row) {
+            $answered = array();
+            foreach ($this->answers((int) $row['id'], $company_id) as $answer) {
+                $answered[(int) $answer['question_number']] = true;
+            }
+            $done = true;
+            foreach ($question_numbers as $number) {
+                if (!isset($answered[(int) $number])) {
+                    $done = false;
+                    break;
+                }
+            }
+            if ($done) {
+                $this->mark_finished($company_id, (int) $row['id']);
+            }
+        }
+    }
+
     /** Answers of one send by question number. */
     public function answers(int $send_id, int $company_id): array
     {

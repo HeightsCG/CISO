@@ -181,6 +181,7 @@ trait TrainingApiLibrary
 
         $this->library_model()->trim_questions($firm, $id, count($questions));
         $this->library_model()->enforce_publish_rule($firm, $id, TrainingAccess::user_id());
+        (new TrainingSendsModel())->finish_answered_sends($firm, $id, count($questions) > 0 ? range(1, count($questions)) : array());
 
         $this->t_ok('Module saved.', array(
             'module' => $this->library_payload($id)

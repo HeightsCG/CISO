@@ -122,9 +122,12 @@ class TrainingClientsModel extends Model
     public function resume(int $company_id, array $assignment, string $month): void
     {
         $paused = (int) $assignment['paused_months'];
+        $paused_month = (string) ($assignment['paused_month'] ?? '');
 
-        if ((string) ($assignment['paused_month'] ?? '') !== '') {
-            $paused += max(0, self::months_between((string) $assignment['paused_month'], $month));
+        if ($paused_month !== '') {
+            $start = (string) ($assignment['start_month'] ?? '');
+            $from = ($start !== '' && $paused_month < $start) ? $start : $paused_month;
+            $paused += max(0, self::months_between($from, $month));
         }
 
         $this->update_assignment($company_id, (int) $assignment['id'], 'Active', null, $paused, null);

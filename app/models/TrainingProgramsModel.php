@@ -179,6 +179,10 @@ class TrainingProgramsModel extends Model
 
     public function remove_month(int $company_id, int $program_id, int $month_id): void
     {
+        if ($this->assignment_count($program_id, $company_id) > 0) {
+            return;
+        }
+
         $where = array(
             'id' => $month_id,
             'program_id' => $program_id,
@@ -194,6 +198,10 @@ class TrainingProgramsModel extends Model
      */
     public function renumber(int $company_id, int $program_id, array $order): void
     {
+        if ($this->assignment_count($program_id, $company_id) > 0) {
+            return;
+        }
+
         $known = array_column($this->months($program_id, $company_id), 'id');
         $ids = array();
 
