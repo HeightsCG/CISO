@@ -10,7 +10,17 @@
             <input type="search" id="client_search" class="input roster__search" placeholder="Search clients" autocomplete="off" spellcheck="false" aria-label="Search clients">
         </div>
         <div class="panel__body panel__body--flush listpage__body listpage__body--empty">
-            <div class="clirows" id="clients_list" hidden></div>
+            <table class="data listpage__table" id="clients_table" hidden>
+                <thead>
+                    <tr>
+                        <th scope="col">Client</th>
+                        <th scope="col">Training</th>
+                        <th scope="col">Phishing</th>
+                        <th scope="col" class="num">People</th>
+                    </tr>
+                </thead>
+                <tbody id="clients_list"></tbody>
+            </table>
             <p class="tiles__empty" id="clients_loading"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading clients&hellip;</p>
             <div class="emptyset" id="clients_empty" hidden>
                 <span class="emptyset__icon"><i class="fa-regular fa-buildings" aria-hidden="true"></i></span>
@@ -21,62 +31,23 @@
     </div>
 </div>
 
-<div class="modal fade" data-bs-backdrop="static" id="assign_modal" tabindex="-1" aria-labelledby="assign_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="client_modal" tabindex="-1" aria-labelledby="client_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title" id="assign_modal_title">Assign Program</h2>
+                <h2 class="modal-title" id="client_modal_title"></h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="modal__lead" id="assign_client_name"></p>
-                <div class="row g-3">
-                    <div class="col-md-12 form-group">
-                        <label for="assign_program">Program</label>
-                        <select class="form-control" id="assign_program"></select>
-                    </div>
-                    <div class="col-md-12 form-group">
-                        <label for="assign_start">Starting</label>
-                        <select class="form-control" id="assign_start"></select>
-                    </div>
+                <p class="tiles__empty" id="client_loading"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading&hellip;</p>
+                <div class="row g-4" id="client_plan" hidden>
+                    <section class="col-md-6" id="client_training" aria-label="Training"></section>
+                    <section class="col-md-6" id="client_phishing" aria-label="Phishing"></section>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_assign" class="btn btn--primary">Assign Program</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" data-bs-backdrop="static" id="launch_modal" tabindex="-1" aria-labelledby="launch_modal_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="launch_modal_title">Launch Campaign</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p class="modal__lead" id="launch_client_name"></p>
-                <div class="row g-3">
-                    <div class="col-md-12 form-group">
-                        <label for="launch_template">Template</label>
-                        <select class="form-control" id="launch_template"></select>
-                    </div>
-                    <div class="col-md-12 form-group">
-                        <label for="launch_name">Campaign Name</label>
-                        <input type="text" class="form-control" id="launch_name" maxlength="200" placeholder="December password-reset test">
-                    </div>
-                    <div class="col-md-12 form-group">
-                        <label for="launch_when">Send</label>
-                        <input type="datetime-local" class="form-control" id="launch_when">
-                        <p class="form-hint">Leave blank to send at the next worker run.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_launch" class="btn btn--primary">Launch Campaign</button>
+                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_client_save" class="btn btn--primary">Save</button>
             </div>
         </div>
     </div>
@@ -86,16 +57,18 @@
 $(document).ready(function () {
 
     var clients = [];
-    var templates = [];
     var current = 0;
+    var detail = null;
+    var phishing = null;
+    var saved = '';
 
-    function latestChip(latest) {
-        if (!latest) {
-            return '<span class="clirow__none">No campaigns yet</span>';
+    function find(list, id) {
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === id) {
+                return list[i];
+            }
         }
-        var cls = latest.entered > 0 ? 'pill--bad' : (latest.campaign_status === 'Done' ? 'pill--on' : 'pill--wait');
-        return '<span class="pill ' + cls + '">' + esc(latest.campaign_status) + '</span>'
-            + '<span class="clirow__fig">' + latest.entered + ' entered of ' + latest.delivered + '</span>';
+        return null;
     }
 
     function build() {
@@ -105,18 +78,13 @@ $(document).ready(function () {
         for (var i = 0; i < clients.length; i++) {
 
             var c = clients[i];
-            var sub = c.people + (c.people === 1 ? ' person' : ' people')
-                + ' · ' + (c.program_name === '' ? 'No program' : esc(c.program_name));
 
-            html += '<div class="clirow" data-text="' + esc(c.company_name.toLowerCase()) + '">'
-                + '<a class="clirow__main rowlink" href="/clients/detail/id/' + c.id + '">'
-                + '<span class="clirow__name">' + esc(c.company_name) + '</span>'
-                + '<span class="clirow__sub">' + sub + '</span></a>'
-                + '<span class="clirow__latest">' + latestChip(c.latest) + '</span>'
-                + '<span class="clirow__actions">'
-                + '<button type="button" class="btn btn--secondary btn--sm" data-assign="' + c.id + '">Assign Program</button>'
-                + '<button type="button" class="btn btn--primary btn--sm" data-launch="' + c.id + '">Launch Campaign</button>'
-                + '</span></div>';
+            html += '<tr class="rowlink" data-text="' + esc(c.company_name.toLowerCase()) + '">'
+                + '<td><a class="rowlink__a listpage__name" href="#" data-client="' + c.id + '">' + esc(c.company_name) + '</a></td>'
+                + '<td>' + c.programs.map(esc).join('<br>') + '</td>'
+                + '<td>' + c.campaigns.map(esc).join('<br>') + '</td>'
+                + '<td class="num">' + c.people + '</td>'
+                + '</tr>';
         }
 
         $('#clients_list').html(html);
@@ -127,7 +95,7 @@ $(document).ready(function () {
         var term = $('#client_search').val().trim().toLowerCase();
         var shown = 0;
 
-        $('.clirow').each(function () {
+        $('#clients_list tr').each(function () {
             var match = term === '' || $(this).attr('data-text').indexOf(term) !== -1;
             $(this).prop('hidden', !match);
             if (match) {
@@ -135,137 +103,228 @@ $(document).ready(function () {
             }
         });
 
-        $('#clients_list').prop('hidden', shown === 0);
+        $('#clients_table').prop('hidden', shown === 0);
         $('#clients_loading').prop('hidden', true);
         $('#clients_empty').prop('hidden', shown > 0);
         $('#clients_empty_title').text(clients.length === 0 ? 'No Clients' : 'No Matches');
         $('#clients_empty_text').text(clients.length === 0 ? 'Clients you add appear here.' : 'No clients match.');
     }
 
-    $('#client_search').on('input', render);
-
-    function clientName(id) {
-        for (var i = 0; i < clients.length; i++) {
-            if (clients[i].id === id) {
-                return clients[i].company_name;
-            }
-        }
-        return '';
+    function option(value, label, selected) {
+        return '<option value="' + esc(String(value)) + '"' + (String(value) === String(selected) ? ' selected' : '') + '>' + esc(label) + '</option>';
     }
 
-    $('#clients_list').on('click', '[data-assign]', function () {
+    function setting(name, label, id, options) {
+        return '<select class="form-control" id="' + id + '" data-field="' + name + '" aria-label="' + label + '">' + options + '</select>';
+    }
 
-        current = Number($(this).attr('data-assign'));
-        $('#assign_client_name').text(clientName(current));
-        $('#assign_program').html('<option value="0">Loading&hellip;</option>');
-        $('#assign_start').html('');
+    function ordinal(day) {
 
-        ApiDataSvc.apiCall('post', 'training_client_load', {
-            client_id: current
+        var ends = {
+            1: 'st',
+            2: 'nd',
+            3: 'rd'
+        };
+
+        return day + (day > 10 && day < 14 ? 'th' : (ends[day % 10] || 'th'));
+    }
+
+    function planRow(kind, a, index) {
+
+        var phish = kind === 'phishing';
+        var list = phish ? phishing.campaigns : detail.programs;
+        var chosen = phish ? a.campaign_id : a.program_id;
+        var id = kind + '_' + index + '_';
+        var choices = '';
+        var starts = '';
+        var days = '';
+        var known = false;
+        var i;
+
+        for (i = 0; i < list.length; i++) {
+
+            if (list[i].complete === false && list[i].id !== chosen) {
+                continue;
+            }
+
+            choices += option(list[i].id, phish ? list[i].campaign_name : list[i].program_name, chosen);
+        }
+
+        for (i = 0; i < detail.start_months.length; i++) {
+            known = known || detail.start_months[i].value === a.start_month;
+            starts += option(detail.start_months[i].value, detail.start_months[i].label, a.start_month);
+        }
+
+        if (!known) {
+            starts = option(a.start_month, a.started, a.start_month) + starts;
+        }
+
+        for (i = 1; i <= 28; i++) {
+            days += option(i, ordinal(i), a.send_day);
+        }
+
+        return '<div class="cplan" data-kind="' + kind + '" data-id="' + a.id + '">'
+            + '<div class="cplan__head">'
+            + '<h3 class="cplan__title">' + (phish ? 'Phishing' : 'Training') + '</h3>'
+            + '<span class="form-check form-switch cplan__switch"><input type="checkbox" class="form-check-input" role="switch" id="' + id + 'on" aria-label="' + (phish ? 'Phishing on' : 'Training on') + '"' + (a.assignment_status === 'Active' ? ' checked' : '') + '></span>'
+            + '</div>'
+            + '<div class="cplan__fields">'
+            + '<select class="form-control cplan__choice" id="' + id + 'choice" data-field="choice" aria-label="' + (phish ? 'Phishing campaign' : 'Training program') + '">' + choices + '</select>'
+            + '<div class="cplan__when">'
+            + setting('start_month', 'Start month', id + 'start', starts)
+            + (phish ? setting('send_day', 'Send day', id + 'day', days) : '')
+            + '</div>'
+            + '</div>'
+            + '</div>';
+    }
+
+    function planRows(kind, assignments) {
+
+        var html = '';
+        var index = 0;
+
+        for (var i = 0; i < assignments.length; i++) {
+            if (assignments[i].assignment_status !== 'Completed') {
+                html += planRow(kind, assignments[i], index);
+                index++;
+            }
+        }
+
+        if (index === 0) {
+            html = planRow(kind, {
+                id: 0,
+                program_id: 0,
+                campaign_id: 0,
+                start_month: detail.this_month,
+                send_day: 15,
+                assignment_status: 'Off'
+            }, 0);
+        }
+
+        $('#client_' + kind).html(html);
+    }
+
+    function showPlan() {
+        $(this).find('.cplan__fields').prop('hidden', !$(this).find('.cplan__switch input').is(':checked'));
+    }
+
+    function renderPlan() {
+
+        if (detail === null || phishing === null) {
+            return;
+        }
+
+        planRows('training', detail.assignments);
+        planRows('phishing', phishing.assignments);
+        $('.cplan').each(showPlan);
+        $('#client_loading').prop('hidden', true);
+        $('#client_plan').prop('hidden', false);
+        saved = collect('training') + collect('phishing');
+    }
+
+    function loadPart(action, done) {
+
+        var id = current;
+
+        ApiDataSvc.apiCall('post', action, {
+            client_id: id
         }, function (data) {
 
             var obj = JSON.parse(data);
+
+            if (id !== current) {
+                return;
+            }
 
             if (!obj.success) {
                 toastr.error(obj.message);
                 return;
             }
 
-            var opts = '';
-            for (var i = 0; i < obj.programs.length; i++) {
-                opts += '<option value="' + obj.programs[i].id + '">' + esc(obj.programs[i].program_name) + '</option>';
-            }
-            $('#assign_program').html(opts === '' ? '<option value="0">No programs built yet</option>' : opts);
+            done(obj);
+            renderPlan();
+        });
+    }
 
-            var starts = '';
-            for (var j = 0; j < obj.start_months.length; j++) {
-                starts += '<option value="' + esc(obj.start_months[j].value) + '">' + esc(obj.start_months[j].label) + '</option>';
-            }
-            $('#assign_start').html(starts);
+    $('#client_search').on('input', render);
+
+    $('#clients_list').on('click', '[data-client]', function (e) {
+
+        e.preventDefault();
+
+        current = Number($(this).attr('data-client'));
+        detail = null;
+        phishing = null;
+        $('#client_modal_title').text(find(clients, current).company_name);
+        $('#client_loading').prop('hidden', false);
+        $('#client_plan').prop('hidden', true);
+        $('#do_client_save').prop('disabled', true);
+        modal('client_modal').show();
+
+        loadPart('training_client_load', function (obj) {
+            detail = obj;
         });
 
-        new bootstrap.Modal('#assign_modal').show();
+        loadPart('training_phish_client_load', function (obj) {
+            phishing = obj;
+        });
     });
 
-    $('#do_assign').click(function () {
+    $('#client_plan').on('change', '.cplan__switch input', function () {
 
-        var program = $('#assign_program').val();
+        var box = $(this).closest('.cplan');
 
-        if (!program || program === '0') {
-            toastr.error('Choose a program.');
+        if ($(this).is(':checked') && box.find('[data-field=choice] option').length === 0) {
+            $(this).prop('checked', false);
+            toastr.error(box.attr('data-kind') === 'phishing' ? 'Build a campaign on the Phishing tab first.' : 'Build a program on the Programs tab first.');
             return;
         }
 
-        set_loading('#do_assign', true);
+        box.each(showPlan);
+    });
 
-        ApiDataSvc.apiCall('post', 'training_client_assign', {
+    $('#client_plan').on('change', 'select, input', function () {
+        $('#do_client_save').prop('disabled', collect('training') + collect('phishing') === saved);
+    });
+
+    function collect(kind) {
+
+        var rows = [];
+
+        $('#client_' + kind + ' .cplan').each(function () {
+
+            var row = {
+                id: Number($(this).attr('data-id')),
+                off: !$(this).find('.cplan__switch input').is(':checked')
+            };
+
+            $(this).find('[data-field]').each(function () {
+                var name = $(this).attr('data-field');
+                row[name] = name === 'start_month' ? $(this).val() : Number($(this).val());
+            });
+
+            rows.push(row);
+        });
+
+        return JSON.stringify(rows);
+    }
+
+    $('#do_client_save').click(function () {
+
+        set_loading('#do_client_save', true);
+
+        ApiDataSvc.apiCall('post', 'training_client_plan_save', {
             client_id: current,
-            program_id: program,
-            start_month: $('#assign_start').val()
+            training: collect('training'),
+            phishing: collect('phishing')
         }, function (data) {
 
             var obj = JSON.parse(data);
-            set_loading('#do_assign', false);
+            set_loading('#do_client_save', false);
 
             if (obj.success) {
-                bootstrap.Modal.getInstance('#assign_modal').hide();
-                toastr.success(obj.message);
-                load();
-            } else {
-                toastr.error(obj.message);
-            }
-        });
-    });
-
-    $('#clients_list').on('click', '[data-launch]', function () {
-
-        current = Number($(this).attr('data-launch'));
-        $('#launch_client_name').text(clientName(current));
-        $('#launch_name').val('');
-        $('#launch_when').val('');
-
-        var ready = templates.filter(function (t) {
-            return t.template_status === 'Ready';
-        });
-
-        if (ready.length === 0) {
-            toastr.error('Mark a template Ready on the Phishing tab first.');
-            return;
-        }
-
-        var opts = '';
-        for (var i = 0; i < ready.length; i++) {
-            opts += '<option value="' + ready[i].id + '">' + esc(ready[i].template_name) + '</option>';
-        }
-        $('#launch_template').html(opts);
-
-        new bootstrap.Modal('#launch_modal').show();
-    });
-
-    $('#do_launch').click(function () {
-
-        var template = $('#launch_template').val();
-
-        if (!template || template === '0') {
-            toastr.error('Choose a template.');
-            return;
-        }
-
-        set_loading('#do_launch', true);
-
-        ApiDataSvc.apiCall('post', 'training_phish_campaign_create', {
-            client_id: current,
-            template_id: template,
-            campaign_name: $('#launch_name').val().trim(),
-            scheduled_at: $('#launch_when').val()
-        }, function (data) {
-
-            var obj = JSON.parse(data);
-            set_loading('#do_launch', false);
-
-            if (obj.success) {
-                bootstrap.Modal.getInstance('#launch_modal').hide();
-                toastr.success(obj.message);
+                modal('client_modal').hide();
+                toastr.success($('#client_modal_title').text() + ' saved.');
                 load();
             } else {
                 toastr.error(obj.message);
@@ -285,13 +344,6 @@ $(document).ready(function () {
             }
         });
     }
-
-    ApiDataSvc.apiCall('post', 'training_phish_templates_list', {}, function (data) {
-        var obj = JSON.parse(data);
-        if (obj.success) {
-            templates = obj.templates;
-        }
-    });
 
     load();
 

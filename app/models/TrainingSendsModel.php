@@ -88,21 +88,21 @@ class TrainingSendsModel extends Model
     }
 
     /**
-     * A remedial training send queued when a person fails a phishing campaign.
-     * Keyed by the campaign (month_number = campaign id, client_program_id 0) so
-     * one person can be remediated once per campaign without clashing with their
+     * A remedial training send queued when a person fails a phishing test.
+     * Keyed by the test (month_number = test id, client_program_id 0) so
+     * one person can be remediated once per test without clashing with their
      * monthly program sends, and marked emailed now because the teachable page is
      * its delivery: the monthly worker never re-emails it. Returns the send id, or
-     * the existing one for this campaign.
+     * the existing one for this test.
      */
-    public function create_remediation_send(int $company_id, int $client_id, int $person_id, int $campaign_id, int $module_id, string $module_title, string $due_at): int
+    public function create_remediation_send(int $company_id, int $client_id, int $person_id, int $test_id, int $module_id, string $module_title, string $due_at): int
     {
-        if ($this->has_send(0, $person_id, $campaign_id)) {
+        if ($this->has_send(0, $person_id, $test_id)) {
             $where = array(
                 'person_id' => $person_id,
-                'campaign_id' => $campaign_id
+                'test_id' => $test_id
             );
-            $rows = parent::select("SELECT id FROM training_sends WHERE client_program_id = 0 and person_id = :person_id and month_number = :campaign_id", $where);
+            $rows = parent::select("SELECT id FROM training_sends WHERE client_program_id = 0 and person_id = :person_id and month_number = :test_id", $where);
 
             return count($rows) === 1 ? (int) $rows[0]['id'] : 0;
         }
@@ -112,7 +112,7 @@ class TrainingSendsModel extends Model
             'client_id' => $client_id,
             'person_id' => $person_id,
             'client_program_id' => 0,
-            'month_number' => $campaign_id,
+            'month_number' => $test_id,
             'module_id' => $module_id,
             'module_title' => mb_substr($module_title, 0, 150),
             'calendar_month' => date('Y-m'),
@@ -179,16 +179,67 @@ class TrainingSendsModel extends Model
         parent::update('training_sends', $data, 'id = :id and company_id = :company_id and video_done_at IS NULL', $where);
     }
 
+    /**
+     * Finishes a send and records its assessment once: the correct and total
+     * answer counts, the passing score in force for the client at that moment,
+     * and the resulting Passed or Failed. The finished_at IS NULL guard makes it
+     * run exactly once, so a later passing-score change never rewrites history.
+     * Completion and assessment are separate: a failed assessment still finishes.
+     */
     public function mark_finished(int $company_id, int $send_id): void
     {
+        $send = $this->get_send($send_id, $company_id);
+
+        if ($send === null || $send['finished_at'] !== null) {
+            return;
+        }
+
+        $answers = $this->answers($send_id, $company_id);
+        $total = count($answers);
+        $correct = 0;
+
+        foreach ($answers as $answer) {
+            if ((int) $answer['is_correct'] === 1) {
+                $correct++;
+            }
+        }
+
+        $pass = (int) (new TrainingModel())->settings($company_id, (int) $send['client_id'])['pass_score'];
+        $score = $total > 0 ? (int) round($correct / $total * 100) : 100;
         $data = array(
-            'finished_at' => TrainingModel::now()
+            'finished_at' => TrainingModel::now(),
+            'correct_count' => $correct,
+            'question_count' => $total,
+            'pass_score' => $pass,
+            'assessment_result' => $score >= $pass ? 'Passed' : 'Failed'
         );
         $where = array(
             'id' => $send_id,
             'company_id' => $company_id
         );
         parent::update('training_sends', $data, 'id = :id and company_id = :company_id and finished_at IS NULL', $where);
+    }
+
+    /** The recorded assessment of a finished send: result, correct, total and the required score. Null before it finishes. */
+    public function assessment(int $company_id, int $send_id)
+    {
+        $send = $this->get_send($send_id, $company_id);
+
+        if ($send === null || $send['finished_at'] === null || $send['assessment_result'] === null) {
+            return null;
+        }
+
+        $total = (int) $send['question_count'];
+        $correct = (int) $send['correct_count'];
+
+        return array(
+            'result' => (string) $send['assessment_result'],
+            'passed' => $send['assessment_result'] === 'Passed',
+            'score' => $total > 0 ? (int) round($correct / $total * 100) : 100,
+            'correct' => $correct,
+            'total' => $total,
+            'required' => (int) $send['pass_score']
+        );
     }
 
     /** Finishes open sends of a module whose video is done and every remaining question is answered. */

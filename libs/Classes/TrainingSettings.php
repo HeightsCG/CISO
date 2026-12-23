@@ -15,8 +15,11 @@ class TrainingSettings
         'send_time',
         'due_window_days',
         'email_subject',
-        'email_message'
+        'email_message',
+        'pass_score'
     );
+
+    const DEFAULT_PASS_SCORE = 80;
 
     /** Tag => plain name, in the order the picker shows them. */
     const MERGE_FIELDS = array(
@@ -37,7 +40,8 @@ class TrainingSettings
             'send_time' => '09:00',
             'due_window_days' => 30,
             'email_subject' => 'Your {{MONTH_NAME}} Training Is Ready',
-            'email_message' => "Hello {{FIRST_NAME}},\n\nYour {{MONTH_NAME}} training is ready. Watch the video and answer the questions by {{DUE_DATE}}.\n\n{{TRAINING_LINK}}\n\nThank you,\n{{FIRM_NAME}}"
+            'email_message' => "Hello {{FIRST_NAME}},\n\nYour {{MONTH_NAME}} training is ready. Watch the video and answer the questions by {{DUE_DATE}}.\n\n{{TRAINING_LINK}}\n\nThank you,\n{{FIRM_NAME}}",
+            'pass_score' => self::DEFAULT_PASS_SCORE
         );
     }
 
@@ -107,7 +111,7 @@ class TrainingSettings
      * error is '' when every value is valid. Subject and message are taken in
      * display form.
      */
-    public static function validate(string $send_day, string $send_time, string $due_window_days, string $email_subject, string $email_message): array
+    public static function validate(string $send_day, string $send_time, string $due_window_days, string $email_subject, string $email_message, string $pass_score = ''): array
     {
         if (!ctype_digit($send_day) || (int) $send_day < 1 || (int) $send_day > 28) {
             return array('Choose a Send Day.', array());
@@ -140,12 +144,19 @@ class TrainingSettings
             return array('Email Message is too long.', array());
         }
 
+        $pass = $pass_score === '' ? (string) self::DEFAULT_PASS_SCORE : $pass_score;
+
+        if (!ctype_digit($pass) || (int) $pass < 0 || (int) $pass > 100) {
+            return array('Passing score must be between 0 and 100.', array());
+        }
+
         return array('', array(
             'send_day' => (int) $send_day,
             'send_time' => $send_time,
             'due_window_days' => (int) $due_window_days,
             'email_subject' => self::from_display($subject),
-            'email_message' => self::from_display($message)
+            'email_message' => self::from_display($message),
+            'pass_score' => (int) $pass
         ));
     }
 }

@@ -81,7 +81,7 @@ $(document).ready(function () {
             shown++;
 
             html += '<tr class="rowlink">'
-                + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + programs[i].id + '">' + esc(programs[i].program_name) + '</a>' + (programs[i].program_description !== '' ? '<span class="listpage__sub">' + esc(programs[i].program_description) + '</span>' : '') + '</td>'
+                + '<td><a class="rowlink__a listpage__name" href="/training/program/id/' + programs[i].id + '">' + esc(programs[i].program_name) + '</a>' + (programs[i].program_description !== '' ? '<span class="listpage__sub">' + esc(programs[i].program_description) + '</span>' : '') + (programs[i].complete ? '' : '<span class="listpage__sub"><span class="rollup__dot is-partial"></span>' + (programs[i].months === 0 ? 'No months yet' : programs[i].unready_months.toLocaleString('en-US') + (programs[i].unready_months === 1 ? ' month needs a published module' : ' months need a published module')) + '</span>') + '</td>'
                 + '<td class="num">' + programs[i].months.toLocaleString('en-US') + '</td>'
                 + '<td class="num">' + programs[i].clients_assigned.toLocaleString('en-US') + '</td>'
                 + '</tr>';

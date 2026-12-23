@@ -96,6 +96,8 @@ trait TrainingApiPrograms
                 'program_name' => $row['program_name'],
                 'program_description' => $row['program_description'],
                 'months' => (int) $row['months'],
+                'unready_months' => (int) $row['unready_months'],
+                'complete' => (int) $row['months'] > 0 && (int) $row['unready_months'] === 0,
                 'clients_assigned' => (int) $row['clients_assigned']
             );
         }

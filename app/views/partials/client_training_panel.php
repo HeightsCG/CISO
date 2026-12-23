@@ -20,7 +20,6 @@
                     <th scope="col">Started</th>
                     <th scope="col">Status</th>
                     <th scope="col">Current Month</th>
-                    <th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>
                 </tr>
             </thead>
             <tbody id="training_assignments_list"></tbody>
@@ -52,7 +51,6 @@
                             <th scope="col">Name</th>
                             <th scope="col">Email</th>
                             <th scope="col">This Month</th>
-                            <th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody id="training_people_list"></tbody>
@@ -84,9 +82,16 @@
                                     <label for="training_send_time">Send Time</label>
                                     <select id="training_send_time" class="selectpicker" data-style="form-control" data-width="100%" data-size="8" data-container="body"></select>
                                 </div>
-                                <div class="col-md-12 form-group">
+                                <div class="col-md-6 form-group">
                                     <label for="training_due_window">Days to Finish</label>
                                     <input type="text" class="form-control" id="training_due_window" inputmode="numeric" maxlength="3" autocomplete="off">
+                                </div>
+                                <div class="col-md-6 form-group">
+                                    <label for="training_pass_score">Passing Score</label>
+                                    <div class="input-suffix">
+                                        <input type="text" class="form-control" id="training_pass_score" inputmode="numeric" maxlength="3" autocomplete="off">
+                                        <span class="input-suffix__unit" aria-hidden="true">%</span>
+                                    </div>
                                 </div>
                             </div>
                         </section>
@@ -147,16 +152,26 @@
                 <div class="row g-3">
                     <div class="col-md-12 form-group">
                         <label for="training_assign_program">Program</label>
-                        <select id="training_assign_program" class="selectpicker" data-style="form-control" data-width="100%" data-live-search="true" data-size="8" data-container="body" title="Choose a program"></select>
+                        <select id="training_assign_program" class="selectpicker" data-style="form-control" data-width="100%" data-live-search="true" data-size="8" data-container="body"></select>
                     </div>
                     <div class="col-md-12 form-group">
                         <label for="training_assign_start">Start Month</label>
-                        <select id="training_assign_start" class="selectpicker" data-style="form-control" data-width="100%" data-size="8" data-container="body" title="Choose a month"></select>
+                        <select id="training_assign_start" class="selectpicker" data-style="form-control" data-width="100%" data-size="8" data-container="body"></select>
+                    </div>
+                    <div class="col-md-12 form-group" id="training_assign_status_field">
+                        <label for="training_assign_status">Status</label>
+                        <select id="training_assign_status" class="selectpicker" data-style="form-control" data-width="100%" data-container="body">
+                            <option value="0">Active</option>
+                            <option value="1">Paused</option>
+                        </select>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <span class="me-auto modal-footer__aux">
+                    <button type="button" id="do_training_assignment_remove" class="btn btn--destructive btn--trash" aria-label="Remove program" title="Remove program"><i class="fa-regular fa-trash-can"></i></button>
+                </span>
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_training_assign" class="btn btn--primary">Assign Program</button>
             </div>
         </div>
@@ -241,6 +256,9 @@
             </div>
             <div class="modal-body" id="training_person_body"></div>
             <div class="modal-footer">
+                <span class="me-auto modal-footer__aux">
+                    <button type="button" id="do_training_person_remove" class="btn btn--destructive btn--trash" aria-label="Remove person" title="Remove person"><i class="fa-regular fa-trash-can"></i></button>
+                </span>
                 <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
@@ -256,10 +274,13 @@ $(document).ready(function () {
         people: [],
         programs: [],
         start_months: [],
+        this_month: '',
         directory: null
     };
     var tc_channel = new BroadcastChannel('training_directory');
     var tc_parent = null;
+    var tc_assignment = null;
+    var tc_person_id = 0;
     var ts_target = 'training_email_message';
     var tc_confirm = null;
     var TC_EMAIL = /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/;
@@ -273,24 +294,6 @@ $(document).ready(function () {
         'Not Done': 'status--moderate'
     };
 
-    function tc_menu(id, label, items) {
-
-        var html = '<span class="dropdown tclient__menu">'
-            + '<button type="button" class="btn btn--tertiary btn--sm" data-bs-toggle="dropdown" data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false" aria-label="' + esc(label) + '" id="' + id + '"><i class="fa-regular fa-ellipsis"></i></button>'
-            + '<ul class="dropdown-menu dropdown-menu-end">';
-
-        for (var i = 0; i < items.length; i++) {
-
-            if (items[i].danger && i > 0 && !items[i - 1].danger) {
-                html += '<li><hr class="dropdown-divider"></li>';
-            }
-
-            html += '<li><button type="button" class="dropdown-item' + (items[i].danger ? ' dropdown-item--danger' : '') + '" data-action="' + items[i].action + '" data-id="' + items[i].id + '"><i class="fa-regular ' + items[i].icon + '"></i> ' + items[i].text + '</button></li>';
-        }
-
-        return html + '</ul></span>';
-    }
-
     function tc_render_assignments() {
 
         var html = '';
@@ -299,50 +302,12 @@ $(document).ready(function () {
         for (var i = 0; i < list.length; i++) {
 
             var a = list[i];
-            var items = [];
 
-            if (a.assignment_status === 'Active') {
-                items.push({
-                    action: 'pause',
-                    id: a.id,
-                    icon: 'fa-pause',
-                    text: 'Pause'
-                });
-            }
-
-            if (a.assignment_status === 'Paused') {
-                items.push({
-                    action: 'resume',
-                    id: a.id,
-                    icon: 'fa-play',
-                    text: 'Resume'
-                });
-            }
-
-            if (a.assignment_status !== 'Completed') {
-                items.push({
-                    action: 'end',
-                    id: a.id,
-                    icon: 'fa-stop',
-                    text: 'End',
-                    danger: true
-                });
-            }
-
-            items.push({
-                action: 'remove',
-                id: a.id,
-                icon: 'fa-trash-can',
-                text: 'Remove Program',
-                danger: true
-            });
-
-            html += '<tr>'
-                + '<td><span class="listpage__name">' + esc(a.program_name) + '</span></td>'
+            html += '<tr class="rowlink">'
+                + '<td><a class="rowlink__a listpage__name" href="#" data-assignment="' + a.id + '">' + esc(a.program_name) + '</a></td>'
                 + '<td>' + esc(a.started) + '</td>'
                 + '<td><span class="listpage__status"><span class="rollup__dot ' + (TC_ASSIGNMENT_TONE[a.assignment_status] || 'is-none') + '"></span>' + esc(a.assignment_status) + '</span></td>'
                 + '<td>' + (a.current_month > 0 ? 'Month ' + a.current_month + ' of ' + a.months : '') + '</td>'
-                + '<td class="actions">' + (items.length > 0 ? tc_menu('training_assignment_menu_' + a.id, 'Assignment actions', items) : '') + '</td>'
                 + '</tr>';
         }
 
@@ -364,15 +329,6 @@ $(document).ready(function () {
                 + '<td><a class="rowlink__a listpage__name" href="#" data-action="person" data-id="' + p.id + '">' + esc(p.person_name) + '</a></td>'
                 + '<td>' + esc(p.email) + '</td>'
                 + '<td>' + (p.this_month === '' ? '' : '<span class="status ' + (TC_MONTH_TONE[p.this_month] || '') + '">' + esc(p.this_month) + '</span>') + '</td>'
-                + '<td class="actions">' + tc_menu('training_person_menu_' + p.id, 'Person actions', [
-                    {
-                        action: 'remove',
-                        id: p.id,
-                        icon: 'fa-trash-can',
-                        text: 'Remove',
-                        danger: true
-                    }
-                ]) + '</td>'
                 + '</tr>';
         }
 
@@ -496,10 +452,11 @@ $(document).ready(function () {
         return null;
     }
 
-    function tc_fill(id, options) {
+    function tc_fill(id, options, value) {
+        $('#' + id).selectpicker('destroy');
         $('#' + id).html(options);
-        $('#' + id).selectpicker('refresh');
-        $('#' + id).selectpicker('val', '');
+        $('#' + id).selectpicker();
+        $('#' + id).selectpicker('val', String(value));
     }
 
     function tc_ask(title, text, label, run) {
@@ -516,90 +473,92 @@ $(document).ready(function () {
         }
     });
 
-    $('#do_training_assign_open').click(function () {
+    function tc_open_assign(assignment) {
 
         var programs = '';
         var months = '';
+        var known = false;
+        var ended = assignment !== null && assignment.assignment_status === 'Completed';
+
+        if (tc.programs.length === 0) {
+            toastr.error('Build a program on the Programs tab first.');
+            return;
+        }
+
+        tc_assignment = assignment;
 
         for (var i = 0; i < tc.programs.length; i++) {
             programs += '<option value="' + tc.programs[i].id + '" data-subtext="' + tc.programs[i].months + (tc.programs[i].months === 1 ? ' month' : ' months') + '">' + esc(tc.programs[i].program_name) + '</option>';
         }
 
         for (var j = 0; j < tc.start_months.length; j++) {
+            known = known || (assignment !== null && tc.start_months[j].value === assignment.start_month);
             months += '<option value="' + esc(tc.start_months[j].value) + '">' + esc(tc.start_months[j].label) + '</option>';
         }
 
-        tc_fill('training_assign_program', programs);
-        tc_fill('training_assign_start', months);
-
-        if (tc.start_months.length > 0) {
-            $('#training_assign_start').selectpicker('val', tc.start_months[0].value);
+        if (assignment !== null && !known) {
+            months = '<option value="' + esc(assignment.start_month) + '">' + esc(assignment.started) + '</option>' + months;
         }
 
+        $('#training_assign_program, #training_assign_start').prop('disabled', ended);
+        tc_fill('training_assign_program', programs, assignment === null ? tc.programs[0].id : assignment.program_id);
+        tc_fill('training_assign_start', months, assignment === null ? tc.this_month : assignment.start_month);
+        tc_fill('training_assign_status', $('#training_assign_status').html(), assignment !== null && assignment.assignment_status === 'Paused' ? 1 : 0);
+        $('#training_assign_status_field').prop('hidden', assignment === null || ended);
+        $('#training_assign_title').text(assignment === null ? 'Assign Program' : (ended ? 'Completed Program' : 'Edit Program'));
+        $('#do_training_assign').text(assignment === null ? 'Assign Program' : 'Save').prop('hidden', ended);
+        $('#do_training_assignment_remove').prop('hidden', assignment === null);
+
         modal('training_assign_modal').show();
+    }
+
+    function tc_save_plan(program_id, button) {
+        tc_call('training_client_plan_save', {
+            training: JSON.stringify([
+                {
+                    id: tc_assignment === null ? 0 : tc_assignment.id,
+                    choice: Number(program_id),
+                    start_month: $('#training_assign_start').val(),
+                    paused: Number($('#training_assign_status').val())
+                }
+            ])
+        }, button, function () {
+            modal('training_assign_modal').hide();
+        });
+    }
+
+    $('#do_training_assign_open').click(function () {
+        tc_open_assign(null);
     });
 
     $('#do_training_assign').click(function () {
-
-        var program_id = $('#training_assign_program').val() || '';
-        var start_month = $('#training_assign_start').val() || '';
-
-        if (program_id === '') {
-            toastr.error('Choose a program.');
-            return;
-        }
-
-        if (start_month === '') {
-            toastr.error('Choose a start month.');
-            return;
-        }
-
-        tc_call('training_client_assign', {
-            program_id: program_id,
-            start_month: start_month
-        }, '#do_training_assign', function () {
-            modal('training_assign_modal').hide();
-        });
+        tc_save_plan($('#training_assign_program').val(), '#do_training_assign');
     });
 
-    $('#training_assignments_list').on('click', '[data-action]', function () {
+    $('#training_assignments_list').on('click', '[data-assignment]', function (e) {
+        e.preventDefault();
+        tc_open_assign(tc_find(tc.assignments, parseInt($(this).attr('data-assignment'), 10)));
+    });
 
-        var id = parseInt($(this).attr('data-id'), 10);
-        var change = $(this).attr('data-action');
-        var assignment = tc_find(tc.assignments, id);
+    $('#do_training_assignment_remove').click(function () {
 
-        if (assignment === null) {
+        var assignment = tc_assignment;
+
+        if (assignment.assignment_status !== 'Completed') {
+            tc_save_plan(0, '#do_training_assignment_remove');
             return;
         }
 
-        if (change === 'remove') {
+        $('#training_assign_modal').one('hidden.bs.modal', function () {
             tc_ask('Remove Program', 'Remove ' + assignment.program_name + ' from this client? Its training history for this program is deleted too. This cannot be undone.', 'Remove Program', function () {
-                tc_call('training_client_assignment_change', {
-                    assignment_id: id,
-                    change: 'remove'
+                tc_call('training_client_assignment_remove', {
+                    assignment_id: assignment.id
                 }, '#do_training_confirm', function () {
                     modal('training_confirm_modal').hide();
                 });
             });
-            return;
-        }
-
-        if (change === 'end') {
-            tc_ask('End Program', 'End ' + assignment.program_name + ' for this client? No more months are sent.', 'End Program', function () {
-                tc_call('training_client_assignment_change', {
-                    assignment_id: id,
-                    change: 'end'
-                }, '#do_training_confirm', function () {
-                    modal('training_confirm_modal').hide();
-                });
-            });
-            return;
-        }
-
-        tc_call('training_client_assignment_change', {
-            assignment_id: id,
-            change: change
-        }, '#training_assignment_menu_' + id);
+        });
+        modal('training_assign_modal').hide();
     });
 
     $('#do_training_person_open').click(function () {
@@ -655,21 +614,20 @@ $(document).ready(function () {
             return;
         }
 
-        if ($(this).attr('data-action') === 'remove') {
-            tc_ask('Remove Person', 'Remove ' + person.person_name + ' from training?', 'Remove Person', function () {
-                tc_call('training_client_person_remove', {
-                    person_id: id
-                }, '#do_training_confirm', function () {
-                    modal('training_confirm_modal').hide();
-                });
-            });
-            return;
-        }
-
         tc_open_person(person);
     });
 
+    $('#do_training_person_remove').click(function () {
+        tc_call('training_client_person_remove', {
+            person_id: tc_person_id
+        }, '#do_training_person_remove', function () {
+            modal('training_person_modal').hide();
+        });
+    });
+
     function tc_open_person(person) {
+
+        tc_person_id = person.id;
 
         $('#training_person_title').text(person.person_name);
         $('#training_person_body').html('<p class="tiles__empty"><i class="fa-regular fa-spinner-third fa-spin" aria-hidden="true"></i> Loading&hellip;</p>');
@@ -915,6 +873,7 @@ $(document).ready(function () {
 
             $('#training_merge_menu').html(menu);
             $('#training_due_window').val(obj.settings.due_window_days);
+            $('#training_pass_score').val(obj.settings.pass_score);
             $('#training_email_subject').val(obj.settings.email_subject);
             $('#training_email_message').val(obj.settings.email_message);
             $('#training_settings_modal .form-control').removeClass('is-invalid');
@@ -932,6 +891,7 @@ $(document).ready(function () {
             send_day: $('#training_send_day').val() || '',
             send_time: $('#training_send_time').val() || '',
             due_window_days: $('#training_due_window').val().trim(),
+            pass_score: $('#training_pass_score').val().trim(),
             email_subject: $('#training_email_subject').val().trim(),
             email_message: $('#training_email_message').val().trim()
         };
@@ -941,6 +901,12 @@ $(document).ready(function () {
         if (values.due_window_days === '' || parseInt(values.due_window_days, 10) < 1) {
             $('#training_due_window').addClass('is-invalid').focus();
             toastr.error('Enter the number of days people have to finish.');
+            return;
+        }
+
+        if (values.pass_score === '' || parseInt(values.pass_score, 10) < 0 || parseInt(values.pass_score, 10) > 100) {
+            $('#training_pass_score').addClass('is-invalid').focus();
+            toastr.error('Passing score must be between 0 and 100.');
             return;
         }
 
@@ -972,6 +938,7 @@ $(document).ready(function () {
             if (obj.success) {
                 tc.programs = obj.programs;
                 tc.start_months = obj.start_months;
+                tc.this_month = obj.this_month;
                 tc_apply(obj);
             } else {
                 $('#training_assignments_empty').text(obj.message);

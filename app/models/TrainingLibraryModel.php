@@ -59,6 +59,37 @@ class TrainingLibraryModel extends Model
         return count($rows) === 1 ? $rows[0] : null;
     }
 
+    /**
+     * What a module still needs before it can be published and sent: a written
+     * lesson, a video, and at least one question. Returns the missing pieces in
+     * reading order, or an empty list when the module is ready. A module can be
+     * built up from drafts; this is only checked when it is made operational.
+     */
+    public function module_missing(int $module_id, int $company_id): array
+    {
+        $module = $this->get_module($module_id, $company_id);
+
+        if ($module === null) {
+            return array('the module');
+        }
+
+        $missing = array();
+
+        if (trim((string) $module['module_details']) === '') {
+            $missing[] = 'a written lesson';
+        }
+
+        if ((string) $module['video_key'] === '') {
+            $missing[] = 'a video';
+        }
+
+        if (count($this->questions($module_id, $company_id)) === 0) {
+            $missing[] = 'a question';
+        }
+
+        return $missing;
+    }
+
     /** Questions in order, choices decoded to a list of strings. */
     public function questions(int $module_id, int $company_id): array
     {

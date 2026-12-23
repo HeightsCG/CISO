@@ -112,14 +112,15 @@ class TrainingModel extends Model
         return $values;
     }
 
-    public function save_settings(int $company_id, int $client_id, int $send_day, string $send_time, int $due_window_days, string $email_subject, string $email_message, int $by): void
+    public function save_settings(int $company_id, int $client_id, int $send_day, string $send_time, int $due_window_days, string $email_subject, string $email_message, int $pass_score, int $by): void
     {
         $values = array(
             'send_day' => $send_day,
             'send_time' => $send_time,
             'due_window_days' => $due_window_days,
             'email_subject' => $email_subject,
-            'email_message' => $email_message
+            'email_message' => $email_message,
+            'pass_score' => $pass_score
         );
 
         foreach ($values as $key => $value) {

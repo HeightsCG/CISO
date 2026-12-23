@@ -88,10 +88,26 @@
             </section>
             <?php } ?>
 
-            <section class="take__card take__card--center" id="take_done" hidden>
-                <span class="emptyset__icon take__donemark"><i class="fa-regular fa-check" aria-hidden="true"></i></span>
-                <h2 class="take__prompt" tabindex="-1">You&rsquo;re done</h2>
-                <p class="take__text">Your training for this month is finished.</p>
+            <section class="take__card take__done" id="take_done" hidden>
+                <div class="take__scroll">
+                    <span class="emptyset__icon take__donemark"><i class="fa-regular fa-check" aria-hidden="true"></i></span>
+                    <h2 class="take__prompt" tabindex="-1">Training Complete</h2>
+                    <p class="take__text">You watched the video and answered every question. This month&rsquo;s training is complete.</p>
+
+                    <div class="take__assess" id="take_assess" hidden>
+                        <p class="take__assess-result" id="take_assess_result"></p>
+                        <dl class="take__scoreline">
+                            <div><dt>Your Score</dt><dd id="take_score_pct"></dd></div>
+                            <div><dt>Correct Answers</dt><dd id="take_score_correct"></dd></div>
+                            <div><dt>Required Score</dt><dd id="take_score_required"></dd></div>
+                        </dl>
+                        <p class="take__assess-note" id="take_assess_note"></p>
+                        <div class="take__review" id="take_review" hidden>
+                            <h3 class="take__review-title">What to review</h3>
+                            <div id="take_review_list"></div>
+                        </div>
+                    </div>
+                </div>
             </section>
         </div>
     </div>
@@ -107,6 +123,61 @@ $(document).ready(function () {
     var unlocked = <?php echo $this->take['video_done'] || $this->take['finished'] ? 'true' : 'false'; ?>;
     var video = document.getElementById('take_video');
     var furthest = 0;
+    var passScore = <?php echo (int) $this->take['pass_score']; ?>;
+    var totalQuestions = <?php echo count($this->take['questions']); ?>;
+    var serverAssessment = <?php echo json_encode($this->take['assessment'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var serverMissed = <?php echo json_encode($this->take['missed'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    var liveCorrect = 0;
+    var liveMissed = [];
+    var resultShown = false;
+
+    function render_result() {
+
+        if (resultShown) {
+            return;
+        }
+
+        resultShown = true;
+
+        var a = serverAssessment;
+        var missed = serverMissed || [];
+
+        if (a === null) {
+            if (totalQuestions === 0) {
+                return;
+            }
+            var score = Math.round(liveCorrect / totalQuestions * 100);
+            a = {
+                passed: score >= passScore,
+                score: score,
+                correct: liveCorrect,
+                total: totalQuestions,
+                required: passScore
+            };
+            missed = liveMissed;
+        }
+
+        if (a.total === 0) {
+            return;
+        }
+
+        $('#take_assess_result').text('Assessment Result: ' + (a.passed ? 'Passed' : 'Failed')).attr('data-pass', a.passed ? '1' : '0');
+        $('#take_score_pct').text(a.score + '%');
+        $('#take_score_correct').text(a.correct + ' of ' + a.total);
+        $('#take_score_required').text(a.required + '%');
+        $('#take_assess_note').text(a.passed ? 'You met the required score for this assessment.' : 'You did not meet the required score. Your training is still complete; review the explanations below.');
+
+        if (missed.length > 0) {
+            var html = '';
+            for (var i = 0; i < missed.length; i++) {
+                html += '<div class="take__review-item"><p class="take__review-q">' + esc(missed[i].question_text) + '</p>' + (missed[i].explanation === '' ? '' : '<p class="take__review-x">' + esc(missed[i].explanation) + '</p>') + '</div>';
+            }
+            $('#take_review_list').html(html);
+            $('#take_review').prop('hidden', false);
+        }
+
+        $('#take_assess').prop('hidden', false);
+    }
 
     function show_step(focus) {
 
@@ -116,6 +187,10 @@ $(document).ready(function () {
         $('#take_side').prop('hidden', false);
         $('.take__card').prop('hidden', true);
         card.prop('hidden', false);
+
+        if (card.attr('id') === 'take_done') {
+            render_result();
+        }
 
         if (focus) {
             card.find('.take__prompt')[0].focus();
@@ -212,6 +287,22 @@ $(document).ready(function () {
             question.attr('data-answering', '0');
 
             if (obj.success) {
+                if (obj.is_correct) {
+                    liveCorrect++;
+                } else {
+                    liveMissed.push({
+                        question_text: question.find('.take__prompt').text(),
+                        explanation: obj.explanation
+                    });
+                }
+                if (obj.finished) {
+                    if (obj.assessment) {
+                        serverAssessment = obj.assessment;
+                    }
+                    if (obj.missed) {
+                        serverMissed = obj.missed;
+                    }
+                }
                 button.addClass(obj.is_correct ? 'is-right' : 'is-wrong').find('.take__radio').html('<i class="fa-solid ' + (obj.is_correct ? 'fa-check' : 'fa-xmark') + '"></i>');
                 question.find('.take__verdict').text(obj.is_correct ? 'Correct' : 'Incorrect');
                 question.find('.take__explanation').text(obj.explanation);

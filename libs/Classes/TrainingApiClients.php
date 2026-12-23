@@ -1,7 +1,7 @@
 <?php
 /**
  * The Training panel on the client page, for ApiController: assigned
- * programs (Assign, Pause, Resume, End), the client's people (Add, Import
+ * programs (changed through training_client_plan_save), the client's people (Add, Import
  * CSV, Remove, and each person's months), and the Microsoft or Google
  * directory connection. Firm staff only; connecting and disconnecting a
  * directory is for a firm admin. Every action checks the client belongs to
@@ -157,7 +157,9 @@ trait TrainingApiClients
             $programs[] = array(
                 'id' => (int) $program['id'],
                 'program_name' => $program['program_name'],
-                'months' => (int) $program['months']
+                'months' => (int) $program['months'],
+                'unready_months' => (int) $program['unready_months'],
+                'complete' => (int) $program['months'] > 0 && (int) $program['unready_months'] === 0
             );
         }
 
@@ -172,41 +174,8 @@ trait TrainingApiClients
         exit;
     }
 
-    public function training_client_assignAction()
-    {
-        if (!TrainingAccess::api_staff()) {
-            exit;
-        }
-
-        $client = $this->training_client_or_fail($this->t_int('client_id'));
-
-        if ($client === null) {
-            exit;
-        }
-
-        $program = (new TrainingProgramsModel())->get_program($this->t_int('program_id'), TrainingAccess::firm_id());
-        $start = $this->t_input('start_month');
-
-        if ($program === null) {
-            $this->t_fail('Choose a program.');
-            exit;
-        }
-
-        if (!TrainingClientsModel::valid_month($start)) {
-            $this->t_fail('Choose a start month.');
-            exit;
-        }
-
-        $this->clients_model()->assign(TrainingAccess::firm_id(), (int) $client['id'], (int) $program['id'], $start, TrainingAccess::user_id());
-
-        $this->t_ok('Program assigned.', array(
-            'assignments' => $this->client_assignments_payload((int) $client['id'])
-        ));
-        exit;
-    }
-
-    /** Pause, Resume or End one assignment: change is pause, resume or end. */
-    public function training_client_assignment_changeAction()
+    /** Deletes one assignment with its training history. */
+    public function training_client_assignment_removeAction()
     {
         if (!TrainingAccess::api_staff()) {
             exit;
@@ -220,31 +189,15 @@ trait TrainingApiClients
 
         $firm = TrainingAccess::firm_id();
         $assignment = $this->clients_model()->get_assignment($this->t_int('assignment_id'), $firm, (int) $client['id']);
-        $change = $this->t_input('change');
 
         if ($assignment === null) {
             $this->t_fail('Assignment not found.');
             exit;
         }
 
-        if ($change === 'pause' && $assignment['assignment_status'] === 'Active') {
-            $this->clients_model()->pause($firm, $assignment, $this->client_month((int) $client['id']));
-            $message = 'Program paused.';
-        } elseif ($change === 'resume' && $assignment['assignment_status'] === 'Paused') {
-            $this->clients_model()->resume($firm, $assignment, $this->client_month((int) $client['id']));
-            $message = 'Program resumed.';
-        } elseif ($change === 'remove') {
-            $this->clients_model()->remove_assignment($firm, (int) $assignment['id']);
-            $message = 'Program removed.';
-        } elseif ($change === 'end' && $assignment['assignment_status'] !== 'Completed') {
-            $this->clients_model()->complete($firm, $assignment);
-            $message = 'Program ended.';
-        } else {
-            $this->t_fail('That change is not possible for this program.');
-            exit;
-        }
+        $this->clients_model()->remove_assignment($firm, (int) $assignment['id']);
 
-        $this->t_ok($message, array(
+        $this->t_ok('Program removed.', array(
             'assignments' => $this->client_assignments_payload((int) $client['id'])
         ));
         exit;

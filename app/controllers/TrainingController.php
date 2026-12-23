@@ -57,7 +57,23 @@ class TrainingController extends Controller
         $this->view->render();
     }
 
-    /** The client hub: assign a program and launch a campaign per client. */
+    /** One phishing campaign: /training/campaign/id/<campaign id>. */
+    public function campaignAction()
+    {
+        $campaign = TrainingPhishModel::phish_ready() ? (new TrainingPhishCampaignsModel())->get_campaign((int) Main::get_param('id'), TrainingAccess::firm_id()) : null;
+
+        if ($campaign === null) {
+            Errors::page_not_found();
+            return;
+        }
+
+        $this->view->campaign_id = (int) $campaign['id'];
+        $this->view->crumb_title = (string) $campaign['campaign_name'];
+        $this->view->campaign_description = (string) $campaign['campaign_description'];
+        $this->view->render();
+    }
+
+    /** The client hub: each client's training programs and phishing campaigns. */
     public function clientsAction()
     {
         $this->view->render();
@@ -318,7 +334,7 @@ class TrainingController extends Controller
 
         $sends = new TrainingSendsModel();
         $due_at = (new DateTimeImmutable('now'))->modify('+14 days')->format('Y-m-d H:i:s');
-        $send_id = $sends->create_remediation_send($company_id, (int) $target['client_id'], (int) $target['person_id'], (int) $target['campaign_id'], (int) $module['id'], (string) $module['title'], $due_at);
+        $send_id = $sends->create_remediation_send($company_id, (int) $target['client_id'], (int) $target['person_id'], (int) $target['test_id'], (int) $module['id'], (string) $module['title'], $due_at);
 
         if ($send_id > 0) {
             (new TrainingPhishModel())->set_remediation($company_id, (int) $target['id'], $send_id);

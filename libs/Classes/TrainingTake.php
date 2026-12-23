@@ -135,6 +135,19 @@ class TrainingTake
         }
 
         $video_key = (string) ($module['video_key'] ?? '');
+        $client_id = $send === null ? 0 : (int) $send['client_id'];
+        $pass_score = (int) (new TrainingModel())->settings($company_id, $client_id)['pass_score'];
+        $assessment = $finished && $send !== null ? (new TrainingSendsModel())->assessment($company_id, (int) $send['id']) : null;
+        $missed = array();
+
+        foreach ($questions as $question) {
+            if ($question['answered'] && !$question['is_correct']) {
+                $missed[] = array(
+                    'question_text' => $question['question_text'],
+                    'explanation' => $question['explanation']
+                );
+            }
+        }
 
         return array(
             'title' => $send === null ? (string) $module['title'] : (string) $send['module_title'],
@@ -146,6 +159,9 @@ class TrainingTake
             'finished' => $finished,
             'due' => $send === null ? '' : date('F j, Y', strtotime((string) $send['due_at'])),
             'preview' => $send === null,
+            'pass_score' => $pass_score,
+            'assessment' => $assessment,
+            'missed' => $missed,
             'questions' => $questions
         );
     }
@@ -195,11 +211,41 @@ class TrainingTake
             return array('This question has already been answered.', null);
         }
 
-        if (self::all_answered($questions, $sends->answers((int) $send['id'], $company_id))) {
+        $saved = $sends->answers((int) $send['id'], $company_id);
+
+        if (self::all_answered($questions, $saved)) {
             $sends->mark_finished($company_id, (int) $send['id']);
             $result['finished'] = true;
+            $result['assessment'] = $sends->assessment($company_id, (int) $send['id']);
+            $result['missed'] = self::missed_list($questions, $sends->answers((int) $send['id'], $company_id));
         }
 
         return array('', $result);
+    }
+
+    /** The wrong answers with the question and its explanation, for the results screen. */
+    private static function missed_list(array $questions, array $answers): array
+    {
+        $by_number = array();
+
+        foreach ($questions as $question) {
+            $by_number[(int) $question['question_number']] = $question;
+        }
+
+        $missed = array();
+
+        foreach ($answers as $answer) {
+            if ((int) $answer['is_correct'] === 1) {
+                continue;
+            }
+
+            $question = $by_number[(int) $answer['question_number']] ?? null;
+            $missed[] = array(
+                'question_text' => $question === null ? (string) $answer['question_text'] : (string) $question['question_text'],
+                'explanation' => $question === null ? '' : (string) $question['explanation']
+            );
+        }
+
+        return $missed;
     }
 }

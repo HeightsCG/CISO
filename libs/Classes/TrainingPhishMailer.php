@@ -1,6 +1,6 @@
 <?php
 /**
- * Builds one simulated phishing email from a campaign's snapshot and hands it
+ * Builds one simulated phishing email from a test's snapshot and hands it
  * to the mailbox-injection provider (TrainingPhishProvider). The lure link and
  * the open pixel both carry the target's token. Delivery reaches a real mailbox
  * only in production with training_phish_live = 1; everywhere else the composed
@@ -42,6 +42,7 @@ class TrainingPhishMailer
         return array(
             'PERSON_NAME' => $name,
             'FIRST_NAME' => $name === '' ? '' : explode(' ', $name)[0],
+            'EMAIL' => (string) ($target['email'] ?? ''),
             'CLIENT_NAME' => (string) ($client['company_name'] ?? ''),
             'FIRM_NAME' => (string) ($firm['company_name'] ?? '')
         );
@@ -52,13 +53,13 @@ class TrainingPhishMailer
      * body's %%PHISH_LINK%% placeholders become the tracked lure link, and a 1x1
      * open pixel is appended.
      */
-    public static function compose(array $campaign, array $target, array $client, array $firm): array
+    public static function compose(array $test, array $target, array $client, array $firm): array
     {
         $values = self::values($target, $client, $firm);
-        $subject = trim(preg_replace('/\s+/', ' ', TrainingSettings::fill((string) $campaign['email_subject'], $values)));
+        $subject = trim(preg_replace('/\s+/', ' ', TrainingSettings::fill((string) $test['email_subject'], $values)));
         $token = (string) $target['phish_token'];
         $link = self::h(self::click_url($token));
-        $body = TrainingSettings::fill((string) $campaign['email_body'], $values);
+        $body = TrainingSettings::fill((string) $test['email_body'], $values);
         $body = str_replace(self::h(self::LINK_MARK), self::LINK_MARK, $body);
 
         if (strpos($body, self::LINK_MARK) === false) {
@@ -77,9 +78,9 @@ class TrainingPhishMailer
      * delivered is true when a mailbox received it (always false off production),
      * error is '' unless injection failed.
      */
-    public static function deliver(array $campaign, array $target, array $client, array $firm, $connection): array
+    public static function deliver(array $test, array $target, array $client, array $firm, $connection): array
     {
-        list($subject, $body) = self::compose($campaign, $target, $client, $firm);
+        list($subject, $body) = self::compose($test, $target, $client, $firm);
 
         if (!self::live_enabled()) {
             return array(false, '');
@@ -89,6 +90,6 @@ class TrainingPhishMailer
             return array(false, 'No directory connection for this client.');
         }
 
-        return TrainingPhishProvider::inject($connection, $campaign, $target, $subject, $body);
+        return TrainingPhishProvider::inject($connection, $test, $target, $subject, $body);
     }
 }

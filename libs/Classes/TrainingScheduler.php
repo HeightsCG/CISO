@@ -108,10 +108,12 @@ class TrainingScheduler
     }
 
     /**
-     * Sends every scheduled phishing campaign whose time has come: one target per
-     * live person, delivered through the client's mailbox connection (logged only
-     * off production), then the campaign is marked Done. Keyed by person so a
-     * re-run never doubles a target. Returns the number of targets delivered.
+     * Runs each Active phishing campaign: once its Send Day and the client's Send
+     * Time have passed this month, the month's email goes to every live person as
+     * one test. Past the last month the assignment is Completed. A month with no
+     * email sends nothing. A test is keyed by assignment and month and its
+     * targets by person, so a re-run resumes a test cut short and never doubles
+     * one. Returns the number of emails sent (logged only off production).
      */
     private function run_phishing(DateTimeImmutable $now, int $only_firm): int
     {
@@ -119,37 +121,82 @@ class TrainingScheduler
             return 0;
         }
 
-        $model = new TrainingPhishModel();
-        $directory = new TrainingDirectoryModel();
-        $when = self::db_time($now);
+        $campaigns = new TrainingPhishCampaignsModel();
         $delivered = 0;
 
-        foreach ($model->due_campaigns($when, $only_firm) as $campaign) {
-            $company_id = (int) $campaign['company_id'];
-            $client_id = (int) $campaign['client_id'];
-            $model->set_campaign_status($company_id, (int) $campaign['id'], 'Sending', null);
-            $firm = $this->training->get_firm($company_id) ?? array();
-            $client = $this->training->get_client($client_id, $company_id) ?? array();
-            $connection = $directory->client_connection($company_id, $client_id);
+        foreach ($campaigns->active_assignments($only_firm) as $assignment) {
+            $delivered += $this->run_phish_assignment($campaigns, $assignment, $now);
+        }
 
-            foreach ($this->clients->people($company_id, $client_id) as $person) {
-                $target_id = $model->create_target($company_id, (int) $campaign['id'], $client_id, $person);
+        return $delivered;
+    }
 
-                if ($target_id === 0) {
-                    continue;
-                }
+    private function run_phish_assignment(TrainingPhishCampaignsModel $campaigns, array $assignment, DateTimeImmutable $now): int
+    {
+        $company_id = (int) $assignment['company_id'];
+        $client_id = (int) $assignment['client_id'];
+        $months = (int) $assignment['campaign_months'];
+        $local = $now->setTimezone($this->training->client_zone($client_id, $company_id));
+        $moment = $this->send_moment($company_id, $client_id, $local)->setDate((int) $local->format('Y'), (int) $local->format('n'), (int) $assignment['send_day']);
+        $month = $local->format('Y-m');
+        $number = TrainingClientsModel::current_month($assignment, $month);
 
-                $target = $model->get_target($target_id, $company_id);
-                list($ok, $error) = TrainingPhishMailer::deliver($campaign, $target, $client, $firm, $connection);
-                $model->mark_delivered($company_id, $target_id, $error, $when);
+        if ($number < 1 || $months === 0) {
+            return 0;
+        }
 
-                if ($error === '') {
-                    $delivered++;
-                }
+        if ($number > $months) {
+            $campaigns->complete($company_id, $assignment);
+            return 0;
+        }
+
+        if ($local < $moment) {
+            return 0;
+        }
+
+        $model = new TrainingPhishModel();
+        $test = $model->month_test($company_id, (int) $assignment['id'], $number);
+        $connection = (new TrainingDirectoryModel())->client_connection($company_id, $client_id);
+        $when = self::db_time($now);
+
+        if ($test !== null && $test['test_status'] === 'Done') {
+            return 0;
+        }
+
+        $people = $this->clients->people($company_id, $client_id);
+
+        if ($test === null) {
+            $template_id = $campaigns->template_for_month((int) $assignment['campaign_id'], $number, $company_id);
+
+            if ($template_id === 0 || count($people) === 0) {
+                return 0;
             }
 
-            $model->set_campaign_status($company_id, (int) $campaign['id'], 'Done', $when);
+            $provider = $connection === null ? null : (string) $connection['provider'];
+            $test_id = $model->create_test($company_id, $client_id, (int) $assignment['id'], $number, $month, $model->get_template($template_id, $company_id), $provider, $when);
+            $test = $model->get_test($test_id, $company_id);
         }
+
+        $firm = $this->training->get_firm($company_id) ?? array();
+        $client = $this->training->get_client($client_id, $company_id) ?? array();
+        $delivered = 0;
+
+        foreach ($people as $person) {
+            $target_id = $model->create_target($company_id, (int) $test['id'], $client_id, $person);
+
+            if ($target_id === 0) {
+                continue;
+            }
+
+            list($ok, $error) = TrainingPhishMailer::deliver($test, $model->get_target($target_id, $company_id), $client, $firm, $connection);
+            $model->mark_delivered($company_id, $target_id, $error, $when);
+
+            if ($error === '') {
+                $delivered++;
+            }
+        }
+
+        $model->finish_test($company_id, (int) $test['id'], $when);
 
         return $delivered;
     }

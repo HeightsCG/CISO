@@ -133,6 +133,17 @@ class TrainingClientsModel extends Model
         $this->update_assignment($company_id, (int) $assignment['id'], 'Active', null, $paused, null);
     }
 
+    /** Whether any training has gone out for this assignment. */
+    public function has_sends(int $company_id, int $assignment_id): bool
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'client_program_id' => $assignment_id
+        );
+
+        return count(parent::select("SELECT id FROM training_sends WHERE company_id = :company_id and client_program_id = :client_program_id LIMIT 1", $where)) === 1;
+    }
+
     /** Deletes an assignment with its sends and their answers. */
     public function remove_assignment(int $company_id, int $assignment_id): void
     {

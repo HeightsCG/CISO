@@ -204,6 +204,18 @@ trait TrainingApiLibrary
         exit;
     }
 
+    /** Joins a short list into prose: "a, b and c". */
+    private static function readable_list(array $items): string
+    {
+        $count = count($items);
+
+        if ($count <= 1) {
+            return implode('', $items);
+        }
+
+        return implode(', ', array_slice($items, 0, $count - 1)).' and '.$items[$count - 1];
+    }
+
     /** Checks posted questions. Returns array(error, clean list). */
     private static function library_clean_questions(array $posted): array
     {
@@ -287,6 +299,12 @@ trait TrainingApiLibrary
         }
 
         $firm = TrainingAccess::firm_id();
+        $missing = $this->library_model()->module_missing((int) $module['id'], $firm);
+
+        if (count($missing) > 0) {
+            $this->t_fail('This module still needs '.self::readable_list($missing).' before it can be published.');
+            exit;
+        }
 
         $this->library_model()->set_status($firm, (int) $module['id'], 'Published', TrainingAccess::user_id());
 

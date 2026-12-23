@@ -640,7 +640,7 @@ return array(
         Assert::true(in_array('INBOX', $gmail['labelIds'], true), 'gmail inbox label');
     },
 
-    'a phishing campaign makes one target per person, tracks events, and remediates once' => function () {
+    'a phishing test makes one target per person, tracks events, and remediates once' => function () {
         if (!TrainingTestKit::db_ready('phishing campaign')) {
             return;
         }
@@ -659,8 +659,7 @@ return array(
                 'email_body' => 'Click %%PHISH_LINK%%',
                 'lure_kind' => 'Credential Capture',
                 'teachable_html' => '<p>This was a test.</p>',
-                'remediation_module_id' => $module,
-                'template_status' => 'Ready'
+                'remediation_module_id' => $module
             ), 0);
             $template = $phish->get_template($template_id, $firm);
             Assert::true($template !== null, 'template saved');
@@ -670,17 +669,17 @@ return array(
                 $people[] = $clients->add_person($firm, $client, ucfirst($name), $name.'@example.com', 'Manual', null, null, 0);
             }
 
-            $campaign_id = $phish->create_campaign($firm, $client, $template, 'December Test', 'Microsoft', '2026-12-01 09:00:00', 0);
+            $test_id = $phish->create_test($firm, $client, 1, 1, '2026-12', $template, 'Microsoft', '2026-12-01 09:00:00');
             $made = array();
             foreach ($people as $person) {
-                $made[] = $phish->create_target($firm, $campaign_id, $client, array(
+                $made[] = $phish->create_target($firm, $test_id, $client, array(
                     'id' => $person,
                     'person_name' => 'P'.$person,
                     'email' => 'p'.$person.'@example.com'
                 ));
             }
             Assert::same(3, count(array_filter($made)), 'one target per person');
-            Assert::same(0, $phish->create_target($firm, $campaign_id, $client, array(
+            Assert::same(0, $phish->create_target($firm, $test_id, $client, array(
                 'id' => $people[0],
                 'person_name' => 'again',
                 'email' => 'p'.$people[0].'@example.com'
@@ -695,16 +694,376 @@ return array(
             Assert::true($again['opened_at'] !== null && $again['clicked_at'] !== null && $again['credential_at'] !== null, 'events recorded');
             Assert::same('Credential Capture', $again['lure_kind'], 'campaign lure carried on the token');
 
-            $send_id = $sends->create_remediation_send($firm, $client, $people[0], $campaign_id, $module, 'After A Phish', '2027-01-01 00:00:00');
+            $send_id = $sends->create_remediation_send($firm, $client, $people[0], $test_id, $module, 'After A Phish', '2027-01-01 00:00:00');
             Assert::true($send_id > 0, 'remediation send created');
-            Assert::same($send_id, $sends->create_remediation_send($firm, $client, $people[0], $campaign_id, $module, 'After A Phish', '2027-01-01 00:00:00'), 'remediation is queued once per campaign');
+            Assert::same($send_id, $sends->create_remediation_send($firm, $client, $people[0], $test_id, $module, 'After A Phish', '2027-01-01 00:00:00'), 'remediation is queued once per campaign');
             $phish->set_remediation($firm, $made[0], $send_id);
 
-            $roll = $phish->rollup($campaign_id, $firm);
+            $roll = $phish->rollup($test_id, $firm);
             Assert::same(array(3, 0, 1, 1, 1), array($roll['people'], $roll['delivered'], $roll['opened'], $roll['clicked'], $roll['entered']), 'rollup counts');
-            Assert::same(1, count($phish->client_campaigns($firm, $client)), 'campaign listed for the client');
+            Assert::same(1, count($phish->assignment_tests($firm, 1)), 'test listed for the assignment');
         } finally {
             TrainingTestKit::cleanup();
         }
+    },
+
+    'a phishing campaign sends one test a month, skips empty months, pauses and completes' => function () {
+        if (!TrainingTestKit::db_ready('monthly phishing')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $clients = new TrainingClientsModel();
+            $phish = new TrainingPhishModel();
+            $campaigns = new TrainingPhishCampaignsModel();
+            $template_ids = array();
+
+            foreach (array('One', 'Two', 'Four') as $name) {
+                $template_ids[] = $phish->create_template($firm, array(
+                    'template_name' => $name,
+                    'sender_name' => '',
+                    'sender_email' => 'it@vendor.example',
+                    'email_subject' => $name,
+                    'email_body' => '%%PHISH_LINK%%',
+                    'lure_kind' => 'Link Click',
+                    'teachable_html' => 'Test',
+                    'remediation_module_id' => null
+                ), 0);
+            }
+
+            $clients->add_person($firm, $client, 'Ann', 'ann@example.com', 'Manual', null, null, 0);
+            $clients->add_person($firm, $client, 'Bob', 'bob@example.com', 'Manual', null, null, 0);
+            $campaign = $campaigns->create_campaign($firm, 'Monthly', '', 0);
+            Assert::same(array(), $campaigns->months($campaign, $firm), 'a new campaign starts empty');
+            for ($i = 0; $i < 4; $i++) {
+                $campaigns->add_month($firm, $campaign);
+            }
+            $months = $campaigns->months($campaign, $firm);
+            Assert::same(array(1, 2, 3, 4), array_column($months, 'month_number'), 'four numbered months');
+            $campaigns->set_month_template($firm, $campaign, $months[0]['id'], $template_ids[0]);
+            $campaigns->set_month_template($firm, $campaign, $months[1]['id'], $template_ids[1]);
+            $campaigns->set_month_template($firm, $campaign, $months[3]['id'], $template_ids[2]);
+            $assignment = $campaigns->assign($firm, $client, $campaign, '2027-01', 15, 0);
+
+            $run = function (string $at) use ($firm) {
+                return (new TrainingScheduler())->run(new DateTimeImmutable($at), $firm)['phish_sends'];
+            };
+            $names = function () use ($phish, $firm, $assignment) {
+                return array_column($phish->assignment_tests($firm, $assignment), 'test_name');
+            };
+
+            Assert::same(0, $run('2026-12-20 23:00:00'), 'nothing before the start month');
+            Assert::same(0, $run('2027-01-14 12:00:00'), 'nothing before the send day');
+            Assert::same(2, $run('2027-01-15 23:30:00'), 'month 1 goes to both people');
+            Assert::same(0, $run('2027-01-20 23:00:00'), 'month 1 goes out once');
+            Assert::same(2, $run('2027-02-16 23:00:00'), 'month 2 goes out');
+            Assert::same(array('One', 'Two'), $names(), 'each month has its own email');
+            Assert::same(0, $run('2027-03-16 23:00:00'), 'an empty month sends nothing');
+            $campaigns->pause($firm, $campaigns->get_assignment($assignment, $firm, $client), '2027-04');
+            Assert::same(0, $run('2027-04-16 23:00:00'), 'paused sends nothing');
+            $campaigns->resume($firm, $campaigns->get_assignment($assignment, $firm, $client), '2027-05');
+            Assert::same(2, $run('2027-05-16 23:00:00'), 'month 4 follows the pause');
+            Assert::same(array('One', 'Two', 'Four'), $names(), 'month 4 email sent');
+            $run('2027-06-01 12:00:00');
+            Assert::same('Completed', $campaigns->get_assignment($assignment, $firm, $client)['assignment_status'], 'completed past the last month');
+
+            $campaigns->remove_assignment($firm, $assignment);
+            Assert::same(array(), $names(), 'removing it removes its tests');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'removing a sent month of a phishing campaign keeps clients on their next month' => function () {
+        if (!TrainingTestKit::db_ready('phishing months')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $phish = new TrainingPhishModel();
+            $campaigns = new TrainingPhishCampaignsModel();
+            $template_id = $phish->create_template($firm, array(
+                'template_name' => 'T',
+                'sender_name' => '',
+                'sender_email' => 'it@vendor.example',
+                'email_subject' => 'T',
+                'email_body' => 'T',
+                'lure_kind' => 'Link Click',
+                'teachable_html' => 'T',
+                'remediation_module_id' => null
+            ), 0);
+            $template = $phish->get_template($template_id, $firm);
+            $campaign = $campaigns->create_campaign($firm, 'Monthly', '', 0);
+            Assert::same(array(), $campaigns->months($campaign, $firm), 'a new campaign starts empty');
+            for ($i = 0; $i < 5; $i++) {
+                $campaigns->add_month($firm, $campaign);
+            }
+            $now = (new DateTimeImmutable('now', (new TrainingModel())->client_zone($client, $firm)))->format('Y-m');
+            $start = DateTimeImmutable::createFromFormat('!Y-m', $now)->modify('-2 months')->format('Y-m');
+            $assignment = $campaigns->assign($firm, $client, $campaign, $start, 15, 0);
+
+            foreach (array(1, 2, 3) as $number) {
+                $phish->create_test($firm, $client, $assignment, $number, $now, $template, null, TrainingModel::now());
+            }
+
+            $campaigns->remove_month($firm, $campaign, $campaigns->months($campaign, $firm)[0]['id']);
+            $numbers = array_map('intval', array_column($phish->assignment_tests($firm, $assignment), 'month_number'));
+            Assert::same(array(1, 2), array_slice($numbers, 0, 2), 'later tests move up');
+            Assert::true($numbers[2] > TrainingPhishCampaignsModel::REMOVED_MONTH, 'the removed month stays as history');
+            Assert::same(2, TrainingClientsModel::current_month($campaigns->get_assignment($assignment, $firm, $client), $now), 'the client moves back one');
+            Assert::same(4, count($campaigns->months($campaign, $firm)), 'four months left');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'the client popup keeps history when it stops a program or campaign' => function () {
+        if (!TrainingTestKit::db_ready('client plan')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $plan = new TrainingClientPlan();
+            $campaigns = new TrainingPhishCampaignsModel();
+            $phish = new TrainingPhishModel();
+            $campaign = $campaigns->create_campaign($firm, 'Monthly', '', 0);
+            $only = function () use ($campaigns, $firm, $client) {
+                $rows = $campaigns->assignments($firm, $client);
+                return $rows[count($rows) - 1];
+            };
+
+            $plan->set_phishing($firm, $client, null, $campaign, '2026-12', 10, false, '2026-12', 0);
+            $first = $only();
+            Assert::same(10, (int) $first['send_day'], 'assigned with its send day');
+
+            $plan->set_phishing($firm, $client, $first, $campaign, '2026-12', 20, true, '2026-12', 0);
+            Assert::same((int) $first['id'], (int) $only()['id'], 'same assignment kept');
+            Assert::same(20, (int) $only()['send_day'], 'send day changed');
+            Assert::same('Paused', $only()['assignment_status'], 'paused');
+
+            $plan->set_phishing($firm, $client, $only(), $campaign, '2027-01', 20, false, '2026-12', 0);
+            Assert::same(1, count($campaigns->assignments($firm, $client)), 'nothing was sent, so the old one is gone');
+
+            $template_id = $phish->create_template($firm, array(
+                'template_name' => 'T',
+                'sender_name' => '',
+                'sender_email' => 'it@vendor.example',
+                'email_subject' => 'T',
+                'email_body' => 'T',
+                'lure_kind' => 'Link Click',
+                'teachable_html' => 'T',
+                'remediation_module_id' => null
+            ), 0);
+            $phish->create_test($firm, $client, (int) $only()['id'], 1, '2027-01', $phish->get_template($template_id, $firm), null, TrainingModel::now());
+            $plan->turn_off_phishing($firm, $only(), '2027-01');
+            Assert::same('Paused', $only()['assignment_status'], 'off keeps its place once it has sent');
+            $plan->set_phishing($firm, $client, $only(), 0, '2027-01', 20, false, '2027-01', 0);
+            Assert::same('Completed', $only()['assignment_status'], 'one that sent a test keeps its history');
+
+            $program = (new TrainingProgramsModel())->create_program($firm, 'P', '', 0);
+            $clients = new TrainingClientsModel();
+            $plan->set_training($firm, $client, null, $program, '2026-12', false, '2026-12', 0);
+            Assert::same(1, count($clients->assignments($firm, $client)), 'program assigned');
+            $plan->turn_off_training($firm, $clients->assignments($firm, $client)[0], '2026-12');
+            Assert::same(0, count($clients->assignments($firm, $client)), 'unsent program removed');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'no Training list row holds a button or a menu' => function () {
+        $files = array_merge(glob(__DIR__.'/../app/views/training/*.php'), array(__DIR__.'/../app/views/partials/client_training_panel.php'));
+
+        foreach ($files as $file) {
+            $view = (string) file_get_contents($file);
+            Assert::same(0, preg_match('/class="actions"/', $view), basename($file).' has no actions column');
+            Assert::same(0, preg_match('/<td[^>]*>(?:(?!<\/td>).)*<button/s', $view), basename($file).' has no button in a row');
+        }
+    },
+
+    'assessment records a score and pass or fail, separate from completion' => function () {
+        if (!TrainingTestKit::db_ready('assessment scoring')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $clients = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $model = new TrainingModel();
+            $person = $clients->add_person($firm, $client, 'Ann', 'ann@example.com', 'Manual', null, null, 0);
+
+            $make = function ($month) use ($sends, $firm, $client, $person) {
+                return $sends->create_send($firm, $client, $person, 0, $month, 1, 'M', '2026-0'.$month, '2026-02-01 00:00:00');
+            };
+
+            $a = $make(1);
+            $sends->add_answer($firm, $a, 1, 1, 'Q1', 'x', true);
+            $sends->add_answer($firm, $a, 2, 2, 'Q2', 'y', true);
+            $sends->mark_finished($firm, $a);
+            $ra = $sends->assessment($firm, $a);
+            Assert::same('Passed', $ra['result'], 'all correct passes');
+            Assert::same(100, $ra['score'], 'all correct is 100 percent');
+            Assert::same(80, $ra['required'], 'the default required score is recorded');
+
+            $b = $make(2);
+            $sends->add_answer($firm, $b, 1, 1, 'Q1', 'x', true);
+            $sends->add_answer($firm, $b, 2, 2, 'Q2', 'y', false);
+            $sends->mark_finished($firm, $b);
+            $rb = $sends->assessment($firm, $b);
+            Assert::same('Failed', $rb['result'], 'half correct fails the 80 threshold');
+            Assert::same(50, $rb['score'], 'half correct is 50 percent');
+            Assert::same(1, $rb['correct'], 'one correct');
+            Assert::same(2, $rb['total'], 'two questions');
+            Assert::true($sends->get_send($b, $firm)['finished_at'] !== null, 'a failed assessment still completes the training');
+
+            $model->save_settings($firm, $client, 1, '09:00', 30, 'S', 'M', 40, 0);
+            $c = $make(3);
+            $sends->add_answer($firm, $c, 1, 1, 'Q1', 'x', true);
+            $sends->add_answer($firm, $c, 2, 2, 'Q2', 'y', false);
+            $sends->mark_finished($firm, $c);
+            Assert::same('Passed', $sends->assessment($firm, $c)['result'], '50 percent passes a 40 threshold');
+
+            $model->save_settings($firm, $client, 1, '09:00', 30, 'S', 'M', 100, 0);
+            Assert::same(80, $sends->assessment($firm, $b)['required'], 'a later threshold change does not rewrite history');
+            Assert::same('Failed', $sends->assessment($firm, $b)['result'], 'the historical result stays');
+
+            $d = $make(4);
+            $sends->mark_finished($firm, $d);
+            $rd = $sends->assessment($firm, $d);
+            Assert::same(0, $rd['total'], 'a module with no questions records no total');
+            Assert::same(100, $rd['score'], 'no questions scores 100');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'a campaign with an empty month is not complete and cannot be assigned' => function () {
+        if (!TrainingTestKit::db_ready('campaign completeness')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $phish = new TrainingPhishModel();
+            $camps = new TrainingPhishCampaignsModel();
+            $tpl = $phish->create_template($firm, array('template_name' => 'T', 'email_body' => 'Hi %%PHISH_LINK%%', 'teachable_html' => 'TW'), 0);
+            $campaign = $camps->create_campaign($firm, 'C', '', 0);
+            Assert::true(!$camps->campaign_complete($firm, $campaign), 'an empty campaign is not complete');
+
+            $m1 = $camps->add_month($firm, $campaign);
+            $m2 = $camps->add_month($firm, $campaign);
+            Assert::true(!$camps->campaign_complete($firm, $campaign), 'months with no email are not complete');
+
+            $camps->set_month_template($firm, $campaign, $m1, $tpl);
+            Assert::true(!$camps->campaign_complete($firm, $campaign), 'one empty month still blocks it');
+
+            $camps->set_month_template($firm, $campaign, $m2, $tpl);
+            Assert::true($camps->campaign_complete($firm, $campaign), 'every month carries an email, so it is complete');
+
+            $phish->delete_template($firm, $tpl);
+            Assert::true(!$camps->campaign_complete($firm, $campaign), 'a deleted email makes it incomplete again');
+
+            $found = null;
+            foreach ($camps->campaigns($firm) as $row) {
+                if ((int) $row['id'] === $campaign) {
+                    $found = $row;
+                }
+            }
+            Assert::same(2, (int) $found['empty_months'], 'both months now count as empty');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'a module must have a lesson, a video and a question before it can be published' => function () {
+        if (!TrainingTestKit::db_ready('module readiness')) {
+            return;
+        }
+
+        try {
+            list($firm) = TrainingTestKit::firm_with_client();
+            $lib = new TrainingLibraryModel();
+            $module = $lib->create_module($firm, 'M', '', 0);
+            Assert::same(array('a written lesson', 'a video', 'a question'), $lib->module_missing($module, $firm), 'a new module is missing everything');
+
+            $lib->save_module($firm, $module, 'M', 'Watch out for fake invoices.', 0);
+            Assert::same(array('a video', 'a question'), $lib->module_missing($module, $firm), 'the lesson is written');
+
+            $lib->set_video($firm, $module, 'key123', 'v.mp4', 'video/mp4', 100, 0);
+            Assert::same(array('a question'), $lib->module_missing($module, $firm), 'the video is set');
+
+            $lib->save_question($firm, $module, 1, 'Q?', array('A', 'B'), 0, 'because');
+            Assert::same(array(), $lib->module_missing($module, $firm), 'a ready module is missing nothing');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'a program is ready to assign only when every month holds a published module' => function () {
+        if (!TrainingTestKit::db_ready('program readiness')) {
+            return;
+        }
+
+        try {
+            list($firm) = TrainingTestKit::firm_with_client();
+            $lib = new TrainingLibraryModel();
+            $progs = new TrainingProgramsModel();
+            $module = $lib->create_module($firm, 'M', 'Lesson.', 0);
+            $lib->set_video($firm, $module, 'k', 'v', 'video/mp4', 1, 0);
+            $lib->save_question($firm, $module, 1, 'Q?', array('A', 'B'), 0, 'x');
+
+            $program = $progs->create_program($firm, 'P', '', 0);
+            Assert::true(!$progs->program_complete($firm, $program), 'an empty program is not ready');
+
+            $month = $progs->add_month($firm, $program);
+            Assert::true(!$progs->program_complete($firm, $program), 'a month with no module is not ready');
+
+            $progs->set_month_module($firm, $program, $month, $module);
+            Assert::true(!$progs->program_complete($firm, $program), 'a draft module is not ready');
+
+            $lib->set_status($firm, $module, 'Published', 0);
+            Assert::true($progs->program_complete($firm, $program), 'every month holds a published module');
+
+            $progs->add_month($firm, $program);
+            Assert::true(!$progs->program_complete($firm, $program), 'a new empty month makes it not ready again');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'the email editor keeps only safe html' => function () {
+        Assert::same('<p>Hi <strong>there</strong></p>', TrainingPhishModel::sanitize_html('<p>Hi <strong>there</strong></p><script>steal()</script>'), 'scripts removed');
+        Assert::same('<a>x</a>', TrainingPhishModel::sanitize_html('<a href="javascript:alert(1)">x</a>'), 'javascript href dropped');
+        Assert::same('<a href="%%PHISH_LINK%%">reset</a>', TrainingPhishModel::sanitize_html('<a href="%%PHISH_LINK%%">reset</a>'), 'phishing-link placeholder kept');
+        Assert::same('<img src="https://x/y.png">', TrainingPhishModel::sanitize_html('<img src="https://x/y.png" onerror="hack()">'), 'event handlers and image onerror removed');
+        Assert::same('', TrainingPhishModel::sanitize_html('<img src="data:text/html,evil">'), 'data url image dropped');
+        Assert::true(strpos(TrainingPhishModel::sanitize_html('<div onclick="x()" style="color:red">ok</div>'), 'onclick') === false, 'onclick stripped');
+    },
+
+    'rich email html survives sanitizing so convincing lures keep their layout' => function () {
+
+        $rich = '<table width="600" cellpadding="0" bgcolor="#f3f6f8" role="presentation"><tr><td style="padding:24px;">'
+            . '<img src="https://cdn.example.com/logo.png" alt="Brand" width="120">'
+            . '<p style="font-family:\'Helvetica Neue\',Arial;margin:0;">Hi {{FIRST_NAME}},</p>'
+            . '<a href="%%PHISH_LINK%%" style="background:#0a66c2;color:#ffffff;padding:12px 20px;">Read message</a>'
+            . '</td></tr></table>';
+
+        $out = TrainingPhishModel::sanitize_html($rich);
+
+        Assert::true(strpos($out, '<table') !== false, 'table layout kept');
+        Assert::true(strpos($out, '<img') !== false, 'image kept');
+        Assert::true(strpos($out, 'background:#0a66c2') !== false, 'styled button kept');
+        Assert::true(strpos($out, 'Helvetica Neue') !== false, 'quoted font-family kept');
+        Assert::true(strpos($out, '%%PHISH_LINK%%') !== false, 'phishing link kept');
+
+        $bad = '<p style="background:url(javascript:alert(1))">a</p><div style="width:expression(alert(1))">b</div>';
+        $clean = TrainingPhishModel::sanitize_html($bad);
+
+        Assert::true(strpos($clean, 'javascript:') === false, 'javascript url in style dropped');
+        Assert::true(strpos($clean, 'expression') === false, 'css expression dropped');
     }
 );

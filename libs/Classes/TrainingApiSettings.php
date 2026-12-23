@@ -41,7 +41,8 @@ trait TrainingApiSettings
             'send_time' => (string) $values['send_time'],
             'due_window_days' => (string) (int) $values['due_window_days'],
             'email_subject' => TrainingSettings::to_display((string) $values['email_subject']),
-            'email_message' => TrainingSettings::to_display((string) $values['email_message'])
+            'email_message' => TrainingSettings::to_display((string) $values['email_message']),
+            'pass_score' => (string) (int) $values['pass_score']
         );
     }
 
@@ -79,14 +80,14 @@ trait TrainingApiSettings
             exit;
         }
 
-        list($error, $clean) = TrainingSettings::validate($this->t_input('send_day'), $this->t_input('send_time'), $this->t_input('due_window_days'), $this->t_input('email_subject'), $this->t_input('email_message'));
+        list($error, $clean) = TrainingSettings::validate($this->t_input('send_day'), $this->t_input('send_time'), $this->t_input('due_window_days'), $this->t_input('email_subject'), $this->t_input('email_message'), $this->t_input('pass_score'));
 
         if ($error !== '') {
             $this->t_fail($error);
             exit;
         }
 
-        (new TrainingModel())->save_settings(TrainingAccess::firm_id(), (int) $client['id'], $clean['send_day'], $clean['send_time'], $clean['due_window_days'], $clean['email_subject'], $clean['email_message'], TrainingAccess::user_id());
+        (new TrainingModel())->save_settings(TrainingAccess::firm_id(), (int) $client['id'], $clean['send_day'], $clean['send_time'], $clean['due_window_days'], $clean['email_subject'], $clean['email_message'], $clean['pass_score'], TrainingAccess::user_id());
 
         $this->t_ok('Settings saved.', array(
             'settings' => self::settings_display($clean)

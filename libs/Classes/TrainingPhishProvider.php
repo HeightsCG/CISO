@@ -25,15 +25,15 @@ class TrainingPhishProvider
     const GMAIL = 'https://gmail.googleapis.com/gmail/v1';
 
     /** Returns array(delivered, error). */
-    public static function inject($connection, array $campaign, array $target, string $subject, string $body): array
+    public static function inject($connection, array $test, array $target, string $subject, string $body): array
     {
         $provider = (string) ($connection['provider'] ?? '');
         $to = (string) $target['email'];
 
         if ($provider === 'Microsoft') {
-            $payload = self::graph_message($campaign, $to, $subject, $body);
+            $payload = self::graph_message($test, $to, $subject, $body);
         } elseif ($provider === 'Google') {
-            $payload = self::gmail_message($campaign, $to, $subject, $body);
+            $payload = self::gmail_message($test, $to, $subject, $body);
         } else {
             return array(false, 'This client has no mailbox connection to deliver through.');
         }
@@ -54,7 +54,7 @@ class TrainingPhishProvider
     }
 
     /** The Graph message body that drops the mail straight into the inbox. */
-    public static function graph_message(array $campaign, string $to, string $subject, string $body): array
+    public static function graph_message(array $test, string $to, string $subject, string $body): array
     {
         return array(
             'subject' => $subject,
@@ -64,8 +64,8 @@ class TrainingPhishProvider
             ),
             'from' => array(
                 'emailAddress' => array(
-                    'address' => (string) $campaign['sender_email'],
-                    'name' => (string) $campaign['sender_name']
+                    'address' => (string) $test['sender_email'],
+                    'name' => (string) $test['sender_name']
                 )
             ),
             'toRecipients' => array(
@@ -80,11 +80,11 @@ class TrainingPhishProvider
     }
 
     /** The Gmail insert body: a base64url RFC 822 message placed in the inbox. */
-    public static function gmail_message(array $campaign, string $to, string $subject, string $body): array
+    public static function gmail_message(array $test, string $to, string $subject, string $body): array
     {
-        $from = (string) $campaign['sender_name'] !== ''
-            ? '"'.str_replace('"', '', (string) $campaign['sender_name']).'" <'.(string) $campaign['sender_email'].'>'
-            : (string) $campaign['sender_email'];
+        $from = (string) $test['sender_name'] !== ''
+            ? '"'.str_replace('"', '', (string) $test['sender_name']).'" <'.(string) $test['sender_email'].'>'
+            : (string) $test['sender_email'];
         $headers = array(
             'From: '.$from,
             'To: '.$to,

@@ -1,11 +1,11 @@
 <?php
 /**
- * Simulated phishing: reusable email templates, a campaign run against one
- * client's people, and one target row per person that records what they did
- * (opened, clicked, entered credentials, was taught). A campaign snapshots the
- * template's send fields so later edits never rewrite history, and no password
- * a person types is ever stored: only that an entry happened. Every method is
- * scoped by the firm.
+ * Simulated phishing: reusable email templates, the monthly tests sent to a
+ * client from its assigned campaign (TrainingPhishCampaignsModel), and one
+ * target row per person that records what they did (opened, clicked, entered
+ * credentials, was taught). A test snapshots the template's send fields so
+ * later edits never rewrite history, and no password a person types is ever
+ * stored: only that an entry happened. Every method is scoped by the firm.
  */
 class TrainingPhishModel extends Model
 {
@@ -13,16 +13,184 @@ class TrainingPhishModel extends Model
 
     const LURE_KINDS = array('Link Click', 'Credential Capture');
 
+    const ALLOWED_HTML = array(
+        'p' => array('style', 'align'),
+        'br' => array(),
+        'div' => array('style', 'align'),
+        'span' => array('style'),
+        'strong' => array('style'),
+        'b' => array('style'),
+        'em' => array('style'),
+        'i' => array('style'),
+        'u' => array('style'),
+        'small' => array('style'),
+        'ul' => array('style'),
+        'ol' => array('style'),
+        'li' => array('style'),
+        'h1' => array('style'),
+        'h2' => array('style'),
+        'h3' => array('style'),
+        'h4' => array('style'),
+        'blockquote' => array('style'),
+        'hr' => array('style'),
+        'a' => array('href', 'target', 'rel', 'style'),
+        'img' => array('src', 'alt', 'width', 'height', 'style'),
+        'table' => array('style', 'width', 'height', 'align', 'bgcolor', 'background', 'cellpadding', 'cellspacing', 'border', 'role'),
+        'thead' => array('style'),
+        'tbody' => array('style'),
+        'tfoot' => array('style'),
+        'tr' => array('style', 'align', 'valign', 'bgcolor', 'height'),
+        'td' => array('style', 'width', 'height', 'align', 'valign', 'bgcolor', 'background', 'colspan', 'rowspan'),
+        'th' => array('style', 'width', 'height', 'align', 'valign', 'bgcolor', 'background', 'colspan', 'rowspan'),
+        'center' => array()
+    );
+
     private static $ready = null;
 
-    /** Whether the database has the three phishing tables this code writes. */
+    /** Keeps only safe formatting tags and attributes from the email editor; drops scripts, event handlers and unsafe URLs. */
+    public static function sanitize_html(string $html): string
+    {
+        $html = trim($html);
+
+        if ($html === '') {
+            return '';
+        }
+
+        $doc = new DOMDocument('1.0', 'UTF-8');
+        libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+
+        return trim(self::render_clean($doc));
+    }
+
+    private static function render_clean(DOMNode $node): string
+    {
+        $out = '';
+
+        foreach ($node->childNodes as $child) {
+            if ($child->nodeType === XML_TEXT_NODE) {
+                $out .= htmlspecialchars($child->nodeValue, ENT_QUOTES, 'UTF-8');
+                continue;
+            }
+
+            if ($child->nodeType !== XML_ELEMENT_NODE) {
+                continue;
+            }
+
+            $tag = strtolower($child->nodeName);
+            $inner = self::render_clean($child);
+
+            if (!array_key_exists($tag, self::ALLOWED_HTML)) {
+                if ($tag !== 'script' && $tag !== 'style') {
+                    $out .= $inner;
+                }
+                continue;
+            }
+
+            $attrs = '';
+
+            foreach (self::ALLOWED_HTML[$tag] as $name) {
+                if (!$child->hasAttribute($name)) {
+                    continue;
+                }
+
+                $value = trim($child->getAttribute($name));
+
+                if (($name === 'href' || $name === 'src' || $name === 'background') && !self::safe_url($value)) {
+                    continue;
+                }
+
+                if (($name === 'width' || $name === 'height') && !preg_match('/^\d+%?$/', $value)) {
+                    continue;
+                }
+
+                if (($name === 'cellpadding' || $name === 'cellspacing' || $name === 'border' || $name === 'colspan' || $name === 'rowspan') && !ctype_digit($value)) {
+                    continue;
+                }
+
+                if (($name === 'align' || $name === 'valign') && !in_array(strtolower($value), array('left', 'right', 'center', 'justify', 'top', 'middle', 'bottom'), true)) {
+                    continue;
+                }
+
+                if ($name === 'bgcolor' && !preg_match('/^#?[0-9a-z]+$/i', $value)) {
+                    continue;
+                }
+
+                if ($name === 'role' && strtolower($value) !== 'presentation') {
+                    continue;
+                }
+
+                if ($name === 'style' && !self::safe_style($value)) {
+                    continue;
+                }
+
+                $attrs .= ' '.$name.'="'.htmlspecialchars($value, ENT_QUOTES, 'UTF-8').'"';
+            }
+
+            if ($tag === 'img') {
+                if (strpos($attrs, ' src=') !== false) {
+                    $out .= '<img'.$attrs.'>';
+                }
+            } elseif ($tag === 'br') {
+                $out .= '<br>';
+            } else {
+                $out .= '<'.$tag.$attrs.'>'.$inner.'</'.$tag.'>';
+            }
+        }
+
+        return $out;
+    }
+
+    private static function safe_url(string $url): bool
+    {
+        if ($url === '') {
+            return false;
+        }
+
+        if (strpos($url, '%%PHISH_LINK%%') !== false || strpos($url, '{{') !== false) {
+            return true;
+        }
+
+        if ($url[0] === '#') {
+            return true;
+        }
+
+        return (bool) preg_match('#^(https?:|mailto:)#i', $url);
+    }
+
+    /** Inline CSS from the email editor: allows normal declarations, blocks script-bearing ones. */
+    private static function safe_style(string $style): bool
+    {
+        if ($style === '') {
+            return true;
+        }
+
+        if (preg_match('/expression\s*\(|javascript:|vbscript:|behaviou?r\s*:|@import|-moz-binding|binding\s*:/i', $style)) {
+            return false;
+        }
+
+        $urls = array();
+        preg_match_all('/url\(\s*[\'"]?([^\'")]+)[\'"]?\s*\)/i', $style, $urls);
+
+        foreach ($urls[1] as $url) {
+            if (!self::safe_url(trim($url))) {
+                return false;
+            }
+        }
+
+        return (bool) preg_match('/^[a-z0-9 :;%#().,\-_\/\'"!]*$/i', $style);
+    }
+
+    /** Whether the database has the phishing tables this code writes. */
     public static function phish_ready(): bool
     {
         if (self::$ready === null) {
             $model = new self();
             $rows = $model->select("SELECT COUNT(*) AS found FROM information_schema.tables
-                                    WHERE table_schema = DATABASE() and table_name IN ('training_phish_templates', 'training_phish_campaigns', 'training_phish_targets')");
-            self::$ready = (int) ($rows[0]['found'] ?? 0) === 3;
+                                    WHERE table_schema = DATABASE() and table_name IN ('training_phish_templates', 'training_phish_campaigns', 'training_phish_campaign_months',
+                                                                                         'training_phish_assignments', 'training_phish_tests', 'training_phish_targets')");
+            self::$ready = (int) ($rows[0]['found'] ?? 0) === 6;
         }
 
         return self::$ready;
@@ -36,8 +204,8 @@ class TrainingPhishModel extends Model
         $where = array(
             'company_id' => $company_id
         );
-        $sql = "SELECT t.id, t.template_name, t.sender_name, t.sender_email, t.email_subject,
-                       t.lure_kind, t.template_status, t.remediation_module_id, m.title AS remediation_title
+        $sql = "SELECT t.id, t.template_name, t.template_description, t.sender_name, t.sender_email, t.email_subject,
+                       t.lure_kind, t.remediation_module_id, m.title AS remediation_title
                 FROM training_phish_templates t
                 LEFT JOIN training_modules m ON m.id = t.remediation_module_id and m.company_id = t.company_id
                 WHERE t.company_id = :company_id and t.deleted = 0
@@ -96,16 +264,34 @@ class TrainingPhishModel extends Model
         parent::update('training_phish_templates', $data, 'id = :id and company_id = :company_id', $where);
     }
 
-    /* ---------------------------------------------------------- campaigns */
+    /* -------------------------------------------------------------- tests */
 
-    /** One campaign per client run, snapshotting the template so later edits do not change it. */
-    public function create_campaign(int $company_id, int $client_id, array $template, string $campaign_name, $provider, string $scheduled_at, int $by): int
+    /** The test of one assignment month, or null when it has not started. */
+    public function month_test(int $company_id, int $assignment_id, int $month_number)
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'phish_assignment_id' => $assignment_id,
+            'month_number' => $month_number
+        );
+        $sql = "SELECT * FROM training_phish_tests
+                WHERE company_id = :company_id and phish_assignment_id = :phish_assignment_id and month_number = :month_number";
+        $rows = parent::select($sql, $where);
+
+        return count($rows) === 1 ? $rows[0] : null;
+    }
+
+    /** Starts one month's test, snapshotting the template so later edits do not change it. */
+    public function create_test(int $company_id, int $client_id, int $assignment_id, int $month_number, string $calendar_month, array $template, $provider, string $started_at): int
     {
         $data = array(
             'company_id' => $company_id,
             'client_id' => $client_id,
+            'phish_assignment_id' => $assignment_id,
+            'month_number' => $month_number,
+            'calendar_month' => $calendar_month,
             'template_id' => (int) $template['id'],
-            'campaign_name' => mb_substr($campaign_name, 0, 200),
+            'test_name' => (string) $template['template_name'],
             'sender_name' => (string) $template['sender_name'],
             'sender_email' => (string) $template['sender_email'],
             'email_subject' => (string) $template['email_subject'],
@@ -114,117 +300,70 @@ class TrainingPhishModel extends Model
             'teachable_html' => (string) $template['teachable_html'],
             'remediation_module_id' => $template['remediation_module_id'] === null ? null : (int) $template['remediation_module_id'],
             'delivery_provider' => $provider === null ? null : (string) $provider,
-            'campaign_status' => 'Scheduled',
-            'scheduled_at' => $scheduled_at,
+            'test_status' => 'Sending',
+            'started_at' => $started_at,
             'completed_at' => null,
-            'created_by' => $by,
+            'created_by' => 0,
             'date_created' => TrainingModel::now(),
             'date_updated' => TrainingModel::now()
         );
 
-        return (int) parent::insert('training_phish_campaigns', $data);
+        return (int) parent::insert('training_phish_tests', $data);
     }
 
-    public function get_campaign(int $campaign_id, int $company_id)
+    public function get_test(int $test_id, int $company_id)
     {
         $where = array(
-            'id' => $campaign_id,
+            'id' => $test_id,
             'company_id' => $company_id
         );
-        $sql = "SELECT * FROM training_phish_campaigns WHERE id = :id and company_id = :company_id";
+        $sql = "SELECT * FROM training_phish_tests WHERE id = :id and company_id = :company_id";
         $rows = parent::select($sql, $where);
 
         return count($rows) === 1 ? $rows[0] : null;
     }
 
-    /** Campaigns for the Phishing tab, newest first, with client name and headline counts. */
-    public function campaigns(int $company_id): array
-    {
-        $where = array(
-            'company_id' => $company_id
-        );
-        $sql = "SELECT c.id, c.client_id, c.campaign_name, c.lure_kind, c.campaign_status, c.scheduled_at, c.completed_at,
-                       co.company_name AS client_name,
-                       COUNT(g.id) AS people,
-                       COALESCE(SUM(g.delivered_at IS NOT NULL), 0) AS delivered,
-                       COALESCE(SUM(g.clicked_at IS NOT NULL), 0) AS clicked,
-                       COALESCE(SUM(g.credential_at IS NOT NULL), 0) AS entered
-                FROM training_phish_campaigns c
-                JOIN companies co ON co.id = c.client_id
-                LEFT JOIN training_phish_targets g ON g.campaign_id = c.id and g.company_id = c.company_id
-                WHERE c.company_id = :company_id
-                GROUP BY c.id
-                ORDER BY c.id DESC";
-
-        return parent::select($sql, $where);
-    }
-
-    /** Campaigns run against one client, newest first, with headline counts. */
-    public function client_campaigns(int $company_id, int $client_id): array
+    /** An assignment's tests in month order. */
+    public function assignment_tests(int $company_id, int $assignment_id): array
     {
         $where = array(
             'company_id' => $company_id,
-            'client_id' => $client_id
+            'phish_assignment_id' => $assignment_id
         );
-        $sql = "SELECT c.id, c.campaign_name, c.lure_kind, c.campaign_status, c.scheduled_at, c.completed_at,
-                       COUNT(g.id) AS people,
-                       COALESCE(SUM(g.delivered_at IS NOT NULL), 0) AS delivered,
-                       COALESCE(SUM(g.clicked_at IS NOT NULL), 0) AS clicked,
-                       COALESCE(SUM(g.credential_at IS NOT NULL), 0) AS entered
-                FROM training_phish_campaigns c
-                LEFT JOIN training_phish_targets g ON g.campaign_id = c.id and g.company_id = c.company_id
-                WHERE c.company_id = :company_id and c.client_id = :client_id
-                GROUP BY c.id
-                ORDER BY c.id DESC";
+        $sql = "SELECT t.id, t.month_number, t.calendar_month, t.test_name, t.test_status
+                FROM training_phish_tests t
+                WHERE t.company_id = :company_id and t.phish_assignment_id = :phish_assignment_id
+                ORDER BY t.month_number";
 
         return parent::select($sql, $where);
     }
 
-    /** Scheduled campaigns due to send at or before $now, oldest first. */
-    public function due_campaigns(string $now, int $only_company): array
-    {
-        $where = array(
-            'now' => $now
-        );
-        $sql = "SELECT * FROM training_phish_campaigns
-                WHERE campaign_status = 'Scheduled' and scheduled_at IS NOT NULL and scheduled_at <= :now";
-
-        if ($only_company > 0) {
-            $where['company_id'] = $only_company;
-            $sql .= " and company_id = :company_id";
-        }
-
-        $sql .= " ORDER BY id";
-
-        return parent::select($sql, $where);
-    }
-
-    public function set_campaign_status(int $company_id, int $campaign_id, string $status, $completed_at): void
+    public function finish_test(int $company_id, int $test_id, string $completed_at): void
     {
         $data = array(
-            'campaign_status' => $status,
+            'test_status' => 'Done',
             'completed_at' => $completed_at,
             'date_updated' => TrainingModel::now()
         );
         $where = array(
-            'id' => $campaign_id,
+            'id' => $test_id,
             'company_id' => $company_id
         );
-        parent::update('training_phish_campaigns', $data, 'id = :id and company_id = :company_id', $where);
+        parent::update('training_phish_tests', $data, 'id = :id and company_id = :company_id', $where);
     }
 
     /* ------------------------------------------------------------ targets */
 
-    /** Creates a target with a fresh token. Returns its id, or 0 when this person is already a target of this campaign. */
-    public function create_target(int $company_id, int $campaign_id, int $client_id, array $person): int
+    /** Creates a target with a fresh token. Returns its id, or 0 when this person is already a target of this test. */
+    public function create_target(int $company_id, int $test_id, int $client_id, array $person): int
     {
-        if ($this->target_for_person($company_id, $campaign_id, (int) $person['id']) !== null) {
+        if ($this->target_for_person($company_id, $test_id, (int) $person['id']) !== null) {
             return 0;
         }
 
         $data = array(
             'company_id' => $company_id,
-            'campaign_id' => $campaign_id,
+            'test_id' => $test_id,
             'client_id' => $client_id,
             'person_id' => (int) $person['id'],
             'person_name' => mb_substr((string) $person['person_name'], 0, 250),
@@ -236,14 +375,14 @@ class TrainingPhishModel extends Model
         return (int) parent::insert('training_phish_targets', $data);
     }
 
-    public function target_for_person(int $company_id, int $campaign_id, int $person_id)
+    public function target_for_person(int $company_id, int $test_id, int $person_id)
     {
         $where = array(
             'company_id' => $company_id,
-            'campaign_id' => $campaign_id,
+            'test_id' => $test_id,
             'person_id' => $person_id
         );
-        $sql = "SELECT * FROM training_phish_targets WHERE company_id = :company_id and campaign_id = :campaign_id and person_id = :person_id";
+        $sql = "SELECT * FROM training_phish_targets WHERE company_id = :company_id and test_id = :test_id and person_id = :person_id";
         $rows = parent::select($sql, $where);
 
         return count($rows) === 1 ? $rows[0] : null;
@@ -261,7 +400,7 @@ class TrainingPhishModel extends Model
         return count($rows) === 1 ? $rows[0] : null;
     }
 
-    /** The target plus its campaign's lure and teachable fields, by public token. */
+    /** The target plus its test's lure and teachable fields, by public token. */
     public function target_by_token(string $token)
     {
         if (!preg_match('/^[0-9a-f]{64}$/', $token)) {
@@ -271,35 +410,20 @@ class TrainingPhishModel extends Model
         $where = array(
             'token' => $token
         );
-        $sql = "SELECT g.*, c.lure_kind, c.teachable_html, c.remediation_module_id, c.campaign_name, c.sender_name
+        $sql = "SELECT g.*, c.lure_kind, c.teachable_html, c.remediation_module_id, c.test_name, c.sender_name
                 FROM training_phish_targets g
-                JOIN training_phish_campaigns c ON c.id = g.campaign_id and c.company_id = g.company_id
+                JOIN training_phish_tests c ON c.id = g.test_id and c.company_id = g.company_id
                 WHERE g.phish_token = :token";
         $rows = parent::select($sql, $where);
 
         return count($rows) === 1 ? $rows[0] : null;
     }
 
-    public function targets(int $campaign_id, int $company_id): array
+    /** Sent / opened / clicked / entered counts for one test. */
+    public function rollup(int $test_id, int $company_id): array
     {
         $where = array(
-            'campaign_id' => $campaign_id,
-            'company_id' => $company_id
-        );
-        $sql = "SELECT id, person_id, person_name, email, delivered_at, deliver_error, opened_at,
-                       clicked_at, credential_at, teachable_at, remediation_send_id
-                FROM training_phish_targets
-                WHERE campaign_id = :campaign_id and company_id = :company_id
-                ORDER BY credential_at IS NULL, clicked_at IS NULL, opened_at IS NULL, person_name, id";
-
-        return parent::select($sql, $where);
-    }
-
-    /** Sent / opened / clicked / entered counts for one campaign. */
-    public function rollup(int $campaign_id, int $company_id): array
-    {
-        $where = array(
-            'campaign_id' => $campaign_id,
+            'test_id' => $test_id,
             'company_id' => $company_id
         );
         $sql = "SELECT COUNT(*) AS people,
@@ -308,7 +432,7 @@ class TrainingPhishModel extends Model
                        COALESCE(SUM(clicked_at IS NOT NULL), 0) AS clicked,
                        COALESCE(SUM(credential_at IS NOT NULL), 0) AS entered
                 FROM training_phish_targets
-                WHERE campaign_id = :campaign_id and company_id = :company_id";
+                WHERE test_id = :test_id and company_id = :company_id";
         $row = parent::select($sql, $where)[0];
 
         return array(

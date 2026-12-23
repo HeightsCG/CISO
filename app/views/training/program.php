@@ -27,7 +27,6 @@
                     <tr>
                         <th scope="col">Month</th>
                         <th scope="col">Module</th>
-                        <th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody id="months_list"></tbody>
@@ -95,32 +94,16 @@
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-md-12 form-group">
-                        <label for="pick_module_id">Module</label>
-                        <select id="pick_module_id" class="selectpicker" data-style="form-control" data-width="100%" data-live-search="true" data-size="8" data-container="body" title="Choose a module"></select>
+                        <select id="pick_module_id" aria-label="Module" class="selectpicker" data-style="form-control" data-width="100%" data-live-search="true" data-size="8" data-container="body"></select>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
+                <span class="me-auto modal-footer__aux">
+                    <button type="button" id="do_month_remove" class="btn btn--destructive btn--trash" aria-label="Remove month" title="Remove month"><i class="fa-regular fa-trash-can"></i></button>
+                </span>
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" id="do_pick_save" class="btn btn--primary">Save</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" data-bs-backdrop="static" id="month_remove_modal" tabindex="-1" aria-labelledby="month_remove_title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="month_remove_title">Remove Month</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p id="month_remove_text"></p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn--secondary me-auto" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" id="do_month_remove" class="btn btn--destructive">Remove Month</button>
             </div>
         </div>
     </div>
@@ -135,7 +118,6 @@ $(document).ready(function () {
     var months = [];
     var modules = [];
     var picking = 0;
-    var removing = 0;
     var sorter = null;
 
     function find_month(id) {
@@ -147,23 +129,6 @@ $(document).ready(function () {
         }
 
         return null;
-    }
-
-    function month_menu(month) {
-
-        var html = '<span class="dropdown tmonths__menu">'
-            + '<button type="button" class="btn btn--tertiary btn--sm" data-bs-toggle="dropdown" data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false" aria-label="Month ' + month.month_number + ' actions" id="month_menu_' + month.id + '"><i class="fa-regular fa-ellipsis"></i></button>'
-            + '<ul class="dropdown-menu dropdown-menu-end">';
-
-        if (month.module_id > 0) {
-            html += '<li><button type="button" class="dropdown-item" data-action="unset" data-id="' + month.id + '"><i class="fa-regular fa-xmark"></i> Remove Module</button></li>'
-                + '<li><hr class="dropdown-divider"></li>';
-        }
-
-        html += '<li><button type="button" class="dropdown-item dropdown-item--danger" data-action="remove" data-id="' + month.id + '"><i class="fa-regular fa-trash-can"></i> Remove Month</button></li>'
-            + '</ul></span>';
-
-        return html;
     }
 
     function render() {
@@ -179,13 +144,11 @@ $(document).ready(function () {
                 html += '<tr class="rowlink" data-id="' + month.id + '">'
                     + '<td>' + label + '<a class="rowlink__a listpage__name tmonths__name" href="#" data-action="pick" data-id="' + month.id + '">Month ' + month.month_number + '</a></td>'
                     + '<td>' + esc(month.module_title) + '</td>'
-                    + '<td class="actions">' + month_menu(month) + '</td>'
                     + '</tr>';
             } else {
                 html += '<tr class="rowlink" data-id="' + month.id + '">'
                     + '<td>' + label + '<a class="rowlink__a listpage__name tmonths__name" href="#" data-action="pick" data-id="' + month.id + '">Month ' + month.month_number + '</a></td>'
                     + '<td><span class="roster__none">Choose a module</span></td>'
-                    + '<td class="actions">' + month_menu(month) + '</td>'
                     + '</tr>';
             }
         }
@@ -238,21 +201,23 @@ $(document).ready(function () {
     function open_pick(id) {
 
         var month = find_month(id);
-        var options = '';
+        var options = '<option value="0">None</option>';
 
         if (month === null) {
             return;
         }
 
         picking = id;
+        $('#pick_modal_title').text('Month ' + month.month_number + ' Module');
 
         for (var i = 0; i < modules.length; i++) {
             options += '<option value="' + modules[i].id + '"' + (modules[i].module_status === 'Draft' ? ' data-subtext="Draft"' : '') + '>' + esc(modules[i].title) + '</option>';
         }
 
-                $('#pick_module_id').html(options);
-        $('#pick_module_id').selectpicker('refresh');
-        $('#pick_module_id').selectpicker('val', month.module_id > 0 ? String(month.module_id) : '');
+        $('#pick_module_id').selectpicker('destroy');
+        $('#pick_module_id').html(options);
+        $('#pick_module_id').selectpicker();
+        $('#pick_module_id').selectpicker('val', String(month.module_id));
 
         modal('pick_modal').show();
     }
@@ -274,31 +239,13 @@ $(document).ready(function () {
             return;
         }
 
-        if (action === 'unset') {
-            month_call('training_programs_remove_module', {
-                program_id: program_id,
-                month_id: id
-            }, '#month_menu_' + id);
-            return;
-        }
-
-        if (action === 'remove') {
-            removing = id;
-            $('#month_remove_text').text('Remove Month ' + month.month_number + ' from this program? The months after it move up.');
-            modal('month_remove_modal').show();
-        }
     });
 
     $('#do_pick_save').click(function () {
 
-        var module_id = $('#pick_module_id').val() || '';
+        var module_id = $('#pick_module_id').val();
 
-        if (module_id === '') {
-            toastr.error('Choose a module.');
-            return;
-        }
-
-        month_call('training_programs_set_module', {
+        month_call(module_id === '0' ? 'training_programs_remove_module' : 'training_programs_set_module', {
             program_id: program_id,
             month_id: picking,
             module_id: module_id
@@ -310,9 +257,9 @@ $(document).ready(function () {
     $('#do_month_remove').click(function () {
         month_call('training_programs_remove_month', {
             program_id: program_id,
-            month_id: removing
+            month_id: picking
         }, '#do_month_remove', function () {
-            modal('month_remove_modal').hide();
+            modal('pick_modal').hide();
         });
     });
 

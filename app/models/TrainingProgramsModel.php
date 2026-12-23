@@ -6,7 +6,12 @@
  */
 class TrainingProgramsModel extends Model
 {
-    /** Program list: id, program_name, program_description, months, clients_assigned (Active or Paused). */
+    /**
+     * Program list: id, program_name, program_description, months,
+     * unready_months (months that are empty or whose module is not published)
+     * and clients_assigned (Active or Paused). A program is ready, and so
+     * assignable, when months > 0 and unready_months = 0.
+     */
     public function programs(int $company_id): array
     {
         $where = array(
@@ -14,6 +19,10 @@ class TrainingProgramsModel extends Model
         );
         $sql = "SELECT p.id, p.program_name, p.program_description,
                        (SELECT COUNT(*) FROM training_program_months pm WHERE pm.program_id = p.id) AS months,
+                       (SELECT COUNT(*) FROM training_program_months pm
+                          LEFT JOIN training_modules m ON m.id = pm.module_id and m.company_id = pm.company_id
+                          WHERE pm.program_id = p.id
+                            AND (pm.module_id IS NULL OR m.id IS NULL OR m.module_status <> 'Published')) AS unready_months,
                        (SELECT COUNT(DISTINCT cp.client_id)
                           FROM training_client_programs cp
                           JOIN companies c ON c.id = cp.client_id and c.parent_company_id = p.company_id and c.deleted = 0
@@ -23,6 +32,27 @@ class TrainingProgramsModel extends Model
                 ORDER BY p.program_name, p.id";
 
         return parent::select($sql, $where);
+    }
+
+    /** A program is ready when it has at least one month and every month holds a published module. */
+    public function program_complete(int $company_id, int $program_id): bool
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'program_a' => $program_id,
+            'program_b' => $program_id,
+            'program_c' => $program_id
+        );
+        $sql = "SELECT (SELECT COUNT(*) FROM training_program_months pm WHERE pm.program_id = :program_a) AS months,
+                       (SELECT COUNT(*) FROM training_program_months pm
+                          LEFT JOIN training_modules m ON m.id = pm.module_id and m.company_id = pm.company_id
+                          WHERE pm.program_id = :program_b
+                            AND (pm.module_id IS NULL OR m.id IS NULL OR m.module_status <> 'Published')) AS unready_months
+                  FROM training_programs p
+                 WHERE p.id = :program_c and p.company_id = :company_id";
+        $rows = parent::select($sql, $where);
+
+        return count($rows) === 1 && (int) $rows[0]['months'] > 0 && (int) $rows[0]['unready_months'] === 0;
     }
 
     public function get_program(int $program_id, int $company_id)
