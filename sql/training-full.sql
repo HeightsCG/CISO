@@ -56,7 +56,7 @@
 --                            last_sync_status, deleted (access_token_enc renamed
 --                            access_token, admin_subject_enc renamed admin_email)
 
-CREATE TABLE training_questions (
+CREATE TABLE IF NOT EXISTS training_questions (
   id bigint unsigned NOT NULL AUTO_INCREMENT,
   company_id bigint unsigned NOT NULL,
   module_id bigint unsigned NOT NULL,
@@ -72,7 +72,7 @@ CREATE TABLE training_questions (
   KEY idx_tq_company (company_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE training_program_months (
+CREATE TABLE IF NOT EXISTS training_program_months (
   id bigint unsigned NOT NULL AUTO_INCREMENT,
   company_id bigint unsigned NOT NULL,
   program_id bigint unsigned NOT NULL,
@@ -85,7 +85,7 @@ CREATE TABLE training_program_months (
   KEY idx_tpm_module (module_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE training_client_programs (
+CREATE TABLE IF NOT EXISTS training_client_programs (
   id bigint unsigned NOT NULL AUTO_INCREMENT,
   company_id bigint unsigned NOT NULL,
   client_id bigint unsigned NOT NULL,
@@ -104,7 +104,7 @@ CREATE TABLE training_client_programs (
   KEY idx_tcp_status (assignment_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE training_sends (
+CREATE TABLE IF NOT EXISTS training_sends (
   id bigint unsigned NOT NULL AUTO_INCREMENT,
   company_id bigint unsigned NOT NULL,
   client_id bigint unsigned NOT NULL,
@@ -127,7 +127,7 @@ CREATE TABLE training_sends (
   KEY idx_tsend_company (company_id, client_id, calendar_month)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE training_answers (
+CREATE TABLE IF NOT EXISTS training_answers (
   id bigint unsigned NOT NULL AUTO_INCREMENT,
   company_id bigint unsigned NOT NULL,
   send_id bigint unsigned NOT NULL,
@@ -256,18 +256,18 @@ SELECT p.id, p.company_id, p.client_id, p.id, DATE_FORMAT(p.start_date, '%Y-%m')
   END,
   CASE WHEN p.client_id <> 0 AND p.program_status = 'Paused' THEN
     COALESCE(
-      (SELECT DATE_FORMAT(MAX(h.date_created), '%Y-%m')
+      (SELECT DATE_FORMAT(COALESCE(CONVERT_TZ(MAX(h.date_created), IFNULL(@training_store_timezone, 'UTC'), COALESCE((SELECT NULLIF(cz.timezone, '') FROM companies cz WHERE cz.id = p.client_id), (SELECT NULLIF(fz.timezone, '') FROM companies fz WHERE fz.id = p.company_id), 'UTC')), MAX(h.date_created)), '%Y-%m')
        FROM training_history h
        WHERE h.company_id = p.company_id
          AND h.entity_type = 'program'
          AND h.entity_id = p.id
          AND h.history_action = 'Paused'),
-      DATE_FORMAT(p.date_updated, '%Y-%m')
+      DATE_FORMAT(COALESCE(CONVERT_TZ(p.date_updated, IFNULL(@training_store_timezone, 'UTC'), COALESCE((SELECT NULLIF(cz.timezone, '') FROM companies cz WHERE cz.id = p.client_id), (SELECT NULLIF(fz.timezone, '') FROM companies fz WHERE fz.id = p.company_id), 'UTC')), p.date_updated), '%Y-%m')
     )
   ELSE NULL END,
   IFNULL((
     SELECT SUM(GREATEST(0, PERIOD_DIFF(
-      DATE_FORMAT((
+      DATE_FORMAT(COALESCE(CONVERT_TZ((
         SELECT hr.date_created
         FROM training_history hr
         WHERE hr.company_id = hp.company_id
@@ -277,8 +277,18 @@ SELECT p.id, p.company_id, p.client_id, p.id, DATE_FORMAT(p.start_date, '%Y-%m')
           AND hr.id > hp.id
         ORDER BY hr.id ASC
         LIMIT 1
-      ), '%Y%m'),
-      GREATEST(DATE_FORMAT(hp.date_created, '%Y%m'), DATE_FORMAT(p.start_date, '%Y%m'))
+      ), IFNULL(@training_store_timezone, 'UTC'), COALESCE((SELECT NULLIF(cz.timezone, '') FROM companies cz WHERE cz.id = p.client_id), (SELECT NULLIF(fz.timezone, '') FROM companies fz WHERE fz.id = p.company_id), 'UTC')), (
+        SELECT hr.date_created
+        FROM training_history hr
+        WHERE hr.company_id = hp.company_id
+          AND hr.entity_type = 'program'
+          AND hr.entity_id = hp.entity_id
+          AND hr.history_action = 'Resumed'
+          AND hr.id > hp.id
+        ORDER BY hr.id ASC
+        LIMIT 1
+      )), '%Y%m'),
+      GREATEST(DATE_FORMAT(COALESCE(CONVERT_TZ(hp.date_created, IFNULL(@training_store_timezone, 'UTC'), COALESCE((SELECT NULLIF(cz.timezone, '') FROM companies cz WHERE cz.id = p.client_id), (SELECT NULLIF(fz.timezone, '') FROM companies fz WHERE fz.id = p.company_id), 'UTC')), hp.date_created), '%Y%m'), DATE_FORMAT(p.start_date, '%Y%m'))
     )))
     FROM training_history hp
     WHERE hp.company_id = p.company_id
@@ -450,7 +460,7 @@ ALTER TABLE training_people
   DROP COLUMN removed_reason,
   DROP COLUMN updated_by;
 
-DROP TABLE training_assignments, training_certificates, training_completions, training_directory_changes, training_enrollments, training_exercise_results, training_history, training_job_runs, training_module_versions, training_program_slots, training_program_types, training_progress, training_quiz_attempts, training_signoffs, training_tracks;
+DROP TABLE IF EXISTS training_assignments, training_certificates, training_completions, training_directory_changes, training_enrollments, training_exercise_results, training_history, training_job_runs, training_module_versions, training_program_slots, training_program_types, training_progress, training_quiz_attempts, training_signoffs, training_tracks;
 
 -- Training settings belong to each client, not the whole firm.
 ALTER TABLE training_settings

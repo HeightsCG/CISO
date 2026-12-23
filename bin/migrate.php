@@ -207,15 +207,47 @@ if (!$apply) {
     exit(0);
 }
 
+$db->exec("CREATE TABLE IF NOT EXISTS migrate_resume (
+    migration_name varchar(120) NOT NULL,
+    statement_index int unsigned NOT NULL,
+    PRIMARY KEY (migration_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+$resume_get = $db->prepare('SELECT statement_index FROM migrate_resume WHERE migration_name = :n');
+$resume_set = $db->prepare('INSERT INTO migrate_resume (migration_name, statement_index) VALUES (:n, :i) ON DUPLICATE KEY UPDATE statement_index = VALUES(statement_index)');
+$resume_clear = $db->prepare('DELETE FROM migrate_resume WHERE migration_name = :n');
+
 foreach ($pending as $file) {
     $sql = preg_replace('/^\s*--.*$/m', '', file_get_contents($root.'/sql/'.$file.'.sql'));
-    $statements = array_filter(array_map('trim', preg_split('/;\s*(\r?\n|$)/', $sql)), 'strlen');
+    $statements = array_values(array_filter(array_map('trim', preg_split('/;\s*(\r?\n|$)/', $sql)), 'strlen'));
 
     echo "\nRunning ".$file." (".count($statements)." statements)\n";
 
+    if ($file === 'training-full') {
+        $zone = trim((string) ((Main::get_config()['global']['timezone'] ?? '') ?: 'UTC'));
+        try {
+            new DateTimeZone($zone);
+        } catch (Exception $e) {
+            $zone = 'UTC';
+        }
+        $db->exec('SET @training_store_timezone = '.$db->quote($zone));
+    }
+
+    $resume_get->execute(array(
+        'n' => $file
+    ));
+    $resume_from = (int) $resume_get->fetchColumn();
+
     foreach ($statements as $index => $statement) {
+        if ($index < $resume_from) {
+            continue;
+        }
         try {
             $db->exec($statement);
+            $resume_set->execute(array(
+                'n' => $file,
+                'i' => $index + 1
+            ));
         } catch (PDOException $e) {
             fwrite(STDERR, '  Failed at statement '.($index + 1).': '.$e->getMessage()."\n  ".substr(preg_replace('/\s+/', ' ', $statement), 0, 200)."\n");
             fwrite(STDERR, "Stopped. Earlier migrations in this run were applied; fix the error and run again.\n");
@@ -227,6 +259,10 @@ foreach ($pending as $file) {
         fwrite(STDERR, "  Ran without errors but its check still fails; stopping.\n");
         exit(1);
     }
+
+    $resume_clear->execute(array(
+        'n' => $file
+    ));
 
     echo "  done\n";
 }

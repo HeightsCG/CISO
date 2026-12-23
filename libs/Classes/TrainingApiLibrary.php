@@ -174,14 +174,9 @@ trait TrainingApiLibrary
         $firm = TrainingAccess::firm_id();
         $id = (int) $module['id'];
         $this->library_model()->save_title($firm, $id, $title, TrainingAccess::user_id());
-
-        foreach ($questions as $index => $question) {
-            $this->library_model()->save_question($firm, $id, $index + 1, $question['question_text'], $question['choices'], $question['correct_choice'], $question['explanation']);
-        }
-
-        $this->library_model()->trim_questions($firm, $id, count($questions));
+        $this->library_model()->replace_questions($firm, $id, $questions);
         $this->library_model()->enforce_publish_rule($firm, $id, TrainingAccess::user_id());
-        (new TrainingSendsModel())->finish_answered_sends($firm, $id, count($questions) > 0 ? range(1, count($questions)) : array());
+        (new TrainingSendsModel())->finish_answered_sends($firm, $id, $this->library_model()->questions($id, $firm));
 
         $this->t_ok('Module saved.', array(
             'module' => $this->library_payload($id)

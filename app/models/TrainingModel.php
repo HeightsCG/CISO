@@ -14,7 +14,9 @@ class TrainingModel extends Model
             $model = new self();
             $rows = $model->select("SELECT COUNT(*) AS found FROM information_schema.tables
                                     WHERE table_schema = DATABASE() and table_name IN ('training_program_months', 'training_questions', 'training_client_programs', 'training_sends', 'training_answers', 'training_people')");
-            self::$schema_ready = (int) ($rows[0]['found'] ?? 0) === 6;
+            $column = $model->select("SELECT COUNT(*) AS found FROM information_schema.columns
+                                      WHERE table_schema = DATABASE() and table_name = 'training_settings' and column_name = 'client_id'");
+            self::$schema_ready = (int) ($rows[0]['found'] ?? 0) === 6 && (int) ($column[0]['found'] ?? 0) === 1;
         }
 
         return self::$schema_ready;

@@ -100,6 +100,28 @@ class TrainingSendsModel extends Model
         return parent::select($sql, $where);
     }
 
+    /** Firms that still have a send waiting to be emailed and not past due. */
+    public function firms_awaiting_email(string $now, int $company_id): array
+    {
+        $where = array(
+            'company_id' => $company_id,
+            'any_firm' => $company_id,
+            'now' => $now
+        );
+        $sql = "SELECT DISTINCT s.company_id
+                FROM training_sends s
+                JOIN training_people pe ON pe.id = s.person_id and pe.company_id = s.company_id and pe.removed_at IS NULL
+                WHERE s.emailed_at IS NULL and s.finished_at IS NULL and s.due_at > :now
+                  and (:any_firm = 0 or s.company_id = :company_id)";
+        $ids = array();
+
+        foreach (parent::select($sql, $where) as $row) {
+            $ids[] = (int) $row['company_id'];
+        }
+
+        return $ids;
+    }
+
     public function mark_emailed(int $company_id, int $send_id, string $when): void
     {
         $data = array(
@@ -136,8 +158,32 @@ class TrainingSendsModel extends Model
         parent::update('training_sends', $data, 'id = :id and company_id = :company_id and finished_at IS NULL', $where);
     }
 
+    /**
+     * The saved answer for a current question, or null. Live answers match
+     * question_id so a later renumber cannot attach them to a different
+     * question; migrated rows with no question_id still match by number.
+     */
+    public static function answer_for_question(array $question, array $answers)
+    {
+        $question_id = (int) ($question['id'] ?? 0);
+
+        foreach ($answers as $answer) {
+            if ((int) ($answer['question_id'] ?? 0) > 0 && (int) $answer['question_id'] === $question_id) {
+                return $answer;
+            }
+        }
+
+        foreach ($answers as $answer) {
+            if ((int) ($answer['question_id'] ?? 0) === 0 && (int) $answer['question_number'] === (int) $question['question_number']) {
+                return $answer;
+            }
+        }
+
+        return null;
+    }
+
     /** Finishes open sends of a module whose video is done and every remaining question is answered. */
-    public function finish_answered_sends(int $company_id, int $module_id, array $question_numbers): void
+    public function finish_answered_sends(int $company_id, int $module_id, array $questions): void
     {
         $where = array(
             'company_id' => $company_id,
@@ -147,13 +193,10 @@ class TrainingSendsModel extends Model
                 WHERE company_id = :company_id and module_id = :module_id and video_done_at IS NOT NULL and finished_at IS NULL";
 
         foreach (parent::select($sql, $where) as $row) {
-            $answered = array();
-            foreach ($this->answers((int) $row['id'], $company_id) as $answer) {
-                $answered[(int) $answer['question_number']] = true;
-            }
+            $answers = $this->answers((int) $row['id'], $company_id);
             $done = true;
-            foreach ($question_numbers as $number) {
-                if (!isset($answered[(int) $number])) {
+            foreach ($questions as $question) {
+                if (self::answer_for_question($question, $answers) === null) {
                     $done = false;
                     break;
                 }
@@ -182,6 +225,12 @@ class TrainingSendsModel extends Model
     /** Saves one answer. Returns false when that question was already answered (no retakes). */
     public function add_answer(int $company_id, int $send_id, int $question_id, int $question_number, string $question_text, string $chosen_text, bool $is_correct): bool
     {
+        foreach ($this->answers($send_id, $company_id) as $answer) {
+            if ((int) ($answer['question_id'] ?? 0) === $question_id && $question_id > 0) {
+                return false;
+            }
+        }
+
         $params = array(
             'company_id' => $company_id,
             'send_id' => $send_id,
@@ -194,6 +243,29 @@ class TrainingSendsModel extends Model
         );
         $sql = "INSERT IGNORE INTO training_answers (company_id, send_id, question_id, question_number, question_text, chosen_text, is_correct, date_created)
                 VALUES (:company_id, :send_id, :question_id, :question_number, :question_text, :chosen_text, :is_correct, :date_created)";
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
+
+        if ($statement->rowCount() === 1) {
+            return true;
+        }
+
+        $where = array(
+            'company_id' => $company_id,
+            'send_id' => $send_id,
+            'question_number' => $question_number
+        );
+        $rows = parent::select("SELECT question_id FROM training_answers
+                                WHERE company_id = :company_id and send_id = :send_id and question_number = :question_number", $where);
+
+        if (count($rows) !== 1 || (int) ($rows[0]['question_id'] ?? 0) === $question_id || (int) ($rows[0]['question_id'] ?? 0) === 0) {
+            return false;
+        }
+
+        $sql = "UPDATE training_answers
+                SET question_id = :question_id, question_text = :question_text, chosen_text = :chosen_text,
+                    is_correct = :is_correct, date_created = :date_created
+                WHERE company_id = :company_id and send_id = :send_id and question_number = :question_number";
         $statement = $this->db->prepare($sql);
         $statement->execute($params);
 

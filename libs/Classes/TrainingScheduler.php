@@ -94,6 +94,10 @@ class TrainingScheduler
                 $totals['completed'] += $completed;
             }
 
+            foreach ($this->sends->firms_awaiting_email(self::db_time($now), $only_firm) as $company_id) {
+                $firms[$company_id] = true;
+            }
+
             foreach (array_keys($firms) as $company_id) {
                 $totals['emails'] += $this->send_emails($company_id, $now);
             }

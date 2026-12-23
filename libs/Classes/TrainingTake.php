@@ -55,14 +55,8 @@ class TrainingTake
     /** Whether every current question has a saved answer on the send. */
     private static function all_answered(array $questions, array $answers): bool
     {
-        $answered = array();
-
-        foreach ($answers as $answer) {
-            $answered[(int) $answer['question_number']] = true;
-        }
-
         foreach ($questions as $question) {
-            if (!isset($answered[(int) $question['question_number']])) {
+            if (TrainingSendsModel::answer_for_question($question, $answers) === null) {
                 return false;
             }
         }
@@ -101,21 +95,17 @@ class TrainingTake
     public static function payload(array $module, $send): array
     {
         $company_id = (int) $module['company_id'];
-        $answered = array();
         $send_answers = array();
 
         if ($send !== null) {
             $send_answers = (new TrainingSendsModel())->answers((int) $send['id'], $company_id);
-            foreach ($send_answers as $answer) {
-                $answered[(int) $answer['question_number']] = $answer;
-            }
         }
 
         $raw_questions = (new TrainingLibraryModel())->questions((int) $module['id'], $company_id);
         $questions = array();
 
         foreach ($raw_questions as $question) {
-            $done = $answered[$question['question_number']] ?? null;
+            $done = TrainingSendsModel::answer_for_question($question, $send_answers);
             $questions[] = array(
                 'question_number' => $question['question_number'],
                 'question_text' => $question['question_text'],

@@ -115,6 +115,88 @@ class TrainingLibraryModel extends Model
         parent::sql($sql, $params);
     }
 
+    /**
+     * Writes the module's questions in order, keeping each unchanged question's
+     * id so answers stay attached to the question that was asked.
+     */
+    public function replace_questions(int $company_id, int $module_id, array $questions): void
+    {
+        $existing = $this->questions($module_id, $company_id);
+        $matched_ids = array();
+        $used = array();
+
+        foreach ($questions as $index => $question) {
+            $matched_ids[$index] = 0;
+            foreach ($existing as $row) {
+                if (isset($used[$row['id']])) {
+                    continue;
+                }
+                if ($this->same_question($row, $question)) {
+                    $matched_ids[$index] = (int) $row['id'];
+                    $used[$row['id']] = true;
+                    break;
+                }
+            }
+        }
+
+        foreach (array_keys($questions) as $index) {
+            if ($matched_ids[$index] > 0) {
+                continue;
+            }
+            if (isset($existing[$index]) && !isset($used[$existing[$index]['id']])) {
+                $matched_ids[$index] = (int) $existing[$index]['id'];
+                $used[$existing[$index]['id']] = true;
+            }
+        }
+
+        foreach ($existing as $row) {
+            if (!isset($used[$row['id']])) {
+                $where = array(
+                    'id' => $row['id'],
+                    'company_id' => $company_id
+                );
+                parent::delete('training_questions', 'id = :id and company_id = :company_id', 1, $where);
+            }
+        }
+
+        foreach ($matched_ids as $index => $id) {
+            if ($id < 1) {
+                continue;
+            }
+            $data = array(
+                'question_number' => 100 + $index,
+                'date_updated' => TrainingModel::now()
+            );
+            $where = array(
+                'id' => $id,
+                'company_id' => $company_id
+            );
+            parent::update('training_questions', $data, 'id = :id and company_id = :company_id', $where);
+        }
+
+        foreach ($questions as $index => $question) {
+            $id = $matched_ids[$index];
+
+            if ($id > 0) {
+                $data = array(
+                    'question_number' => $index + 1,
+                    'question_text' => $question['question_text'],
+                    'choices' => json_encode(array_values($question['choices'])),
+                    'correct_choice' => $question['correct_choice'],
+                    'explanation' => $question['explanation'],
+                    'date_updated' => TrainingModel::now()
+                );
+                $where = array(
+                    'id' => $id,
+                    'company_id' => $company_id
+                );
+                parent::update('training_questions', $data, 'id = :id and company_id = :company_id', $where);
+            } else {
+                $this->save_question($company_id, $module_id, $index + 1, $question['question_text'], $question['choices'], $question['correct_choice'], $question['explanation']);
+            }
+        }
+    }
+
     /** Removes questions numbered above $keep. */
     public function trim_questions(int $company_id, int $module_id, int $keep): void
     {
@@ -124,6 +206,14 @@ class TrainingLibraryModel extends Model
             'keep' => $keep
         );
         parent::delete_all('training_questions', 'company_id = :company_id and module_id = :module_id and question_number > :keep', $where);
+    }
+
+    private function same_question(array $existing, array $posted): bool
+    {
+        return (string) $existing['question_text'] === (string) $posted['question_text']
+            && $existing['choices'] === array_values($posted['choices'])
+            && (int) $existing['correct_choice'] === (int) $posted['correct_choice']
+            && (string) $existing['explanation'] === (string) $posted['explanation'];
     }
 
     public function set_video(int $company_id, int $module_id, string $video_key, string $video_name, string $video_type, int $video_size, int $by): void
