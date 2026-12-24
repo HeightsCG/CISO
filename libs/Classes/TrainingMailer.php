@@ -3,8 +3,8 @@
  * The monthly Training email: one message per person per month, built from
  * the firm's Email Subject and Email Message settings, with a link to each
  * training sent to that person this month. Every message is kept in
- * training_email_log. It is handed to the mail service only in production
- * with training_email_live = 1 in app.ini; everywhere else it is logged only.
+ * training_email_log. It is handed to the mail service only in production;
+ * everywhere else it is logged only.
  */
 class TrainingMailer
 {
@@ -14,10 +14,7 @@ class TrainingMailer
 
     public static function live_enabled(): bool
     {
-        $config = Main::get_config();
-        $flag = (string) ($config['global']['training_email_live'] ?? '0');
-
-        return $flag === '1' && Main::get_environment() === 'production';
+        return Main::get_environment() === 'production';
     }
 
     public static function take_url(string $token): string

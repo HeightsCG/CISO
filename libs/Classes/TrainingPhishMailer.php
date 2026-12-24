@@ -3,9 +3,8 @@
  * Builds one simulated phishing email from a test's snapshot and hands it
  * to the mailbox-injection provider (TrainingPhishProvider). The lure link and
  * the open pixel both carry the target's token. Delivery reaches a real mailbox
- * only in production with training_phish_live = 1; everywhere else the composed
- * message is returned for preview and nothing is injected, the same gate
- * TrainingMailer uses for the monthly email.
+ * only in production; everywhere else the composed message is returned for
+ * preview and nothing is injected, the same as the monthly training email.
  */
 class TrainingPhishMailer
 {
@@ -13,10 +12,7 @@ class TrainingPhishMailer
 
     public static function live_enabled(): bool
     {
-        $config = Main::get_config();
-        $flag = (string) ($config['global']['training_phish_live'] ?? '0');
-
-        return $flag === '1' && Main::get_environment() === 'production';
+        return Main::get_environment() === 'production';
     }
 
     public static function click_url(string $token): string
