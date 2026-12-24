@@ -310,11 +310,12 @@ class TrainingController extends Controller
         }
 
         $firm = $firm_id > 0 ? (new TrainingModel())->get_firm($firm_id) : null;
-        $rotation = is_array($target) ? (new TrainingPhishModel())->earlier_failures($target) : (int) date('z');
         $this->view->firm_name = $firm === null ? Main::site_name() : (string) $firm['company_name'];
         $this->view->message = $firm === null ? TrainingPhishModel::DEFAULT_MESSAGE : (new TrainingPhishModel())->settings($firm_id)['message'];
         $this->view->take_url = $take_url;
-        $this->view->fail_video = TrainingPhishModel::fail_video($rotation);
+        $this->view->fail_video = is_array($target)
+            ? (new TrainingPhishModel())->fail_video($target)
+            : TrainingPhishModel::FAIL_VIDEOS[(int) date('z') % count(TrainingPhishModel::FAIL_VIDEOS)];
         $this->view->content();
     }
 

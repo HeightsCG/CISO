@@ -1380,7 +1380,7 @@ return array(
         }
     },
 
-    'each person sees all three phishing videos before a repeat' => function () {
+    'each person sees every phishing video before a repeat, and a reopened page never moves on' => function () {
         if (!TrainingTestKit::db_ready('phishing video rotation')) {
             return;
         }
@@ -1389,32 +1389,197 @@ return array(
             list($firm, $client) = TrainingTestKit::firm_with_client();
             $db = new Database();
             $people = new TrainingClientsModel();
-            $insert = $db->prepare("INSERT INTO training_phish_targets (company_id, test_id, client_id, person_id, phish_token, delivered_at, date_created) VALUES (:f, :n, :c, :p, :t, NOW(), NOW())");
-            $seen = $db->prepare("UPDATE training_phish_targets SET teachable_at = :at WHERE id = :id");
-            $order = array();
-            $first = array();
+            $insert = $db->prepare("INSERT INTO training_phish_targets (company_id, test_id, client_id, person_id, phish_token, delivered_at, teachable_at, date_created) VALUES (:f, :n, :c, :p, :t, NOW(), :at, NOW())");
+            $saved = $db->prepare("SELECT fail_video FROM training_phish_targets WHERE id = :id");
+            $all = array_column(TrainingPhishModel::FAIL_VIDEOS, 'src');
+            $ids = array(
+                'Ann' => $people->add_person($firm, $client, 'Ann', 'ann.video@example.com', 'Manual', null, null, 0),
+                'Ben' => $people->add_person($firm, $client, 'Ben', 'ben.video@example.com', 'Manual', null, null, 0)
+            );
+            $n = 0;
+            $fail = function ($name, $videos = TrainingPhishModel::FAIL_VIDEOS) use (&$n, $db, $insert, $ids, $firm, $client) {
+                $n++;
+                $insert->execute(array('f' => $firm, 'n' => 1000 + $n, 'c' => $client, 'p' => $ids[$name], 't' => bin2hex(random_bytes(32)), 'at' => date('Y-m-d H:i:s', strtotime('2026-01-01 09:00:00 +'.$n.' days'))));
+                $target = array('id' => (int) $db->lastInsertId(), 'company_id' => $firm, 'person_id' => $ids[$name]);
 
-            foreach (array('Ann', 'Ben') as $name) {
-                $person = $people->add_person($firm, $client, $name, strtolower($name).'.video@example.com', 'Manual', null, null, 0);
-                $rounds = $name === 'Ann' ? 4 : 2;
+                return array($target, (new TrainingPhishModel())->fail_video($target, $videos)['src']);
+            };
 
-                for ($n = 1; $n <= $rounds; $n++) {
-                    $insert->execute(array('f' => $firm, 'n' => 1000 + $n, 'c' => $client, 'p' => $person, 't' => bin2hex(random_bytes(32))));
-                    $target = array('id' => (int) $db->lastInsertId(), 'company_id' => $firm, 'person_id' => $person);
-                    $src = TrainingPhishModel::fail_video((new TrainingPhishModel())->earlier_failures($target))['src'];
-                    $seen->execute(array('at' => '2026-0'.$n.'-10 09:00:00', 'id' => $target['id']));
-                    $order[$name][] = $src;
-                    $first[$name] = isset($first[$name]) ? $first[$name] : array($target, $src);
+            $ann = array();
+            $ben = array();
+
+            foreach (array('Ann', 'Ben', 'Ann', 'Ann', 'Ben', 'Ann') as $name) {
+                if ($name === 'Ann') {
+                    $ann[] = $fail('Ann');
+                } else {
+                    $ben[] = $fail('Ben');
                 }
             }
 
-            $all = array_column(TrainingPhishModel::FAIL_VIDEOS, 'src');
-            Assert::same(array_merge($all, array($all[0])), $order['Ann'], 'all three, then the first again');
-            Assert::same(array($all[0], $all[1]), $order['Ben'], 'another person starts their own rotation');
-            Assert::same($first['Ann'][1], TrainingPhishModel::fail_video((new TrainingPhishModel())->earlier_failures($first['Ann'][0]))['src'], 'reopening an old link shows the same video');
+            Assert::same(array_merge($all, array($all[0])), array_column($ann, 1), 'every video once, then the first again');
+            Assert::same(array($all[0], $all[1]), array_column($ben, 1), 'another person has their own history');
+
+            foreach (array_merge($ann, $ben) as $shown) {
+                $saved->execute(array('id' => $shown[0]['id']));
+                Assert::same($shown[1], $saved->fetchColumn(), 'the shown video is stored');
+                Assert::same($shown[1], (new TrainingPhishModel())->fail_video($shown[0])['src'], 'reopening shows the same video');
+            }
+
+            Assert::same($all[1], $fail('Ann')[1], 'reopening old pages did not move the rotation');
+
+            $more = array_merge(TrainingPhishModel::FAIL_VIDEOS, array(array('src' => '/videos/phishing/04-Added.mp4', 'title' => 'Added')));
+            Assert::same('/videos/phishing/04-Added.mp4', $fail('Ann', $more)[1], 'a video added mid-rotation is the next one Ann has not seen');
+            Assert::same($all[2], $fail('Ben', $more)[1], 'Ben still sees the ones he missed first');
+            Assert::same('/videos/phishing/04-Added.mp4', $fail('Ben', $more)[1], 'then the added one');
+            Assert::same($ann[0][1], (new TrainingPhishModel())->fail_video($ann[0][0], $more)['src'], 'adding a video does not change an old page');
         } finally {
             TrainingTestKit::cleanup();
         }
+    },
+
+    'the phishing rotation works for any number of videos' => function () {
+        for ($count = 1; $count <= 7; $count++) {
+            $videos = array();
+            $shown = array();
+
+            for ($i = 1; $i <= $count; $i++) {
+                $videos[] = array('src' => 'v'.$i, 'title' => 'V'.$i);
+            }
+
+            for ($i = 0; $i < $count * 3; $i++) {
+                $shown[] = TrainingPhishModel::next_video($videos, $shown)['src'];
+            }
+
+            foreach (array_chunk($shown, $count) as $round) {
+                Assert::same($count, count(array_unique($round)), 'each round of '.$count.' has no repeat');
+            }
+        }
+
+        foreach (TrainingPhishModel::FAIL_VIDEOS as $video) {
+            Assert::true(is_file(ROOT.'/public'.$video['src']), $video['src'].' exists');
+        }
+    },
+
+    'exports hold the same records and figures as the underlying rows' => function () {
+        if (!TrainingTestKit::db_ready('report exports')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $db = new Database();
+            $people = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $svc = new TrainingReports();
+            $now = '2026-12-23 12:00:00';
+            $rows = array(
+                array('Ann', '2026-10', 'Failed', 0),
+                array('Ann', '2026-12', 'Passed', 2),
+                array('Ben', '2026-12', 'Failed', 1),
+                array('Cal', '2026-12', null, null),
+                array('Cal', '2026-11', null, null)
+            );
+            $ids = array();
+
+            foreach ($rows as $row) {
+                list($name, $month, $result, $correct) = $row;
+                $ids[$name] = $ids[$name] ?? $people->add_person($firm, $client, $name, strtolower($name).'.csv@example.com', 'Manual', null, null, 0);
+                $send = $sends->create_send($firm, $client, $ids[$name], 0, (int) substr($month, 5), 0, 'Test', $month, $month.'-20 00:00:00');
+
+                if ($result !== null) {
+                    $db->prepare("UPDATE training_sends SET finished_at = :at, assessment_result = :r, question_count = 2, correct_count = :c WHERE id = :id")
+                        ->execute(array('at' => $month.'-10 09:00:00', 'r' => $result, 'c' => $correct, 'id' => $send));
+                }
+            }
+
+            $cases = array(
+                array(array('month_from' => '2026-08', 'month_to' => '2026-12'), array(0, 1, 2, 3, 4)),
+                array(array('month_from' => '2026-10', 'month_to' => '2026-10'), array(0)),
+                array(array('month_from' => '2026-08', 'month_to' => '2026-12', 'completion' => 'Finished'), array(0, 1, 2)),
+                array(array('month_from' => '2026-08', 'month_to' => '2026-12', 'completion' => 'Not Finished'), array(3, 4)),
+                array(array('month_from' => '2026-08', 'month_to' => '2026-12', 'assessment' => 'Passed'), array(1)),
+                array(array('month_from' => '2026-08', 'month_to' => '2026-12', 'assessment' => 'Failed'), array(0, 2)),
+                array(array('month_from' => '2026-11', 'month_to' => '2026-12', 'completion' => 'Finished', 'assessment' => 'Failed', 'person_id' => $ids['Ben']), array(2))
+            );
+
+            foreach ($cases as $case) {
+                $label = json_encode($case[0]);
+                $kept = array_intersect_key($rows, array_flip($case[1]));
+                $scored = array_filter($kept, function ($r) {
+                    return $r[2] !== null;
+                });
+                $passed = count(array_keys(array_column($scored, 2), 'Passed', true));
+                $narrowed = array_diff_key($case[0], array('month_from' => 1, 'month_to' => 1)) !== array();
+                $names = array_values(array_unique(array_column($narrowed ? $kept : $rows, 0)));
+                sort($names);
+                $csv = $svc->csv_rows($firm, TrainingReports::normalize($case[0] + array('client_id' => $client)), $now);
+                $cells = array_column(array_filter($csv, function ($r) {
+                    return count($r) === 2;
+                }), 1, 0);
+                Assert::same((string) count($names), (string) $cells['Employees'], 'employees '.$label);
+                Assert::same(round(count($scored) / count($kept) * 100).'% ('.count($scored).' of '.count($kept).')', $cells['Training completed'], 'completion '.$label);
+
+                if ($scored !== array()) {
+                    Assert::same(round($passed / count($scored) * 100).'% ('.$passed.' of '.count($scored).')', $cells['Assessment pass rate'], 'pass rate '.$label);
+                    Assert::same(round(array_sum(array_column($scored, 3)) / (2 * count($scored)) * 100).'%', $cells['Average score'], 'score '.$label);
+                }
+
+                $start = array_search('Month', array_map('current', $csv), true);
+                $end = array_search('Email', array_map(function ($r) {
+                    return $r[1] ?? '';
+                }, $csv), true);
+                $months = array_slice($csv, $start + 1, $end - $start - 2);
+                $wanted = TrainingReports::months($case[0]['month_from'], $case[0]['month_to']);
+                Assert::same(array_map(function ($m) {
+                    return date('M Y', strtotime($m.'-01'));
+                }, $wanted), array_column($months, 0), 'every month in order '.$label);
+
+                foreach ($wanted as $i => $month) {
+                    $in = array_filter($kept, function ($r) use ($month) {
+                        return $r[1] === $month;
+                    });
+                    $done = array_filter($in, function ($r) {
+                        return $r[2] !== null;
+                    });
+                    Assert::same($in === array() ? 'No activity' : round(count($done) / count($in) * 100).'%', $months[$i][1], $month.' completion '.$label);
+                }
+
+                Assert::same($names, array_column(array_slice($csv, $end + 1), 0), 'employee rows '.$label);
+                Assert::same(count($kept), array_sum(array_column(array_slice($csv, $end + 1), 2)), 'assigned adds up '.$label);
+                Assert::same(count($scored), array_sum(array_column(array_slice($csv, $end + 1), 3)), 'completed adds up '.$label);
+            }
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'the client PDF charts and lists every month and keeps a real 0% apart from no activity' => function () {
+        $none = array('sent' => 0, 'finished' => 0, 'completion_rate' => null, 'pass_rate' => null, 'avg_score' => null, 'overdue_people' => null, 'phish_click_rate' => null, 'phish_delivered' => 0);
+        $zero = array('sent' => 4, 'finished' => 2, 'completion_rate' => 0, 'pass_rate' => 0, 'avg_score' => 0, 'overdue_people' => 0, 'phish_click_rate' => 0, 'phish_delivered' => 4);
+        $trend = array();
+
+        foreach (TrainingReports::months('2026-01', '2026-12') as $month) {
+            $trend[] = array('month' => $month, 'label' => date('M Y', strtotime($month.'-01'))) + ($month === '2026-12' ? $zero : $none);
+        }
+
+        $stats = array('people' => 1, 'sent' => 4, 'finished' => 2, 'completion_rate' => 50, 'assessed' => 2, 'passed' => 0, 'pass_rate' => 0, 'avg_score' => 0, 'overdue_people' => 0, 'phish_delivered' => 4, 'phish_clicked' => 0, 'phish_click_rate' => 0);
+        $person = array('person_name' => 'Ann', 'assigned' => 4, 'finished' => 2, 'assessed' => 2, 'passed' => 0, 'avg_score' => 0, 'overdue' => 0, 'last_finished' => '', 'phish_clicked' => 0, 'phish_delivered' => 4);
+        $html = TrainingReportPdf::client_html(array('stats' => $stats, 'trend' => $trend, 'employees' => array($person)), array(array('Client', 'Test'), array('Period', 'Jan 2026 to Dec 2026')), array(), '2026-12-24 09:00:00');
+        $at = 0;
+
+        foreach ($trend as $i => $t) {
+            $row = strpos($html, '<tr><td>'.$t['label'].'</td>', $at);
+            Assert::true($row !== false, $t['label'].' is listed in order');
+            Assert::same($i < 11, strpos(substr($html, $row, 90), 'No activity') !== false, $t['label'].' activity');
+            $at = $row;
+        }
+
+        foreach (array('Training Completed', 'Assessment Pass Rate', 'Average Score', 'Phishing Click Rate', 'Overdue') as $title) {
+            Assert::true(strpos($html, '<td>'.$title.'</td>') !== false, $title.' chart');
+        }
+
+        Assert::same(5, substr_count($html, 'class="bar"'), 'one bar per chart: only the month with records, even at 0%');
+        Assert::same(4, substr_count($html, '<div class="val">0%</div>'), 'a real 0% is labelled');
     },
 
     'the Regression Test Client reports its December results in December' => function () {
@@ -1434,6 +1599,14 @@ return array(
             $view = (new TrainingReports())->client_view((int) $row['parent_company_id'], TrainingReports::normalize(array('client_id' => $row['id'], 'month_from' => $from, 'month_to' => '2026-12')), '2026-12-23 20:00:00');
             $s = $view['stats'];
             Assert::same(array(20, 11, 9, 55, 3, 5, 82, 91), array($s['people'], $s['finished'], $s['sent'] - $s['finished'], $s['completion_rate'], $s['overdue_people'], $s['phish_click_rate'], $s['pass_rate'], $s['avg_score']), 'December figures from '.$from);
+
+            Assert::same(array(9, 11), array($s['passed'], $s['assessed']), '9 passed and 2 failed from '.$from);
+            $failed = array_values(array_filter($view['employees'], function ($e) {
+                return $e['assessed'] - $e['passed'] > 0;
+            }));
+            Assert::same(array('Dana Ortiz', 'Indy Walsh'), array_column($failed, 'person_name'), 'who failed');
+            Assert::same(array(1, 1), array_column($failed, 'finished'), 'failing the assessment still completes the training');
+            Assert::same(array(0, 0), array_column($failed, 'overdue'), 'and is not overdue');
 
             foreach ($view['trend'] as $month) {
                 Assert::same($month['month'] === '2026-12' ? array(55, 3, 5) : array(null, null, null), array($month['completion_rate'], $month['overdue_people'], $month['phish_click_rate']), $month['month'].' from '.$from);

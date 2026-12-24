@@ -16,19 +16,38 @@ class TrainingPhishModel extends Model
     /** Shown after a failed test until the firm saves its own message. */
     const DEFAULT_MESSAGE = "Before you click a link in an email, check the sender's address and ask yourself if you were expecting the message. If you are not sure, contact the sender another way.";
 
-    /** Short lessons played on the "you failed" page, rotated across failures. */
+    /** Short lessons played on the "you failed" page. To add one, add its file and a line here; next_video() rotates whatever is listed. */
     const FAIL_VIDEOS = array(
         array('src' => '/videos/phishing/01-Check-the-Sender.mp4', 'title' => 'Check the Sender'),
         array('src' => '/videos/phishing/02-Resist-the-Rush.mp4', 'title' => 'Resist the Rush'),
         array('src' => '/videos/phishing/03-Verify-Shared-Files.mp4', 'title' => 'Verify Shared Files')
     );
 
-    /** One of the fail-page videos, chosen by how many tests the person failed before, so each sees all three before a repeat. */
-    public static function fail_video(int $index): array
+    /**
+     * The next lesson for a person, from any list of videos and the ones they were shown before (oldest first).
+     * The least shown comes next, then the one shown longest ago, so every video is seen before a repeat and
+     * a video added to the list is picked up by everyone.
+     */
+    public static function next_video(array $videos, array $shown): array
     {
-        $videos = self::FAIL_VIDEOS;
+        $counts = array_count_values($shown);
+        $last = array_flip($shown);
+        $next = null;
+        $best = array();
 
-        return $videos[(($index % count($videos)) + count($videos)) % count($videos)];
+        foreach ($videos as $video) {
+            $rank = array(
+                $counts[$video['src']] ?? 0,
+                $last[$video['src']] ?? -1
+            );
+
+            if ($next === null || $rank < $best) {
+                $next = $video;
+                $best = $rank;
+            }
+        }
+
+        return $next;
     }
 
     const ALLOWED_HTML = array(
@@ -560,21 +579,45 @@ class TrainingPhishModel extends Model
         parent::update('training_phish_targets', array($column => TrainingModel::now()), 'phish_token = :token and '.$column.' IS NULL', array('token' => $token));
     }
 
-    /** How many phishing tests this person had already failed when they failed this one. */
-    public function earlier_failures(array $target): int
+    /** The lesson for this failed test: chosen on the first view and saved, so reopening the page never changes it. */
+    public function fail_video(array $target, array $videos = self::FAIL_VIDEOS): array
     {
         $where = array(
             'company_id' => (int) $target['company_id'],
-            'person_id' => (int) $target['person_id'],
-            'id' => (int) $target['id']
+            'person_id' => (int) $target['person_id']
         );
-        $sql = "SELECT COUNT(*) AS failures
-                FROM training_phish_targets o
-                JOIN training_phish_targets g ON g.id = :id and g.company_id = o.company_id and g.person_id = o.person_id
-                WHERE o.company_id = :company_id and o.person_id = :person_id and o.id <> g.id and o.teachable_at IS NOT NULL
-                  and (g.teachable_at IS NULL or o.teachable_at < g.teachable_at or (o.teachable_at = g.teachable_at and o.id < g.id))";
+        $sql = "SELECT id, fail_video
+                FROM training_phish_targets
+                WHERE company_id = :company_id and person_id = :person_id and fail_video <> ''
+                ORDER BY teachable_at, id";
+        $listed = array_column($videos, null, 'src');
+        $shown = array();
+        $saved = '';
 
-        return (int) parent::select($sql, $where)[0]['failures'];
+        foreach (parent::select($sql, $where) as $row) {
+            if ((int) $row['id'] === (int) $target['id']) {
+                $saved = (string) $row['fail_video'];
+            } else {
+                $shown[] = (string) $row['fail_video'];
+            }
+        }
+
+        if (isset($listed[$saved])) {
+            return $listed[$saved];
+        }
+
+        $video = self::next_video($videos, $shown);
+        $data = array(
+            'fail_video' => $video['src']
+        );
+        $where = array(
+            'id' => (int) $target['id'],
+            'company_id' => (int) $target['company_id'],
+            'saved' => $saved
+        );
+        parent::update('training_phish_targets', $data, 'id = :id and company_id = :company_id and fail_video = :saved', $where);
+
+        return $video;
     }
 
     public function set_remediation(int $company_id, int $target_id, int $send_id): void

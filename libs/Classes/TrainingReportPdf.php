@@ -6,11 +6,30 @@ use Dompdf\Options;
  * Training reports as a branded PDF: the all-clients comparison, or one
  * client's stats, monthly trend and employee results. Built from the same
  * TrainingReports figures the screen shows, so the numbers match. Rates with
- * no eligible records say why instead of showing 0%. The monthly table lists
- * only months with training or phishing; the CSV keeps every month.
+ * no eligible records say why instead of showing 0%. The charts and the monthly
+ * table cover every month of the period.
  */
 class TrainingReportPdf
 {
+    /** key, title, color, unit, and whether it depends on finished training. Same order and colors as the dashboard. */
+    const CHARTS = array(
+        array('completion_rate', 'Training Completed', '#075985', '%', false),
+        array('pass_rate', 'Assessment Pass Rate', '#067647', '%', true),
+        array('avg_score', 'Average Score', '#075985', '%', true),
+        array('phish_click_rate', 'Phishing Click Rate', '#B42318', '%', false),
+        array('overdue_people', 'Overdue', '#A15C07', '', false)
+    );
+
+    const BAR_HEIGHT = 84;
+
+    /** Approximate heights in points, used to start a table on a new page rather than strand its heading. */
+    const PAGE_HEIGHT = 692;
+    const HEAD_HEIGHT = 215;
+    const LINE_HEIGHT = 18;
+    const CHARTS_HEIGHT = 316;
+    const SECTION_HEIGHT = 56;
+    const ROW_HEIGHT = 28;
+
     public static function summary(array $summary, array $scope, array $company, string $now): string
     {
         $head = self::head($scope, $company, $now);
@@ -37,17 +56,32 @@ class TrainingReportPdf
 
     public static function client(array $view, array $scope, array $company, string $now): string
     {
+        return self::document($company, self::client_html($view, $scope, $company, $now));
+    }
+
+    public static function client_html(array $view, array $scope, array $company, string $now): string
+    {
         $head = self::head($scope, $company, $now);
         $stats = self::stat_grid(TrainingReports::figures($view['stats']));
 
-        $months = array_filter($view['trend'], function ($t) {
-            return $t['sent'] > 0 || $t['phish_delivered'] > 0;
-        });
-        $trend = '<div class="section">Monthly trend</div><table class="grid"><thead><tr>'
+        $months = count($view['trend']);
+        $charts = $view['employees'] === array() ? '' : self::charts($view['trend']);
+        $used = self::HEAD_HEIGHT + self::LINE_HEIGHT * count($scope) + ($charts === '' ? 0 : self::CHARTS_HEIGHT);
+        $trend_fresh = $used + self::SECTION_HEIGHT + self::ROW_HEIGHT * min($months, 12) > self::PAGE_HEIGHT;
+        $used = ($trend_fresh ? 0 : $used) + self::SECTION_HEIGHT + self::ROW_HEIGHT * $months;
+        $rows_page = self::PAGE_HEIGHT - self::SECTION_HEIGHT;
+        $used = $used > self::PAGE_HEIGHT ? fmod($used, $rows_page) + self::SECTION_HEIGHT : $used;
+        $emp_fresh = $used + self::SECTION_HEIGHT + self::ROW_HEIGHT * 4 > self::PAGE_HEIGHT;
+        $trend = '<div class="section'.($trend_fresh ? ' fresh' : '').'">Monthly trend</div><table class="grid"><thead><tr>'
             .'<th>Month</th><th class="n">Sent</th><th class="n">Completion</th><th class="n">Pass rate</th>'
             .'<th class="n">Avg score</th><th class="n">Overdue</th><th class="n">Phishing clicks</th></tr></thead><tbody>';
 
-        foreach ($months as $t) {
+        foreach ($view['trend'] as $t) {
+            if ($t['sent'] === 0 && $t['phish_delivered'] === 0) {
+                $trend .= '<tr><td>'.self::e($t['label']).'</td><td class="none" colspan="6">No activity</td></tr>';
+                continue;
+            }
+
             $trend .= '<tr><td>'.self::e($t['label']).'</td>'
                 .'<td class="n">'.number_format((int) $t['sent']).'</td>'
                 .'<td class="n">'.self::rate($t['completion_rate']).'</td>'
@@ -57,9 +91,9 @@ class TrainingReportPdf
                 .'<td class="n">'.self::rate($t['phish_click_rate']).'</td></tr>';
         }
 
-        $trend = $months === array() ? '' : $trend.'</tbody></table>';
+        $trend = $months === 0 ? '' : $trend.'</tbody></table>';
 
-        $emp = '<div class="section'.(count($months) + count($scope) > 10 ? ' fresh' : '').'">Employees</div><table class="grid"><thead><tr>'
+        $emp = '<div class="section'.($emp_fresh ? ' fresh' : '').'">Employees</div><table class="grid"><thead><tr>'
             .'<th>Employee</th><th class="n">Assigned</th><th class="n">Completed</th><th>Assessment</th><th class="n">Avg score</th>'
             .'<th class="n">Overdue</th><th>Last completed</th><th class="n">Phishing clicks</th></tr></thead><tbody>';
 
@@ -76,7 +110,55 @@ class TrainingReportPdf
 
         $emp .= '</tbody></table>';
 
-        return self::document($company, $head.$stats.$trend.$emp);
+        return $head.$stats.$charts.$trend.$emp;
+    }
+
+    /** The five monthly charts from the dashboard. A month with no records has no bar; a real 0% has a line and its label. */
+    private static function charts(array $trend): string
+    {
+        $cells = array();
+
+        foreach (self::CHARTS as $chart) {
+            $cells[] = self::chart($trend, $chart);
+        }
+
+        return '<div class="section">Monthly progress</div>'
+            .'<table class="charts"><tr><td class="left">'.$cells[0].'</td><td class="mid">'.$cells[1].'</td><td class="right">'.$cells[2].'</td></tr></table>'
+            .'<table class="charts pair"><tr><td class="left">'.$cells[3].'</td><td class="right">'.$cells[4].'</td></tr></table>';
+    }
+
+    private static function chart(array $trend, array $chart): string
+    {
+        list($key, $title, $color, $unit, $is_result) = $chart;
+        $values = array_filter(array_column($trend, $key), 'is_int');
+        $top = $unit === '%' ? 100 : max(1, $values === array() ? 1 : max($values));
+        $every = (int) ceil(count($trend) / 12);
+        $sent = array_sum(array_column($trend, 'sent'));
+        $finished = array_sum(array_column($trend, 'finished'));
+        $latest = '<span class="quiet">'.($is_result ? TrainingReports::no_result($sent, $finished) : 'No activity').'</span>';
+        $bars = '';
+        $names = '';
+
+        foreach ($trend as $i => $t) {
+            $value = $t[$key];
+            $bar = '';
+
+            if ($value !== null) {
+                $latest = $value.$unit.' <span class="quiet">'.self::e($t['label']).'</span>';
+                $bar = ($every === 1 ? '<div class="val">'.$value.$unit.'</div>' : '')
+                    .'<div class="bar" style="height:'.max(0.75, round($value / $top * self::BAR_HEIGHT, 1)).'pt;background:'.$color.'"></div>';
+            }
+
+            $bars .= '<td>'.$bar.'</td>';
+
+            if ((count($trend) - 1 - $i) % $every === 0) {
+                list($month, $year) = explode(' ', $t['label']);
+                $names .= '<td colspan="'.min($every, $i + 1).'">'.$month.($i === 0 || $month === 'Jan' || $every > 1 ? '<br>'.$year : '').'</td>';
+            }
+        }
+
+        return '<table class="chart-head"><tr><td>'.$title.'</td><td class="r">'.$latest.'</td></tr></table>'
+            .'<table class="plot"><tr class="bars">'.$bars.'</tr><tr class="names">'.$names.'</tr></table>';
     }
 
     private static function head(array $scope, array $company, string $now): string
@@ -158,6 +240,21 @@ class TrainingReportPdf
             .'.stats .k{font-size:7.5pt;font-weight:bold;letter-spacing:0.8pt;text-transform:uppercase;color:#7a8794}'
             .'.stats .v{font-size:13pt;font-weight:bold;margin-top:2pt}'
             .'.section{font-size:10pt;font-weight:bold;margin:16pt 0 6pt 0;color:'.$accent.'}'
+            .'.none{text-align:center;color:#7a8794}'
+            .'.charts td{width:33.33%;vertical-align:top;padding:0 0 12pt 0}'
+            .'.charts td.left{padding-right:10pt}'
+            .'.charts td.right{padding-left:10pt}'
+            .'.charts td.mid{padding-left:5pt;padding-right:5pt}'
+            .'.pair td{width:50%}'
+            .'.charts .chart-head td{width:auto;font-size:8.5pt;font-weight:bold;padding:0 0 4pt 0}'
+            .'.charts .chart-head td.r{text-align:right}'
+            .'.quiet{font-weight:normal;color:#7a8794;font-size:7.5pt}'
+            .'.plot{table-layout:fixed}'
+            .'.charts .plot td{width:auto;padding:0;text-align:center}'
+            .'.charts .bars td{height:'.(self::BAR_HEIGHT + 10).'pt;vertical-align:bottom;border-bottom:0.75pt solid #c9d2db}'
+            .'.charts .names td{font-size:6pt;line-height:1.1;color:#7a8794;padding-top:2pt}'
+            .'.bar{width:70%;max-width:22pt;margin:0 auto}'
+            .'.val{font-size:5.5pt;line-height:1;margin-bottom:1pt}'
             .'.fresh{page-break-before:always;margin-top:0}'
             .'.grid th{font-size:7.5pt;font-weight:bold;letter-spacing:0.6pt;text-transform:uppercase;color:#7a8794;text-align:left;padding:0 6pt 5pt 6pt;border-bottom:1pt solid #c9d2db}'
             .'.grid td{padding:5pt 6pt;border-bottom:0.75pt solid #e7ecf1}'
@@ -171,6 +268,7 @@ class TrainingReportPdf
         $dompdf->loadHtml($html);
         $dompdf->setPaper('letter', 'portrait');
         $dompdf->render();
+        $dompdf->getCanvas()->page_text(526, 760, 'Page {PAGE_NUM} of {PAGE_COUNT}', $dompdf->getFontMetrics()->getFont('Sans'), 8, array(0.48, 0.53, 0.58));
 
         return $dompdf->output();
     }
