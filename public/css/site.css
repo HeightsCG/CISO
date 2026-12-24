@@ -2751,6 +2751,36 @@ select.input {
     border-color: var(--accent-border);
 }
 
+.badge--blue {
+    color: #0066CC;
+    background: #E8F2FD;
+}
+
+.badge--purple {
+    color: #7A35B8;
+    background: #F5EDFC;
+}
+
+.badge--orange {
+    color: #B23100;
+    background: #FFF0E5;
+}
+
+.badge--teal {
+    color: #0A6670;
+    background: #E2F4F5;
+}
+
+.badge--pink {
+    color: #B01E66;
+    background: #FDEBF4;
+}
+
+body.app #users_table_wrapper th:not(:first-child),
+body.app #users_table_wrapper td:not(:first-child) {
+    padding-left: var(--space-3);
+}
+
 .roster__toolbar {
     flex-wrap: wrap;
     justify-content: flex-start;

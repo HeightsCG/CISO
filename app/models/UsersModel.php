@@ -125,14 +125,11 @@ class UsersModel extends Model {
                     u.bill_rate_cents,
                     c.company_name,
                     IF(u.user_type = 'portal', uc.company_name, NULL) AS client_name,
-                    u.date_created,
-                    DATE_FORMAT(u.date_created, df.sql_format) AS date_created_display,
                     r.role_name
                 FROM
                     user_accounts u
                     JOIN companies uc ON uc.id = u.company_id
                     JOIN companies c ON c.id = ".self::FIRM_ID."
-                    JOIN date_formats df ON df.id = c.date_format_id
                     LEFT JOIN user_roles r ON r.id = u.role_id and r.deleted = 0
                 WHERE
                     u.deleted = 0

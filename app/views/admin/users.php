@@ -46,9 +46,8 @@
                             <th scope="col">Company</th>
                             <th scope="col">Username</th>
                             <th scope="col">Email</th>
+                            <th scope="col">Type</th>
                             <th scope="col">Role</th>
-                            <th scope="col">Global Admin</th>
-                            <th scope="col">Added</th>
                             <th scope="col">Status</th>
                         </tr>
                     </thead>
@@ -202,6 +201,18 @@ $(document).ready(function () {
     var companies = [];
     var client_role_id = <?php echo (int) ApiController::CLIENT_ROLE_ID; ?>;
 
+    var badge_tones = {
+        'Client': 'badge--blue',
+        'Staff': 'badge--purple',
+        'Admin': 'badge--orange',
+        'Manager': 'badge--teal',
+        'Global Admin': 'badge--pink'
+    };
+
+    function account_badge(label) {
+        return '<span class="badge ' + (badge_tones[label] || 'badge--inactive') + '">' + label + '</span>';
+    }
+
     var table = $('#users_table').DataTable({
         dom: "t",
         paging: false,
@@ -231,35 +242,23 @@ $(document).ready(function () {
                 render: text_cell
             },{
                 targets: 5,
-                width: '10%',
-                render: {
-                    display: function (data) {
-                        if (!data) {
-                            return '<span class="roster__none">&mdash;</span>';
-                        }
-                        return data;
-                    }
+                data: 11,
+                width: '8%',
+                render: function (data, type) {
+                    var label = data === 'portal' ? 'Client' : 'Staff';
+                    return type === 'display' ? account_badge(label) : label;
                 }
             },{
                 targets: 6,
-                width: '9%',
-                render: {
-                    display: function (data) {
-                        if (parseInt(data, 10) === 1) {
-                            return '<span class="badge badge--admin">Yes</span>';
-                        }
-                        return '';
-                    }
+                data: 5,
+                width: '12%',
+                render: function (data, type, row) {
+                    var label = parseInt(row[6], 10) === 1 ? 'Global Admin' : data;
+                    return type === 'display' && label !== '' ? account_badge(label) : label;
                 }
             },{
                 targets: 7,
-                width: '9%',
-                render: {
-                    _: 'sort',
-                    display: 'display'
-                }
-            },{
-                targets: 8,
+                data: 7,
                 width: '8%',
                 render: {
                     display: function (data) {
@@ -297,30 +296,30 @@ $(document).ready(function () {
         if (settings.nTable.id !== "users_table" || type === "") {
             return true;
         }
-        return table.row(index).data()[12] === type;
+        return table.row(index).data()[11] === type;
     });
 
     $("#status_filter").change(function () {
-        table.column(8).search(this.value === "" ? "" : "^" + this.value + "$", true, false).draw();
+        table.column(7).search(this.value === "" ? "" : "^" + this.value + "$", true, false).draw();
     });
 
     $('#users_table tbody').on('click', 'tr', function () {
         var data = table.row(this).data();
         $("#user_modal_title").text("Edit User");
         $("#user_id").val(data[0]);
-        $("#company_id").val(data[12] === "portal" ? "p" + data[13] : "c" + data[14]);
-        $("#first_name").val(data[9]);
-        $("#last_name").val(data[10]);
+        $("#company_id").val(data[11] === "portal" ? "p" + data[12] : "c" + data[13]);
+        $("#first_name").val(data[8]);
+        $("#last_name").val(data[9]);
         $("#u_name").val(data[3]);
         $("#user_email").val(data[4]);
-        $("#role_id").val(data[11]);
-        $("#global_admin").val(parseInt(data[15], 10) === 1 ? "1" : "0");
-        $("#user_status").val(data[8]);
-        $("#bill_rate").val(rate_text(data[16]));
+        $("#role_id").val(data[10]);
+        $("#global_admin").val(parseInt(data[14], 10) === 1 ? "1" : "0");
+        $("#user_status").val(data[7]);
+        $("#bill_rate").val(rate_text(data[15]));
         sync_type();
         $("#open_reset").show();
         $("#open_delete").show();
-        $("#open_impersonate").toggle(data[8] === "Active" && parseInt(data[15], 10) !== 1);
+        $("#open_impersonate").toggle(data[7] === "Active" && parseInt(data[14], 10) !== 1);
         $("#user_modal").modal("show");
     });
 
@@ -587,11 +586,10 @@ $(document).ready(function () {
                     (obj[i].user_type === 'portal' && obj[i].client_name !== null ? obj[i].client_name : obj[i].company_name),
                     obj[i].u_name,
                     obj[i].user_email,
-                    (obj[i].user_type === 'portal'
-                        ? 'Client'
+                    (obj[i].user_type === 'portal' || obj[i].role_name === null
+                        ? ''
                         : esc(obj[i].role_name)),
                     obj[i].global_admin,
-                    { sort: obj[i].date_created, display: obj[i].date_created_display },
                     obj[i].user_status,
                     obj[i].first_name,
                     obj[i].last_name,
