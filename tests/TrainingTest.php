@@ -613,48 +613,20 @@ return array(
         Assert::true(strpos($body, '/training/phishclick/token/'.str_repeat('b', 64)) !== false, 'link appended');
     },
 
-    'phishing delivery stays logged-only off production, and injection is not enabled yet' => function () {
+    'phishing delivery stays logged-only off production' => function () {
         Assert::true(!(TrainingPhishMailer::live_enabled()), 'not live off production');
         list($ok, $error) = TrainingPhishMailer::deliver(array(
             'email_subject' => 'Hi',
             'email_body' => '%%PHISH_LINK%%',
             'sender_name' => 'IT',
-            'sender_email' => 'it@vendor.example'
+            'sender_email' => 'it@ciso.aero'
         ), array(
             'person_name' => 'Al',
             'email' => 'al@example.com',
             'phish_token' => str_repeat('c', 64)
-        ), array(), array(), array(
-            'provider' => 'Microsoft'
-        ));
+        ), array(), array());
         Assert::true(!($ok), 'nothing delivered off production');
         Assert::same('', $error, 'logged-only is not an error');
-        list($mok, $merror) = TrainingPhishProvider::inject(array(
-            'provider' => 'Microsoft'
-        ), array(
-            'sender_name' => 'IT',
-            'sender_email' => 'it@vendor.example'
-        ), array(
-            'email' => 'al@example.com'
-        ), 'Sub', '<p>Body</p>');
-        Assert::true(!($mok), 'injection not enabled');
-        Assert::true($merror !== '', 'injection reports why');
-    },
-
-    'the Graph and Gmail payloads are shaped correctly' => function () {
-        $campaign = array(
-            'sender_name' => 'Help Desk',
-            'sender_email' => 'help@vendor.example'
-        );
-        $graph = TrainingPhishProvider::graph_message($campaign, 'ann@acme.example', 'Reset', '<p>Hi</p>');
-        Assert::same('Reset', $graph['subject'], 'graph subject');
-        Assert::same('help@vendor.example', $graph['from']['emailAddress']['address'], 'graph from');
-        Assert::same('ann@acme.example', $graph['toRecipients'][0]['emailAddress']['address'], 'graph to');
-        $gmail = TrainingPhishProvider::gmail_message($campaign, 'ann@acme.example', 'Reset', '<p>Hi</p>');
-        $raw = base64_decode(strtr($gmail['raw'], '-_', '+/'));
-        Assert::true(strpos($raw, 'To: ann@acme.example') !== false, 'gmail To header');
-        Assert::true(strpos($raw, 'Help Desk') !== false, 'gmail From name');
-        Assert::true(in_array('INBOX', $gmail['labelIds'], true), 'gmail inbox label');
     },
 
     'a phishing test makes one target per person, tracks events, and remediates once' => function () {

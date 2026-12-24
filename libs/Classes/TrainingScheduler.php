@@ -188,7 +188,7 @@ class TrainingScheduler
                 continue;
             }
 
-            list($ok, $error) = TrainingPhishMailer::deliver($test, $model->get_target($target_id, $company_id), $client, $firm, $connection);
+            list($ok, $error) = TrainingPhishMailer::deliver($test, $model->get_target($target_id, $company_id), $client, $firm);
             $model->mark_delivered($company_id, $target_id, $error, $when);
 
             if ($error === '') {

@@ -1,10 +1,10 @@
 <?php
 /**
- * Builds one simulated phishing email from a test's snapshot and hands it
- * to the mailbox-injection provider (TrainingPhishProvider). The lure link and
- * the open pixel both carry the target's token. Delivery reaches a real mailbox
+ * Builds one simulated phishing email from a test's snapshot and hands it to
+ * TrainingPhishProvider, which sends it through Postmark. The lure link and the
+ * open pixel both carry the target's token. Delivery reaches a real recipient
  * only in production; everywhere else the composed message is returned for
- * preview and nothing is injected, the same as the monthly training email.
+ * preview and nothing is sent, the same as the monthly training email.
  */
 class TrainingPhishMailer
 {
@@ -69,12 +69,11 @@ class TrainingPhishMailer
     }
 
     /**
-     * Composes and, when live, injects the message into the target's mailbox
-     * through the client's directory connection. Returns array(delivered, error):
-     * delivered is true when a mailbox received it (always false off production),
-     * error is '' unless injection failed.
+     * Composes and, when live, sends the message to the target through Postmark.
+     * Returns array(delivered, error): delivered is true when Postmark accepted
+     * it (always false off production), error is '' unless delivery failed.
      */
-    public static function deliver(array $test, array $target, array $client, array $firm, $connection): array
+    public static function deliver(array $test, array $target, array $client, array $firm): array
     {
         list($subject, $body) = self::compose($test, $target, $client, $firm);
 
@@ -82,10 +81,6 @@ class TrainingPhishMailer
             return array(false, '');
         }
 
-        if ($connection === null) {
-            return array(false, 'No directory connection for this client.');
-        }
-
-        return TrainingPhishProvider::inject($connection, $test, $target, $subject, $body);
+        return TrainingPhishProvider::send($test, $target, $subject, $body);
     }
 }
