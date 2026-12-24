@@ -1,24 +1,18 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <div class="page page--list">
-    <header class="headline">
-        <div class="headline__text">
-            <h1 class="headline__title"><?php echo htmlspecialchars($this->crumb_title, ENT_QUOTES, 'UTF-8'); ?></h1>
-            <?php if ($this->program_description !== '') { ?>
-            <p class="headline__desc"><?php echo htmlspecialchars($this->program_description, ENT_QUOTES, 'UTF-8'); ?></p>
-            <?php } ?>
-        </div>
-        <div class="headline__actions">
-            <button type="button" class="btn btn--primary btn--add" id="do_month_add" aria-label="Add Month" title="Add Month"><i class="fa-regular fa-plus"></i></button>
-            <div class="dropdown">
-                <button type="button" class="btn btn--round" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><i class="fa-regular fa-ellipsis"></i></button>
-                <ul class="dropdown-menu dropdown-menu-end headline__menu">
-                    <li><button type="button" class="dropdown-item" id="do_rename_open"><i class="fa-regular fa-pen"></i> Edit Program</button></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><button type="button" class="dropdown-item dropdown-item--danger" id="do_program_delete_open"><i class="fa-regular fa-trash-can"></i> Delete Program</button></li>
-                </ul>
+    <div class="panel module__desc">
+        <div class="panel__head">
+            <h1 class="panel__title module__name"><?php echo htmlspecialchars($this->crumb_title, ENT_QUOTES, 'UTF-8'); ?></h1>
+            <div class="headline__actions">
+                <button type="button" class="btn btn--destructive btn--trash" id="do_program_delete_open" aria-label="Delete program" title="Delete program"><i class="fa-regular fa-trash-can"></i></button>
+                <button type="button" class="btn btn--icon" id="do_rename_open" aria-label="Edit program" title="Edit program"><i class="fa-regular fa-pen"></i></button>
+                <button type="button" class="btn btn--icon" id="do_month_add" aria-label="Add month" title="Add month"><i class="fa-regular fa-plus"></i></button>
             </div>
         </div>
-    </header>
+        <div class="panel__body"<?php echo $this->program_description === '' ? ' hidden' : ''; ?>>
+            <p class="module__desc-text"><?php echo htmlspecialchars($this->program_description, ENT_QUOTES, 'UTF-8'); ?></p>
+        </div>
+    </div>
 
     <div class="panel listpage">
         <div class="panel__body panel__body--flush listpage__body">
@@ -143,7 +137,7 @@ $(document).ready(function () {
             if (month.module_id > 0) {
                 html += '<tr class="rowlink" data-id="' + month.id + '">'
                     + '<td>' + label + '<a class="rowlink__a listpage__name tmonths__name" href="#" data-action="pick" data-id="' + month.id + '">Month ' + month.month_number + '</a></td>'
-                    + '<td>' + esc(month.module_title) + '</td>'
+                    + '<td>' + esc(month.module_title) + (month.module_status === 'Published' ? '' : '<span class="tmonths__draft"><span class="rollup__dot is-partial" aria-hidden="true"></span>Draft</span>') + '</td>'
                     + '</tr>';
             } else {
                 html += '<tr class="rowlink" data-id="' + month.id + '">'

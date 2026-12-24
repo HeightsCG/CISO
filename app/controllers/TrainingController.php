@@ -31,23 +31,15 @@ class TrainingController extends Controller
         }
     }
 
-    /** The client progress above the Programs and Modules tabs; null before the training tables exist. */
-    private function stats()
-    {
-        return TrainingModel::schema_ready() ? TrainingOverview::build(TrainingAccess::firm_id(), date('Y-m-d H:i:s')) : null;
-    }
-
     /** Programs list. */
     public function indexAction()
     {
-        $this->view->stats = $this->stats();
         $this->view->render();
     }
 
     /** Content Library list. */
     public function libraryAction()
     {
-        $this->view->stats = $this->stats();
         $this->view->render();
     }
 
@@ -75,6 +67,12 @@ class TrainingController extends Controller
 
     /** The client hub: each client's training programs and phishing campaigns. */
     public function clientsAction()
+    {
+        $this->view->render();
+    }
+
+    /** Training and phishing reports. */
+    public function reportsAction()
     {
         $this->view->render();
     }
@@ -300,33 +298,32 @@ class TrainingController extends Controller
         $this->phish_headers();
         $token = (string) Main::get_param('token');
         $target = TrainingPhishModel::phish_ready() ? (new TrainingPhishModel())->target_by_token($token) : null;
-        $firm_name = Main::site_name();
-        $teachable = '';
+        $firm_id = 0;
         $take_url = '';
 
         if (is_array($target)) {
+            $firm_id = (int) $target['company_id'];
             (new TrainingPhishModel())->mark('teachable_at', $token);
-            $firm = (new TrainingModel())->get_firm((int) $target['company_id']);
-            $firm_name = $firm === null ? $firm_name : (string) $firm['company_name'];
-            $teachable = (string) $target['teachable_html'];
             $take_url = $this->phish_remediation_link($target);
+        } elseif ($token === 'sample' && TrainingAccess::is_staff()) {
+            $firm_id = TrainingAccess::firm_id();
         }
 
-        $this->view->firm_name = $firm_name;
-        $this->view->teachable_html = $teachable;
+        $firm = $firm_id > 0 ? (new TrainingModel())->get_firm($firm_id) : null;
+        $rotation = is_array($target) ? (new TrainingPhishModel())->earlier_failures($target) : (int) date('z');
+        $this->view->firm_name = $firm === null ? Main::site_name() : (string) $firm['company_name'];
+        $this->view->message = $firm === null ? TrainingPhishModel::DEFAULT_MESSAGE : (new TrainingPhishModel())->settings($firm_id)['message'];
         $this->view->take_url = $take_url;
+        $this->view->fail_video = TrainingPhishModel::fail_video($rotation);
         $this->view->content();
     }
 
     /** Queues the remediation training once and returns the learner's take link, or ''. */
     private function phish_remediation_link(array $target): string
     {
-        if ($target['remediation_module_id'] === null) {
-            return '';
-        }
-
         $company_id = (int) $target['company_id'];
-        $module = (new TrainingLibraryModel())->get_module((int) $target['remediation_module_id'], $company_id);
+        $module_id = (new TrainingPhishModel())->settings($company_id)['module_id'];
+        $module = $module_id > 0 ? (new TrainingLibraryModel())->get_module($module_id, $company_id) : null;
 
         if ($module === null) {
             return '';

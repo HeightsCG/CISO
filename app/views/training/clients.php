@@ -56,6 +56,7 @@
 <script>
 $(document).ready(function () {
 
+    var MEMORY = page_memory('clients');
     var clients = [];
     var current = 0;
     var detail = null;
@@ -246,7 +247,10 @@ $(document).ready(function () {
         });
     }
 
-    $('#client_search').on('input', render);
+    $('#client_search').val(MEMORY.get('search', '')).on('input', function () {
+        MEMORY.set('search', $(this).val());
+        render();
+    });
 
     $('#clients_list').on('click', '[data-client]', function (e) {
 
@@ -339,6 +343,7 @@ $(document).ready(function () {
                 clients = obj.clients;
                 build();
                 render();
+                MEMORY.scroll('.listpage__body');
             } else {
                 toastr.error(obj.message);
             }

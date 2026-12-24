@@ -190,7 +190,8 @@ class Crumbs
             'module' => array('Modules', '/training/library'),
             'clients' => array('Clients', '/training/clients'),
             'phishing' => array('Phishing', '/training/phishing'),
-            'campaign' => array('Phishing', '/training/phishing')
+            'campaign' => array('Phishing', '/training/phishing'),
+            'reports' => array('Reports', '/training/reports')
         );
         $trail = array(
             array('Training', '/training')

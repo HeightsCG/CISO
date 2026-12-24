@@ -8,6 +8,7 @@
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><button type="button" class="dropdown-item" id="do_training_people_open"><i class="fa-regular fa-users"></i> People</button></li>
                     <li><button type="button" class="dropdown-item" id="do_training_settings_open"><i class="fa-regular fa-gear"></i> Training Settings</button></li>
+                    <li><a class="dropdown-item" href="/training/reports#client=<?php echo (int) $this->client['id']; ?>"><i class="fa-regular fa-chart-column"></i> Reports</a></li>
                 </ul>
             </span>
         </span>
@@ -657,10 +658,18 @@ $(document).ready(function () {
 
             var m = obj.months[i];
 
+            var score = '';
+            if (m.question_count > 0) {
+                var pct = Math.round(m.correct_count / m.question_count * 100);
+                var tone = m.assessment_result === 'Failed' ? 'status--critical' : (m.assessment_result === 'Passed' ? 'status--ok' : 'status--info');
+                score = ' <span class="status ' + tone + '">' + pct + '% &middot; ' + m.correct_count + '/' + m.question_count + (m.assessment_result !== '' ? ' &middot; ' + esc(m.assessment_result) : '') + '</span>';
+            }
+
             html += '<section class="tclient__month">'
                 + '<div class="tclient__month-head">'
                 + '<div><span class="listpage__name">' + esc(m.month) + '</span><span class="listpage__sub">' + esc(m.module_title) + (m.program_name !== '' ? ' &middot; ' + esc(m.program_name) + (m.month_number > 0 ? ', Month ' + m.month_number : '') : '') + '</span></div>'
                 + (m.finished !== '' ? '<span class="status status--ok">Finished ' + esc(m.finished) + '</span>' : '<span class="status status--info">Not Finished</span>')
+                + score
                 + '</div>';
 
             if (m.answers.length > 0) {

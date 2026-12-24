@@ -1,6 +1,5 @@
 <div class="page page--list">
     <h1 class="visually-hidden">Modules</h1>
-    <?php require Main::app_path().'/app/views/partials/training_stats.php'; ?>
 
     <header class="tabrow">
         <?php require Main::app_path().'/app/views/partials/training_submenu.php'; ?>
@@ -62,6 +61,7 @@
 <script>
 $(document).ready(function () {
 
+    var MEMORY = page_memory('modules');
     var modules = [];
 
     function build() {
@@ -160,7 +160,13 @@ $(document).ready(function () {
     $('#module_filter').on('click', '.segmented__btn', function () {
         $('#module_filter .segmented__btn').removeClass('is-on').attr('aria-pressed', 'false');
         $(this).addClass('is-on').attr('aria-pressed', 'true');
+        MEMORY.set('show', $(this).attr('data-show'));
         render();
+    });
+
+    $('#module_filter .segmented__btn').each(function () {
+        var on = $(this).attr('data-show') === MEMORY.get('show', '');
+        $(this).toggleClass('is-on', on).attr('aria-pressed', String(on));
     });
 
     $('#modules_list').on('mouseenter focusin', '.mlib__item', function () {
@@ -184,7 +190,10 @@ $(document).ready(function () {
         }
     });
 
-    $('#module_search').on('input', render);
+    $('#module_search').val(MEMORY.get('search', '')).on('input', function () {
+        MEMORY.set('search', $(this).val());
+        render();
+    });
 
     $('#module_add_modal').on('shown.bs.modal', function () {
         $('#module_details').val('');
@@ -235,6 +244,7 @@ $(document).ready(function () {
             modules = obj.modules;
             build();
             render();
+            MEMORY.scroll('.listpage__body');
         } else {
             toastr.error(obj.message);
         }

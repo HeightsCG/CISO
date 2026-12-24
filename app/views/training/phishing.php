@@ -4,6 +4,7 @@
     <header class="tabrow">
         <?php require Main::app_path().'/app/views/partials/training_submenu.php'; ?>
         <div class="headline__actions">
+            <button type="button" class="btn btn--icon" id="do_phish_settings_open" aria-label="Phishing Settings" title="Phishing Settings"><i class="fa-regular fa-gear"></i></button>
             <button type="button" class="btn btn--primary btn--add" id="open_add" aria-label="New Campaign" title="New Campaign"><i class="fa-regular fa-plus"></i></button>
         </div>
     </header>
@@ -15,9 +16,26 @@
                 <button type="button" class="segmented__btn" data-view="templates" aria-pressed="false">Phishing Emails</button>
             </div>
             <input type="search" id="phish_search" class="input roster__search" placeholder="Search campaigns" autocomplete="off" spellcheck="false" aria-label="Search">
+            <div class="roster__filters" id="phish_filters" hidden>
+                <div class="segmented" id="phish_status_filter" role="group" aria-label="Filter by status">
+                    <button type="button" class="segmented__btn is-on" data-show="" aria-pressed="true"></button>
+                    <button type="button" class="segmented__btn" data-show="Published" aria-pressed="false"></button>
+                    <button type="button" class="segmented__btn" data-show="Draft" aria-pressed="false"></button>
+                </div>
+            </div>
         </div>
         <div class="panel__body panel__body--flush listpage__body listpage__body--empty">
-            <div class="plib" id="templates_list" hidden></div>
+            <table class="data listpage__table" id="templates_table" hidden>
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">From</th>
+                        <th scope="col">Subject</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="templates_list"></tbody>
+            </table>
             <table class="data listpage__table" id="campaigns_table" hidden>
                 <thead>
                     <tr>
@@ -38,6 +56,31 @@
     </div>
 </div>
 
+<div class="modal fade" data-bs-backdrop="static" id="phish_settings_modal" tabindex="-1" aria-labelledby="phish_settings_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="phish_settings_title">Phishing Settings</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pform">
+                <div class="pfield">
+                    <label for="phish_module_id">Training After a Failed Test</label>
+                    <select class="pselect" id="phish_module_id" data-native></select>
+                </div>
+                <div class="pfield">
+                    <label for="phish_message">Message After a Failed Test</label>
+                    <textarea class="ptext" id="phish_message" rows="6" maxlength="2000"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="do_phish_settings_save" class="btn btn--primary" disabled>Save Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" data-bs-backdrop="static" id="template_modal" tabindex="-1" aria-labelledby="template_modal_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable pcompose-modal">
         <div class="modal-content">
@@ -47,14 +90,6 @@
             </div>
             <div class="modal-body pmail">
                 <div class="pmail__compose" id="template_rte">
-                    <div class="pmail__from">
-                        <span class="pmail__avatar" id="template_avatar" aria-hidden="true"></span>
-                        <div class="pmail__fromfields">
-                            <div class="pmail__sender" id="template_sender_name" contenteditable="true" role="textbox" aria-label="Sender name" spellcheck="false" data-placeholder="IT Service Desk"></div>
-                            <div class="pmail__addr" id="template_sender_email" contenteditable="true" role="textbox" aria-label="Sender email" spellcheck="false" data-placeholder="it-desk@service-updates.com"></div>
-                        </div>
-                    </div>
-                    <input type="text" class="pmail__subject" id="template_subject" maxlength="200" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="Action required: reset your password">
                     <div class="pmail__bar" role="toolbar" aria-label="Formatting">
                         <button type="button" class="rte__btn" data-cmd="bold" title="Bold" aria-label="Bold"><i class="fa-solid fa-bold"></i></button>
                         <button type="button" class="rte__btn" data-cmd="italic" title="Italic" aria-label="Italic"><i class="fa-solid fa-italic"></i></button>
@@ -80,33 +115,27 @@
                     <textarea class="rte__source pmail__source" id="template_body" maxlength="20000" spellcheck="false" hidden></textarea>
                 </div>
                 <aside class="pmail__setup">
-                    <h3 class="pmail__setup-title">Test setup</h3>
                     <div class="pfield">
-                        <label for="template_name">Template name</label>
+                        <label for="template_name">Template Name</label>
                         <input type="text" class="pinput" id="template_name" maxlength="150" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="Parcel delivery notice">
                     </div>
-                    <div class="pmail__divider" aria-hidden="true"></div>
                     <div class="pfield">
-                        <label for="template_lure">If they fall for it</label>
-                        <select class="pselect" id="template_lure" data-native>
-                            <option value="Link Click">They click the link</option>
-                            <option value="Credential Capture">They enter credentials</option>
-                        </select>
+                        <label for="template_sender_name">From Name</label>
+                        <input type="text" class="pinput" id="template_sender_name" maxlength="150" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="IT Service Desk">
                     </div>
                     <div class="pfield">
-                        <label for="template_module">Then assign training</label>
-                        <select class="pselect" id="template_module" data-native>
-                            <option value="0">No training</option>
-                        </select>
+                        <label for="template_sender_email">From Email</label>
+                        <input type="text" class="pinput" id="template_sender_email" maxlength="200" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="it-desk@service-updates.com">
                     </div>
-                    <div class="pfield pfield--grow">
-                        <label for="template_teachable">What they&rsquo;re told afterward</label>
-                        <textarea class="ptext" id="template_teachable" maxlength="20000" placeholder="This was a simulated phishing test. Here were the warning signs: a mismatched sender address and an urgent tone pushing you to act fast."></textarea>
+                    <div class="pfield">
+                        <label for="template_subject">Subject</label>
+                        <input type="text" class="pinput" id="template_subject" maxlength="200" autocomplete="off" data-1p-ignore="true" data-lpignore="true" placeholder="Action required: reset your password">
                     </div>
                 </aside>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn--destructive btn--trash me-auto" id="do_template_delete" title="Delete Phishing Email" aria-label="Delete Phishing Email" hidden><i class="fa-regular fa-trash-can"></i></button>
+                <button type="button" class="btn btn--secondary" id="do_template_publish" hidden>Publish</button>
                 <button type="button" class="btn btn--secondary" id="do_template_preview">Preview</button>
                 <button type="button" class="btn btn--secondary" id="do_template_send_test">Send Test to Me</button>
                 <button type="button" class="btn btn--secondary" data-bs-dismiss="modal">Cancel</button>
@@ -144,15 +173,12 @@
 <script>
 $(document).ready(function () {
 
+    var MEMORY = page_memory('phishing');
     var templates = [];
     var campaigns = [];
-    var modules = [];
     var view = 'campaigns';
     var editing = 0;
-
-    function lureLabel(kind) {
-        return kind === 'Credential Capture' ? 'Password' : 'Link';
-    }
+    var editing_status = 'Draft';
 
     function buildTemplates() {
 
@@ -161,18 +187,15 @@ $(document).ready(function () {
         for (var i = 0; i < templates.length; i++) {
 
             var t = templates[i];
-            html += '<button type="button" class="plib__item" data-template="' + t.id + '" data-text="' + esc((t.template_name + ' ' + t.template_description + ' ' + t.email_subject + ' ' + t.sender_email).toLowerCase()) + '">'
-                + '<span class="plib__top"><span class="plib__name">' + esc(t.template_name) + '</span></span>'
-                + (t.template_description === '' ? '' : '<span class="plib__desc">' + esc(t.template_description) + '</span>')
-                + '<span class="plib__from">' + esc(t.sender_name === '' ? t.sender_email : t.sender_name + ' <' + t.sender_email + '>') + '</span>'
-                + '<span class="plib__subject">' + esc(t.email_subject) + '</span>'
-                + '<span class="plib__meta"><span class="tag">' + lureLabel(t.lure_kind) + '</span>';
-
-            if (t.remediation_title !== '') {
-                html += '<span class="plib__rem"><i class="fa-regular fa-graduation-cap" aria-hidden="true"></i> ' + esc(t.remediation_title) + '</span>';
-            }
-
-            html += '</span></button>';
+            var from = t.sender_name === '' ? t.sender_email : t.sender_name + ' <' + t.sender_email + '>';
+            var published = t.template_status === 'Published';
+            html += '<tr class="rowlink" data-template="' + t.id + '" data-status="' + esc(t.template_status) + '">'
+                + '<td><span class="listpage__name">' + esc(t.template_name) + '</span>'
+                + '</td>'
+                + '<td>' + esc(from) + '</td>'
+                + '<td>' + esc(t.email_subject) + '</td>'
+                + '<td><span class="status ' + (published ? 'status--ok' : 'status--info') + '">' + (published ? 'Published' : 'Draft') + '</span></td>'
+                + '</tr>';
         }
 
         $('#templates_list').html(html);
@@ -201,8 +224,15 @@ $(document).ready(function () {
         var shown = 0;
 
         if (view === 'templates') {
-            $('.plib__item').each(function () {
-                var match = term === '' || $(this).attr('data-text').indexOf(term) !== -1;
+            var status = $('#phish_status_filter .is-on').attr('data-show');
+            var published = $('#templates_list tr[data-status="Published"]').length;
+            $('#phish_status_filter [data-show=""]').text('All ' + templates.length);
+            $('#phish_status_filter [data-show="Published"]').text('Published ' + published);
+            $('#phish_status_filter [data-show="Draft"]').text('Draft ' + (templates.length - published));
+            $('#templates_list tr').each(function () {
+                var text = $(this).text().toLowerCase();
+                var match = (term === '' || text.indexOf(term) !== -1)
+                    && (status === '' || $(this).attr('data-status') === status);
                 $(this).prop('hidden', !match);
                 if (match) {
                     shown++;
@@ -220,7 +250,7 @@ $(document).ready(function () {
         }
 
         var total = view === 'templates' ? templates.length : campaigns.length;
-        $('#templates_list').prop('hidden', view !== 'templates' || shown === 0);
+        $('#templates_table').prop('hidden', view !== 'templates' || shown === 0);
         $('#campaigns_table').prop('hidden', view !== 'campaigns' || shown === 0);
         $('#phish_loading').prop('hidden', true);
         $('#phish_empty').prop('hidden', shown > 0);
@@ -233,50 +263,69 @@ $(document).ready(function () {
         }
     }
 
-    $('#phish_view').on('click', '.segmented__btn', function () {
-        $('#phish_view .segmented__btn').removeClass('is-on').attr('aria-pressed', 'false');
-        $(this).addClass('is-on').attr('aria-pressed', 'true');
-        view = $(this).attr('data-view');
-        $('#phish_search').attr('placeholder', view === 'templates' ? 'Search phishing emails' : 'Search campaigns').val('');
+    function show_view(name) {
+        view = name;
+        $('#phish_view .segmented__btn').each(function () {
+            var on = $(this).attr('data-view') === view;
+            $(this).toggleClass('is-on', on).attr('aria-pressed', String(on));
+        });
+        $('#phish_search').attr('placeholder', view === 'templates' ? 'Search phishing emails' : 'Search campaigns');
+        $('#phish_filters').prop('hidden', view !== 'templates');
         $('#open_add').attr({
             'aria-label': view === 'templates' ? 'New Phishing Email' : 'New Campaign',
             'title': view === 'templates' ? 'New Phishing Email' : 'New Campaign'
         });
+    }
+
+    $('#phish_view').on('click', '.segmented__btn', function () {
+        show_view($(this).attr('data-view'));
+        $('#phish_search').val('');
+        show_status('');
+        MEMORY.set('view', view);
+        MEMORY.set('search', '');
+        MEMORY.set('status', '');
+        MEMORY.set('scroll', 0);
+        render();
+        MEMORY.scroll('.listpage__body');
+    });
+
+    function show_status(status) {
+        $('#phish_status_filter .segmented__btn').each(function () {
+            var on = $(this).attr('data-show') === status;
+            $(this).toggleClass('is-on', on).attr('aria-pressed', String(on));
+        });
+    }
+
+    $('#phish_status_filter').on('click', '.segmented__btn', function () {
+        show_status($(this).attr('data-show'));
+        MEMORY.set('status', $(this).attr('data-show'));
         render();
     });
 
-    $('#phish_search').on('input', render);
+    show_status(MEMORY.get('status', ''));
 
-    function avatar_update() {
-        var name = $('#template_sender_name').text().trim();
-        var mark = name === '' ? '@' : name.replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').slice(0, 2).map(function (w) {
-            return w.charAt(0).toUpperCase();
-        }).join('');
-        $('#template_avatar').text(mark === '' ? '@' : mark);
-    }
+    $('#phish_search').val(MEMORY.get('search', '')).on('input', function () {
+        MEMORY.set('search', $(this).val());
+        render();
+    });
 
-    function moduleOptions(selected) {
-        var html = '<option value="0">No training</option>';
-        for (var i = 0; i < modules.length; i++) {
-            html += '<option value="' + modules[i].id + '"' + (modules[i].id === selected ? ' selected' : '') + '>' + esc(modules[i].title) + (modules[i].module_status === 'Published' ? '' : ' (Draft)') + '</option>';
-        }
-        $('#template_module').html(html);
+    function set_publish_button(status) {
+        var published = status === 'Published';
+        $('#do_template_publish').prop('hidden', editing === 0).text(published ? 'Unpublish' : 'Publish').attr('data-next', published ? 'Draft' : 'Published');
     }
 
     function openTemplate(data) {
         editing = data ? data.id : 0;
+        editing_status = data ? data.template_status : 'Draft';
         $('#template_modal_title').text(data ? 'Edit Phishing Email' : 'New Phishing Email');
         $('#do_template_save').text(data ? 'Save Email' : 'Create Email');
         $('#do_template_delete').prop('hidden', !data);
+        set_publish_button(editing_status);
         $('#template_name').val(data ? data.template_name : '').removeClass('is-invalid');
-        $('#template_sender_name').text(data ? data.sender_name : '');
-        avatar_update();
-        $('#template_sender_email').text(data ? data.sender_email : '').removeClass('is-invalid');
+        $('#template_sender_name').val(data ? data.sender_name : '');
+        $('#template_sender_email').val(data ? data.sender_email : '').removeClass('is-invalid');
         $('#template_subject').val(data ? data.email_subject : '').removeClass('is-invalid');
         rte_set(data ? data.email_body : '');
-        $('#template_lure').val(data ? data.lure_kind : 'Link Click');
-        $('#template_teachable').val(data ? data.teachable_html : '').removeClass('is-invalid');
-        moduleOptions(data ? data.remediation_module_id : 0);
         new bootstrap.Modal('#template_modal').show();
     }
 
@@ -323,7 +372,7 @@ $(document).ready(function () {
         });
     });
 
-    $('#templates_list').on('click', '.plib__item', function () {
+    $('#templates_list').on('click', '.rowlink', function () {
 
         var id = Number($(this).attr('data-template'));
 
@@ -416,18 +465,6 @@ $(document).ready(function () {
         rte_exec('insertHTML', '<a href="%%PHISH_LINK%%">' + esc(text === '' ? 'Click here' : text) + '</a>&nbsp;');
     });
 
-    $('#template_sender_name').on('input', avatar_update);
-
-    $('#template_sender_name, #template_sender_email').on('keydown', function (e) {
-        if (e.which === 13) {
-            e.preventDefault();
-        }
-    }).on('paste', function (e) {
-        e.preventDefault();
-        var text = ((e.originalEvent || e).clipboardData || window.clipboardData).getData('text/plain');
-        document.execCommand('insertText', false, text.replace(/\s+/g, ' ').trim());
-    });
-
     $('#insert_field_btn').on('mousedown', function (e) {
         e.preventDefault();
         var open = $('#field_menu').prop('hidden');
@@ -497,15 +534,13 @@ $(document).ready(function () {
 
         rte_sync();
 
-        var senderName = $('#template_sender_name').text().trim();
-        var senderEmail = $('#template_sender_email').text().trim();
+        var senderName = $('#template_sender_name').val().trim();
+        var senderEmail = $('#template_sender_email').val().trim();
         var subject = $('#template_subject').val().trim();
         var body = preview_fill($('#template_body').val());
-        var teachable = preview_fill($('#template_teachable').val().trim());
-        var lure = $('#template_lure').val();
 
-        var taught = teachable === '' ? '<p>This was a simulated phishing test. Real messages like this use a sense of urgency and a sender address that does not match who it claims to be.</p>' : teachable;
-        var lureNote = lure === 'Credential Capture' ? 'In a real campaign this link opens a fake sign-in page before this notice.' : 'In a real campaign this link is tracked and leads here.';
+        var taught = '<h2 style="margin:0 0 10px;font-size:22px;">You failed a phishing test</h2><p>That email was a test, and you clicked the link. No account was affected. A real one could have given a criminal access to your account.</p>';
+        var lureNote = 'In a real campaign this link is tracked and leads here.';
 
         var doc = '<!doctype html><html><head><meta charset="utf-8"><title>Phishing email preview</title>'
             + '<style>'
@@ -561,8 +596,8 @@ $(document).ready(function () {
         ApiDataSvc.apiCall('post', 'training_phish_send_test', {
             email_subject: subject,
             email_body: body,
-            sender_name: $('#template_sender_name').text().trim(),
-            sender_email: $('#template_sender_email').text().trim()
+            sender_name: $('#template_sender_name').val().trim(),
+            sender_email: $('#template_sender_email').val().trim()
         }, function (data) {
 
             var obj = JSON.parse(data);
@@ -581,13 +616,12 @@ $(document).ready(function () {
         rte_sync();
 
         var name = $('#template_name').val().trim();
-        var email = $('#template_sender_email').text().trim();
+        var email = $('#template_sender_email').val().trim();
         var subject = $('#template_subject').val().trim();
         var body = $('#template_body').val().trim();
         var bodyText = $('<div>').html(body).text().trim();
-        var teachable = $('#template_teachable').val().trim();
 
-        $('#template_name, #template_sender_email, #template_subject, #template_body, #template_teachable').removeClass('is-invalid');
+        $('#template_name, #template_sender_email, #template_subject, #template_body').removeClass('is-invalid');
 
         if (name === '') {
             $('#template_name').addClass('is-invalid').focus();
@@ -621,13 +655,10 @@ $(document).ready(function () {
         ApiDataSvc.apiCall('post', 'training_phish_template_save', {
             template_id: editing,
             template_name: name,
-            sender_name: $('#template_sender_name').text().trim(),
+            sender_name: $('#template_sender_name').val().trim(),
             sender_email: email,
             email_subject: subject,
-            email_body: body,
-            lure_kind: $('#template_lure').val(),
-            teachable_html: teachable,
-            remediation_module_id: $('#template_module').val()
+            email_body: body
         }, function (data) {
 
             var obj = JSON.parse(data);
@@ -664,14 +695,114 @@ $(document).ready(function () {
         });
     });
 
+    $('#do_template_publish').click(function () {
+
+        var next = $(this).attr('data-next');
+
+        set_loading('#do_template_publish', true);
+
+        ApiDataSvc.apiCall('post', 'training_phish_template_publish', {
+            template_id: editing,
+            status: next
+        }, function (data) {
+
+            var obj = JSON.parse(data);
+            set_loading('#do_template_publish', false);
+
+            if (obj.success) {
+                editing_status = obj.template_status;
+                set_publish_button(editing_status);
+                toastr.success(obj.message);
+                loadTemplates();
+            } else {
+                toastr.error(obj.message);
+            }
+        });
+    });
+
+    $('#do_phish_settings_open').click(function () {
+
+        set_loading('#do_phish_settings_open', true);
+
+        ApiDataSvc.apiCall('post', 'training_phish_settings_load', {}, function (data) {
+
+            var obj = JSON.parse(data);
+
+            set_loading('#do_phish_settings_open', false);
+
+            if (!obj.success) {
+                toastr.error(obj.message);
+                return;
+            }
+
+            var html = obj.module_id === 0 ? '<option value="0">Choose a training</option>' : '';
+
+            for (var i = 0; i < obj.modules.length; i++) {
+                html += '<option value="' + obj.modules[i].id + '">' + esc(obj.modules[i].title) + '</option>';
+            }
+
+            $('#phish_module_id').html(html).val(String(obj.module_id)).removeClass('is-invalid');
+            $('#phish_message').val(obj.message_text).removeClass('is-invalid');
+            $('#do_phish_settings_save').prop('disabled', true);
+            modal('phish_settings_modal').show();
+        });
+    });
+
+    $('#phish_module_id, #phish_message').on('input change', function () {
+        $(this).removeClass('is-invalid');
+        $('#do_phish_settings_save').prop('disabled', false);
+    });
+
+    $('#do_phish_settings_save').click(function () {
+
+        var message = $('#phish_message').val().trim();
+
+        if (Number($('#phish_module_id').val()) === 0) {
+            $('#phish_module_id').addClass('is-invalid').focus();
+            toastr.error('Choose the training.');
+            return;
+        }
+
+        if (message === '') {
+            $('#phish_message').addClass('is-invalid').focus();
+            toastr.error('Enter the message.');
+            return;
+        }
+
+        set_loading('#do_phish_settings_save', true);
+
+        ApiDataSvc.apiCall('post', 'training_phish_settings_save', {
+            module_id: $('#phish_module_id').val(),
+            message_text: message
+        }, function (data) {
+
+            var obj = JSON.parse(data);
+
+            set_loading('#do_phish_settings_save', false);
+
+            if (obj.success) {
+                modal('phish_settings_modal').hide();
+                toastr.success(obj.message);
+            } else {
+                toastr.error(obj.message);
+            }
+        });
+    });
+
+    function loaded(name) {
+        if (name === view) {
+            render();
+            MEMORY.scroll('.listpage__body');
+        }
+    }
+
     function loadTemplates() {
         ApiDataSvc.apiCall('post', 'training_phish_templates_list', {}, function (data) {
             var obj = JSON.parse(data);
             if (obj.success) {
                 templates = obj.templates;
-                modules = obj.modules;
                 buildTemplates();
-                render();
+                loaded('templates');
             } else {
                 toastr.error(obj.message);
             }
@@ -684,13 +815,14 @@ $(document).ready(function () {
             if (obj.success) {
                 campaigns = obj.campaigns;
                 buildCampaigns();
-                render();
+                loaded('campaigns');
             } else {
                 toastr.error(obj.message);
             }
         });
     }
 
+    show_view(MEMORY.get('view', 'campaigns'));
     loadCampaigns();
     loadTemplates();
 

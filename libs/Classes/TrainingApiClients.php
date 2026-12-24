@@ -340,10 +340,28 @@ trait TrainingApiClients
             exit;
         }
 
+        $this->t_ok('', array(
+            'person' => array(
+                'id' => (int) $person['id'],
+                'person_name' => $person['person_name'],
+                'email' => $person['email']
+            ),
+            'months' => $this->person_months($firm, (int) $person['id'], null)
+        ));
+        exit;
+    }
+
+    /** One person's monthly training with answers, newest first; $only limits it to those send ids. */
+    private function person_months(int $firm, int $person_id, ?array $only): array
+    {
         $sends = new TrainingSendsModel();
         $months = array();
 
-        foreach ($sends->person_sends($firm, (int) $person['id']) as $row) {
+        foreach ($sends->person_sends($firm, $person_id) as $row) {
+            if ($only !== null && !in_array((int) $row['id'], $only, true)) {
+                continue;
+            }
+
             $answers = array();
             foreach ($sends->answers((int) $row['id'], $firm) as $answer) {
                 $answers[] = array(
@@ -358,19 +376,14 @@ trait TrainingApiClients
                 'month' => self::month_label((string) $row['calendar_month']),
                 'module_title' => $row['module_title'],
                 'finished' => $row['finished_at'] === null ? '' : date('M j, Y', strtotime((string) $row['finished_at'])),
+                'correct_count' => $row['correct_count'] === null ? 0 : (int) $row['correct_count'],
+                'question_count' => $row['question_count'] === null ? 0 : (int) $row['question_count'],
+                'assessment_result' => $row['assessment_result'] === null ? '' : (string) $row['assessment_result'],
                 'answers' => $answers
             );
         }
 
-        $this->t_ok('', array(
-            'person' => array(
-                'id' => (int) $person['id'],
-                'person_name' => $person['person_name'],
-                'email' => $person['email']
-            ),
-            'months' => $months
-        ));
-        exit;
+        return $months;
     }
 
     /** Connect Microsoft or Google: answers with the provider's own sign-in page to open. */

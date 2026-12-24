@@ -25,6 +25,39 @@ function modal(id) {
     return bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
 }
 
+function page_memory(page) {
+
+    var key = "page_memory_" + page;
+    var state = {};
+
+    try {
+        state = JSON.parse(window.sessionStorage.getItem(key)) || {};
+    } catch (e) {
+        state = {};
+    }
+
+    var memory = {
+        get: function (name, fallback) {
+            return name in state ? state[name] : fallback;
+        },
+        set: function (name, value) {
+            state[name] = value;
+            try {
+                window.sessionStorage.setItem(key, JSON.stringify(state));
+            } catch (e) {
+                return;
+            }
+        },
+        scroll: function (target) {
+            $(target).off("scroll.memory").scrollTop(memory.get("scroll", 0)).on("scroll.memory", function () {
+                memory.set("scroll", this.scrollTop);
+            });
+        }
+    };
+
+    return memory;
+}
+
 function set_loading(target, loading) {
     if (loading) {
         $(target).addClass("is-loading").prop("disabled", true);

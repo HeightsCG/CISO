@@ -1,6 +1,5 @@
 <div class="page page--list">
     <h1 class="visually-hidden">Programs</h1>
-    <?php require Main::app_path().'/app/views/partials/training_stats.php'; ?>
 
     <header class="tabrow">
         <?php require Main::app_path().'/app/views/partials/training_submenu.php'; ?>
@@ -64,6 +63,7 @@
 <script>
 $(document).ready(function () {
 
+    var MEMORY = page_memory('programs');
     var programs = [];
 
     function render() {
@@ -95,7 +95,10 @@ $(document).ready(function () {
         $('#programs_empty_text').text(programs.length === 0 ? 'Programs you build appear here.' : 'No programs match your search.');
     }
 
-    $('#program_search').on('input', render);
+    $('#program_search').val(MEMORY.get('search', '')).on('input', function () {
+        MEMORY.set('search', $(this).val());
+        render();
+    });
 
     $('#program_add_modal').on('shown.bs.modal', function () {
         $('#program_description').val('');
@@ -145,6 +148,7 @@ $(document).ready(function () {
         if (obj.success) {
             programs = obj.programs;
             render();
+            MEMORY.scroll('.listpage__body');
         } else {
             toastr.error(obj.message);
         }

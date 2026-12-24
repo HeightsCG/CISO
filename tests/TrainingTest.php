@@ -517,7 +517,7 @@ return array(
         }
     },
 
-    'the training stats show how each client stands with the latest month sent' => function () {
+    'the training stats count people, completion, overdue, score and phishing clicks' => function () {
         if (!TrainingTestKit::db_ready('training stats')) {
             return;
         }
@@ -531,7 +531,7 @@ return array(
             $programs->add_month($firm, $program);
             $before = '2026-02-20 00:00:00';
             $after = '2026-03-02 00:00:00';
-            Assert::same(null, TrainingOverview::build($firm, $before), 'no stats until training is sent');
+            Assert::same(null, TrainingOverview::build($firm, $before), 'no stats until there are people');
 
             $clients->assign($firm, $client, $program, '2026-01', 0);
             $assignment = (int) $clients->active_assignments($firm)[0]['id'];
@@ -546,13 +546,30 @@ return array(
                 $made[] = $sends->create_send($firm, $client, $person, $assignment, 2, 1, 'M', '2026-02', '2026-03-01 00:00:00');
             }
             $sends->mark_finished($firm, $made[0]);
-            $view = TrainingOverview::build($firm, $before);
-            Assert::same("1 of 3 people finished February\u{2019}s training", $view['headline'], 'only the latest month counts');
-            Assert::same(array('Finished' => 1, 'Not Started' => 2), $view['clients'][0]['segments'], 'before the due date');
-            Assert::same(array('Finished' => 1, 'Missed' => 2), TrainingOverview::build($firm, $after)['clients'][0]['segments'], 'after the due date');
+            $figures = array_column(TrainingOverview::build($firm, $before), 'value', 'label');
+            Assert::same(array('People' => '3', 'Training Completed' => '33%', 'Overdue' => '3'), $figures, 'completion is the latest month; overdue covers every month');
 
             $clients->remove_person($firm, $people[1]);
-            Assert::same(1, TrainingOverview::build($firm, $after)['clients'][0]['missed'], 'a removed person no longer counts');
+            $figures = array_column(TrainingOverview::build($firm, $after), 'value', 'label');
+            Assert::same(array('People' => '2', 'Training Completed' => '50%', 'Overdue' => '2'), $figures, 'a removed person no longer counts');
+
+            $phish = new TrainingPhishModel();
+            $template_id = $phish->create_template($firm, array(
+                'template_name' => 'T',
+                'email_body' => 'Hi %%PHISH_LINK%%'
+            ), 0);
+            $test_id = $phish->create_test($firm, $client, 1, 1, '2026-02', $phish->get_template($template_id, $firm), null, $before);
+            foreach (array($people[0], $people[2]) as $person) {
+                $target = $phish->create_target($firm, $test_id, $client, array(
+                    'id' => $person,
+                    'person_name' => 'P',
+                    'email' => 'p@example.com'
+                ));
+                $phish->mark_delivered($firm, $target, '', $before);
+            }
+            $phish->mark('clicked_at', (string) $phish->get_target($target, $firm)['phish_token']);
+            $figures = array_column(TrainingOverview::build($firm, $after), 'value', 'label');
+            Assert::same('50%', $figures['Phishing Click Rate'], 'half of the delivered tests were clicked');
         } finally {
             TrainingTestKit::cleanup();
         }
@@ -702,6 +719,24 @@ return array(
             $roll = $phish->rollup($test_id, $firm);
             Assert::same(array(3, 0, 1, 1, 1), array($roll['people'], $roll['delivered'], $roll['opened'], $roll['clicked'], $roll['entered']), 'rollup counts');
             Assert::same(1, count($phish->assignment_tests($firm, 1)), 'test listed for the assignment');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'every failed phishing test shares one training and one message per firm' => function () {
+        if (!TrainingTestKit::db_ready('phishing settings')) {
+            return;
+        }
+
+        try {
+            list($firm) = TrainingTestKit::firm_with_client();
+            $phish = new TrainingPhishModel();
+            Assert::same(array('module_id' => 0, 'message' => TrainingPhishModel::DEFAULT_MESSAGE), $phish->settings($firm), 'defaults');
+            $module = TrainingTestKit::published_module($firm, 'After A Phish');
+            $phish->save_settings($firm, $module, 'First', 0);
+            $phish->save_settings($firm, $module, "Second\nline", 0);
+            Assert::same(array('module_id' => $module, 'message' => "Second\nline"), $phish->settings($firm), 'the last save wins');
         } finally {
             TrainingTestKit::cleanup();
         }
@@ -1065,5 +1100,383 @@ return array(
 
         Assert::true(strpos($clean, 'javascript:') === false, 'javascript url in style dropped');
         Assert::true(strpos($clean, 'expression') === false, 'css expression dropped');
+    },
+
+    'reports pool client records and never average their rates' => function () {
+        if (!TrainingTestKit::db_ready('reports pooling')) {
+            return;
+        }
+
+        try {
+            list($firm, $clientA) = TrainingTestKit::firm_with_client();
+            $db = new Database();
+            $clients = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $now = date('Y-m-d H:i:s');
+            $month = date('Y-m');
+            $past = date('Y-m-d H:i:s', time() - 86400);
+            $future = date('Y-m-d H:i:s', time() + 86400);
+
+            $new_client = function ($name) use ($db, $firm) {
+                $db->prepare("INSERT INTO companies (company_name, parent_company_id, email_domain, logo_path, stripe_requirements, created_by, updated_by, date_created, date_updated, deleted) VALUES (:n, :p, '', '', '', 0, 0, NOW(), NOW(), 0)")->execute(array('n' => $name, 'p' => $firm));
+                return (int) $db->lastInsertId();
+            };
+            $clientB = $new_client('Example Reports Client B');
+            $clientC = $new_client('Example Reports Client C');
+
+            $finish = function ($send_id, $correct, $questions, $result) use ($db, $firm, $now) {
+                $db->prepare("UPDATE training_sends SET finished_at = :f, correct_count = :c, question_count = :q, pass_score = 80, assessment_result = :r WHERE id = :id and company_id = :co")
+                    ->execute(array('f' => $now, 'c' => $correct, 'q' => $questions, 'r' => $result, 'id' => $send_id, 'co' => $firm));
+            };
+            $overdue = function ($send_id) use ($db, $firm, $past) {
+                $db->prepare("UPDATE training_sends SET due_at = :d WHERE id = :id and company_id = :co")->execute(array('d' => $past, 'id' => $send_id, 'co' => $firm));
+            };
+
+            // Client A: 4 people, 3 finished (2 passed, 1 failed), 1 unfinished and overdue.
+            $a = array();
+            foreach (array('Ann', 'Ben', 'Cal', 'Dee') as $i => $name) {
+                $pid = $clients->add_person($firm, $clientA, $name.' A', strtolower($name).'.a@example.com', 'Manual', null, null, 0);
+                $a[$i] = $sends->create_send($firm, $clientA, $pid, 0, 1, 0, 'Test', $month, $future);
+            }
+            $finish($a[0], 2, 2, 'Passed');
+            $finish($a[1], 2, 2, 'Passed');
+            $finish($a[2], 0, 2, 'Failed');
+            $overdue($a[3]);
+
+            // Client B: 2 people, both finished and passed.
+            foreach (array('Eve', 'Fox') as $name) {
+                $pid = $clients->add_person($firm, $clientB, $name.' B', strtolower($name).'.b@example.com', 'Manual', null, null, 0);
+                $finish($sends->create_send($firm, $clientB, $pid, 0, 1, 0, 'Test', $month, $future), 1, 2, 'Passed');
+            }
+
+            // Client C: one person, no activity.
+            $clients->add_person($firm, $clientC, 'Gil C', 'gil.c@example.com', 'Manual', null, null, 0);
+
+            // One phishing target for Client A: delivered to 2, clicked by 1.
+            $pa_people = $db->prepare("SELECT id FROM training_people WHERE company_id = :co and client_id = :cl ORDER BY id LIMIT 2");
+            $pa_people->execute(array('co' => $firm, 'cl' => $clientA));
+            $ids = $pa_people->fetchAll(PDO::FETCH_COLUMN);
+            $t = 0;
+            foreach ($ids as $pid) {
+                $db->prepare("INSERT INTO training_phish_targets (company_id, test_id, client_id, person_id, person_name, email, phish_token, delivered_at, deliver_error, clicked_at, date_created) VALUES (:co, 0, :cl, :p, 'x', 'x@example.com', :tok, :d, '', :c, :dc)")
+                    ->execute(array('co' => $firm, 'cl' => $clientA, 'p' => $pid, 'tok' => bin2hex(random_bytes(32)), 'd' => $now, 'c' => $t === 0 ? $now : null, 'dc' => $now));
+                $t++;
+            }
+
+            $svc = new TrainingReports();
+            $filters = TrainingReports::normalize(array());
+            $summary = $svc->summary($firm, $filters, $now);
+
+            Assert::same(7, $summary['firm']['people'], 'seven people across clients');
+            Assert::same(6, $summary['firm']['sent'], 'six sends');
+            Assert::same(5, $summary['firm']['finished'], 'five finished');
+            Assert::same(83, $summary['firm']['completion_rate'], 'completion pooled, not averaged (5/6)');
+            Assert::same(80, $summary['firm']['pass_rate'], 'pass rate pooled (4/5)');
+            Assert::same(60, $summary['firm']['avg_score'], 'average score from totals (6/10)');
+            Assert::same(1, $summary['firm']['overdue_people'], 'one overdue person');
+            Assert::same(50, $summary['firm']['phish_click_rate'], 'phishing click rate (1/2)');
+
+            $byId = array();
+            foreach ($summary['clients'] as $row) {
+                $byId[$row['client_id']] = $row;
+            }
+
+            Assert::same(75, $byId[$clientA]['completion_rate'], 'client A completion 3/4');
+            Assert::same(100, $byId[$clientB]['completion_rate'], 'client B completion 2/2');
+            Assert::same(null, $byId[$clientC]['completion_rate'], 'client C has no activity, not zero');
+            Assert::true($byId[$clientC]['has_activity'] === false, 'client C flagged no activity');
+
+            // The pooled firm rate (83) is not the mean of the client rates (75 + 100) / 2 = 87.
+            Assert::true($summary['firm']['completion_rate'] !== 87, 'firm rate is not the average of client rates');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'draft phishing emails stay out of campaign selection until published' => function () {
+        if (!TrainingTestKit::db_ready('phishing draft gate')) {
+            return;
+        }
+
+        try {
+            list($firm) = TrainingTestKit::firm_with_client();
+            $model = new TrainingPhishModel();
+            $fields = function ($name) {
+                return array(
+                    'template_name' => $name,
+                    'template_description' => '',
+                    'sender_name' => 'IT Desk',
+                    'sender_email' => 'it@example.com',
+                    'email_subject' => 'Check this',
+                    'email_body' => '<p>Hi</p>',
+                    'lure_kind' => 'Link Click'
+                );
+            };
+
+            $draft = $model->create_template($firm, $fields('Draft One'), 0);
+            $ready = $model->create_template($firm, $fields('Ready One'), 0);
+            $model->set_template_status($firm, $ready, 'Published');
+
+            $all = $model->templates($firm);
+            Assert::same(2, count($all), 'both templates listed');
+
+            $published = $model->published_templates($firm);
+            Assert::same(1, count($published), 'only the published template can be picked');
+            Assert::same($ready, (int) $published[0]['id'], 'and it is the published one');
+
+            // Publishing the draft makes it selectable; unpublishing removes it again.
+            $model->set_template_status($firm, $draft, 'Published');
+            Assert::same(2, count($model->published_templates($firm)), 'publishing adds it to selection');
+            $model->set_template_status($firm, $ready, 'Draft');
+            Assert::same(1, count($model->published_templates($firm)), 'unpublishing removes it');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'report months stay on their own calendar month and empty months stay null' => function () {
+        if (!TrainingTestKit::db_ready('report months')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $db = new Database();
+            $people = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $svc = new TrainingReports();
+            $now = '2026-12-23 12:00:00';
+            $one = $people->add_person($firm, $client, 'Ann Month', 'ann.month@example.com', 'Manual', null, null, 0);
+            $two = $people->add_person($firm, $client, 'Ben Month', 'ben.month@example.com', 'Manual', null, null, 0);
+            $done = $sends->create_send($firm, $client, $one, 0, 1, 0, 'Test', '2026-12', '2026-12-31 00:00:00');
+            $sends->create_send($firm, $client, $two, 0, 1, 0, 'Test', '2026-12', '2026-12-20 00:00:00');
+            $db->prepare("UPDATE training_sends SET finished_at = :f WHERE id = :id")->execute(array('f' => '2026-12-22 09:00:00', 'id' => $done));
+
+            foreach (array('2026-01' => 12, '2026-10' => 3, '2026-12' => 1) as $from => $length) {
+                $trend = $svc->trend($firm, TrainingReports::normalize(array('client_id' => $client, 'month_from' => $from, 'month_to' => '2026-12')), $now);
+                Assert::same($length, count($trend), 'one entry per month from '.$from);
+
+                foreach ($trend as $month) {
+                    $december = $month['month'] === '2026-12';
+                    Assert::same($december ? 50 : null, $month['completion_rate'], 'completion in '.$month['month'].' from '.$from);
+                    Assert::same($december ? 1 : null, $month['overdue_people'], 'overdue in '.$month['month'].' from '.$from);
+                    Assert::same(null, $month['pass_rate'], 'no assessment in '.$month['month']);
+                    Assert::same(null, $month['avg_score'], 'no score in '.$month['month']);
+                    Assert::same(null, $month['phish_click_rate'], 'no phishing in '.$month['month']);
+                }
+            }
+
+            $old = $sends->create_send($firm, $client, $one, 0, 2, 0, 'Old', '2025-03', '2025-03-31 00:00:00');
+            Assert::true($old > 0, 'older record made');
+            $trend = $svc->trend($firm, TrainingReports::normalize(array('client_id' => $client)), $now);
+            Assert::same('2025-03', $trend[0]['month'], 'All time starts at the first record');
+            Assert::same('2026-12', $trend[count($trend) - 1]['month'], 'All time ends this month');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'the report chart never uses a helper that drops empty months' => function () {
+        $view = file_get_contents(ROOT.'/app/views/training/reports.php');
+        Assert::true(strpos($view, '$.map') === false, '$.map drops nulls and shifts every later month');
+    },
+
+    'report filters reach the totals, months, employees and export alike' => function () {
+        if (!TrainingTestKit::db_ready('report filters')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $db = new Database();
+            $people = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $svc = new TrainingReports();
+            $now = '2026-12-23 12:00:00';
+            $ids = array();
+
+            foreach (array('Passer', 'Failer', 'Unscored', 'Unfinished', 'Unsent') as $name) {
+                $ids[$name] = $people->add_person($firm, $client, $name, strtolower($name).'@example.com', 'Manual', null, null, 0);
+            }
+
+            foreach (array('Passer' => 'Passed', 'Failer' => 'Failed', 'Unscored' => null, 'Unfinished' => false) as $name => $result) {
+                $send = $sends->create_send($firm, $client, $ids[$name], 0, 1, 0, 'Test', '2026-12', '2026-12-20 00:00:00');
+                if ($result !== false) {
+                    $db->prepare("UPDATE training_sends SET finished_at = '2026-12-21 09:00:00', assessment_result = :r, question_count = :q, correct_count = :c WHERE id = :id")
+                        ->execute(array('r' => $result, 'q' => $result === null ? null : 2, 'c' => $result === null ? null : ($result === 'Passed' ? 2 : 1), 'id' => $send));
+                }
+            }
+
+            $target = $db->prepare("INSERT INTO training_phish_targets (company_id, test_id, client_id, person_id, phish_token, delivered_at, clicked_at, date_created) VALUES (:f, 0, :c, :p, :t, '2026-12-10 09:00:00', :k, NOW())");
+            foreach (array('Passer' => null, 'Unfinished' => '2026-12-10 10:00:00') as $name => $clicked) {
+                $target->execute(array('f' => $firm, 'c' => $client, 'p' => $ids[$name], 't' => bin2hex(random_bytes(32)), 'k' => $clicked));
+            }
+
+            $cases = array(
+                array(array(), array('Failer', 'Passer', 'Unfinished', 'Unscored', 'Unsent'), 4, 3, 50),
+                array(array('completion' => 'Finished'), array('Failer', 'Passer', 'Unscored'), 3, 3, 0),
+                array(array('completion' => 'Not Finished'), array('Unfinished'), 1, 0, 100),
+                array(array('assessment' => 'Passed'), array('Passer'), 1, 1, 0),
+                array(array('assessment' => 'Failed'), array('Failer'), 1, 1, null),
+                array(array('completion' => 'Finished', 'assessment' => 'Failed'), array('Failer'), 1, 1, null),
+                array(array('completion' => 'Not Finished', 'assessment' => 'Failed'), array(), 0, 0, null),
+                array(array('completion' => 'Finished', 'month_from' => '2026-10', 'month_to' => '2026-11'), array(), 0, 0, null),
+                array(array('person_id' => $ids['Passer'], 'completion' => 'Finished'), array('Passer'), 1, 1, 0),
+                array(array('module_id' => 999999999), array(), 0, 0, null),
+                array(array('program_id' => 999999999), array(), 0, 0, null),
+                array(array('campaign_id' => 999999999), array(), 0, 0, null)
+            );
+
+            foreach ($cases as $case) {
+                list($raw, $names, $sent, $finished, $clicks) = $case;
+                $label = json_encode($raw);
+                $filters = TrainingReports::normalize($raw + array('client_id' => $client));
+                $view = $svc->client_view($firm, $filters, $now);
+                Assert::same($names, array_column($view['employees'], 'person_name'), 'employees for '.$label);
+                Assert::same(count($names), $view['stats']['people'], 'employee count for '.$label);
+                Assert::same($sent, $view['stats']['sent'], 'sent for '.$label);
+                Assert::same($finished, $view['stats']['finished'], 'finished for '.$label);
+                Assert::same($clicks, $view['stats']['phish_click_rate'], 'phishing for '.$label);
+                Assert::same($sent, array_sum(array_column($view['employees'], 'assigned')), 'employee rows add up for '.$label);
+                Assert::same($sent, array_sum(array_column($view['trend'], 'sent')), 'months add up for '.$label);
+
+                $rows = $svc->csv_rows($firm, $filters, $now);
+                $header = array_search('Email', array_map(function ($row) { return isset($row[1]) ? $row[1] : ''; }, $rows), true);
+                Assert::same($names, array_column(array_slice($rows, $header + 1), 0), 'exported employees for '.$label);
+                Assert::true(in_array(array('Employees', (string) count($names)), $rows, true), 'exported total for '.$label);
+
+                $summary = $svc->summary($firm, $filters, $now);
+                Assert::same(count($names), $summary['clients'][0]['people'], 'client row count for '.$label);
+            }
+
+            $failed = TrainingReports::normalize(array('client_id' => $client, 'assessment' => 'Failed'));
+            Assert::same(1, count($svc->person_send_ids($firm, $ids['Failer'], $failed)), 'drill-down keeps the failed record');
+            Assert::same(array(), $svc->person_send_ids($firm, $ids['Unscored'], $failed), 'no result is never a fail');
+            Assert::same('No activity', TrainingReports::show_assessment(0, 0, 0, 0), 'nothing sent');
+            Assert::same('Not taken', TrainingReports::show_assessment(0, 0, 1, 0), 'sent but not finished');
+            Assert::same('Not recorded', TrainingReports::show_result(null, 20, 11), 'finished without a result never reads No activity');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'the all clients report lists every client and only this firm' => function () {
+        if (!TrainingTestKit::db_ready('report clients')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            list($other, $foreign) = TrainingTestKit::firm_with_client();
+            $svc = new TrainingReports();
+            $summary = $svc->summary($firm, TrainingReports::normalize(array()), '2026-12-23 12:00:00');
+            Assert::same(array($client), array_column($summary['clients'], 'client_id'), 'a client with no people is listed, a foreign one is not');
+            Assert::same(null, $summary['clients'][0]['completion_rate'], 'and has no rate');
+            Assert::same(array($client), array_column($svc->options($firm)['clients'], 'id'), 'the menu matches the table');
+            (new TrainingClientsModel())->add_person($other, $foreign, 'Foreign Person', 'foreign@example.com', 'Manual', null, null, 0);
+            Assert::same(0, $svc->client_view($firm, TrainingReports::normalize(array('client_id' => $foreign)), '2026-12-23 12:00:00')['stats']['people'], 'another firm\'s client yields nothing');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'each person sees all three phishing videos before a repeat' => function () {
+        if (!TrainingTestKit::db_ready('phishing video rotation')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $db = new Database();
+            $people = new TrainingClientsModel();
+            $insert = $db->prepare("INSERT INTO training_phish_targets (company_id, test_id, client_id, person_id, phish_token, delivered_at, date_created) VALUES (:f, :n, :c, :p, :t, NOW(), NOW())");
+            $seen = $db->prepare("UPDATE training_phish_targets SET teachable_at = :at WHERE id = :id");
+            $order = array();
+            $first = array();
+
+            foreach (array('Ann', 'Ben') as $name) {
+                $person = $people->add_person($firm, $client, $name, strtolower($name).'.video@example.com', 'Manual', null, null, 0);
+                $rounds = $name === 'Ann' ? 4 : 2;
+
+                for ($n = 1; $n <= $rounds; $n++) {
+                    $insert->execute(array('f' => $firm, 'n' => 1000 + $n, 'c' => $client, 'p' => $person, 't' => bin2hex(random_bytes(32))));
+                    $target = array('id' => (int) $db->lastInsertId(), 'company_id' => $firm, 'person_id' => $person);
+                    $src = TrainingPhishModel::fail_video((new TrainingPhishModel())->earlier_failures($target))['src'];
+                    $seen->execute(array('at' => '2026-0'.$n.'-10 09:00:00', 'id' => $target['id']));
+                    $order[$name][] = $src;
+                    $first[$name] = isset($first[$name]) ? $first[$name] : array($target, $src);
+                }
+            }
+
+            $all = array_column(TrainingPhishModel::FAIL_VIDEOS, 'src');
+            Assert::same(array_merge($all, array($all[0])), $order['Ann'], 'all three, then the first again');
+            Assert::same(array($all[0], $all[1]), $order['Ben'], 'another person starts their own rotation');
+            Assert::same($first['Ann'][1], TrainingPhishModel::fail_video((new TrainingPhishModel())->earlier_failures($first['Ann'][0]))['src'], 'reopening an old link shows the same video');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
+    },
+
+    'the Regression Test Client reports its December results in December' => function () {
+        if (!TrainingTestKit::db_ready('regression client')) {
+            return;
+        }
+
+        $q = (new Database())->prepare("SELECT c.id, c.parent_company_id FROM companies c WHERE c.company_name = 'Regression Test Client' and c.deleted = 0 and EXISTS (SELECT 1 FROM training_sends s WHERE s.client_id = c.id and s.calendar_month = '2026-12')");
+        $q->execute();
+        $row = $q->fetch(PDO::FETCH_ASSOC);
+
+        if ($row === false) {
+            return;
+        }
+
+        foreach (array('2026-01', '2026-07', '2026-10', '2026-12') as $from) {
+            $view = (new TrainingReports())->client_view((int) $row['parent_company_id'], TrainingReports::normalize(array('client_id' => $row['id'], 'month_from' => $from, 'month_to' => '2026-12')), '2026-12-23 20:00:00');
+            $s = $view['stats'];
+            Assert::same(array(20, 11, 9, 55, 3, 5, 82, 91), array($s['people'], $s['finished'], $s['sent'] - $s['finished'], $s['completion_rate'], $s['overdue_people'], $s['phish_click_rate'], $s['pass_rate'], $s['avg_score']), 'December figures from '.$from);
+
+            foreach ($view['trend'] as $month) {
+                Assert::same($month['month'] === '2026-12' ? array(55, 3, 5) : array(null, null, null), array($month['completion_rate'], $month['overdue_people'], $month['phish_click_rate']), $month['month'].' from '.$from);
+            }
+        }
+    },
+
+    'reports reconcile employee history with the roster when a send has no live assignment' => function () {
+        if (!TrainingTestKit::db_ready('reports reconcile')) {
+            return;
+        }
+
+        try {
+            list($firm, $client) = TrainingTestKit::firm_with_client();
+            $clients = new TrainingClientsModel();
+            $sends = new TrainingSendsModel();
+            $now = date('Y-m-d H:i:s');
+            $month = date('Y-m');
+            $pid = $clients->add_person($firm, $client, 'Orphan Send', 'orphan@example.com', 'Manual', null, null, 0);
+
+            // A finished send whose client_program_id points at no assignment (0), as regression data can leave behind.
+            $send_id = $sends->create_send($firm, $client, $pid, 0, 1, 0, 'Orphan Module', $month, date('Y-m-d H:i:s', time() + 86400));
+            (new Database())->prepare("UPDATE training_sends SET finished_at = :f WHERE id = :id and company_id = :co")->execute(array('f' => $now, 'id' => $send_id, 'co' => $firm));
+
+            // The roster counts it as Done.
+            $roster = $sends->this_month($firm, $client, $month);
+            Assert::same('Done', $roster[$pid], 'roster shows Done');
+
+            // The person history shows it too, instead of claiming nothing was sent.
+            $history = $sends->person_sends($firm, $pid);
+            Assert::same(1, count($history), 'orphaned send still appears in history');
+            Assert::same('Orphan Module', $history[0]['module_title'], 'history keeps the module title');
+
+            // The report reconciles with both.
+            $svc = new TrainingReports();
+            $filters = TrainingReports::normalize(array('client_id' => $client));
+            $view = $svc->client_view($firm, $filters, $now);
+            Assert::same(1, count($view['employees']), 'one employee in the report');
+            Assert::same(1, $view['employees'][0]['assigned'], 'the send is counted as assigned');
+            Assert::same(1, $view['employees'][0]['finished'], 'and counted as finished');
+            Assert::same(100, $view['stats']['completion_rate'], 'client completion reconciles to 100%');
+        } finally {
+            TrainingTestKit::cleanup();
+        }
     }
 );

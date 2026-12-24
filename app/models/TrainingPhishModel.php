@@ -13,6 +13,24 @@ class TrainingPhishModel extends Model
 
     const LURE_KINDS = array('Link Click', 'Credential Capture');
 
+    /** Shown after a failed test until the firm saves its own message. */
+    const DEFAULT_MESSAGE = "Before you click a link in an email, check the sender's address and ask yourself if you were expecting the message. If you are not sure, contact the sender another way.";
+
+    /** Short lessons played on the "you failed" page, rotated across failures. */
+    const FAIL_VIDEOS = array(
+        array('src' => '/videos/phishing/01-Check-the-Sender.mp4', 'title' => 'Check the Sender'),
+        array('src' => '/videos/phishing/02-Resist-the-Rush.mp4', 'title' => 'Resist the Rush'),
+        array('src' => '/videos/phishing/03-Verify-Shared-Files.mp4', 'title' => 'Verify Shared Files')
+    );
+
+    /** One of the fail-page videos, chosen by how many tests the person failed before, so each sees all three before a repeat. */
+    public static function fail_video(int $index): array
+    {
+        $videos = self::FAIL_VIDEOS;
+
+        return $videos[(($index % count($videos)) + count($videos)) % count($videos)];
+    }
+
     const ALLOWED_HTML = array(
         'p' => array('style', 'align'),
         'br' => array(),
@@ -198,20 +216,93 @@ class TrainingPhishModel extends Model
 
     /* ---------------------------------------------------------- templates */
 
-    /** Templates for the Phishing tab, with the remediation module's title. */
+    /** The firm's standard follow-up to every failed test: module_id (0 when none) and message. */
+    public function settings(int $company_id): array
+    {
+        $values = array(
+            'module_id' => 0,
+            'message' => self::DEFAULT_MESSAGE
+        );
+        $where = array(
+            'company_id' => $company_id
+        );
+        $sql = "SELECT setting_key, setting_value
+                FROM training_settings
+                WHERE company_id = :company_id and client_id = 0 and setting_key IN ('phish_module_id', 'phish_message')";
+
+        foreach (parent::select($sql, $where) as $row) {
+            if ($row['setting_key'] === 'phish_module_id') {
+                $values['module_id'] = (int) json_decode((string) $row['setting_value'], true);
+            } else {
+                $values['message'] = (string) json_decode((string) $row['setting_value'], true);
+            }
+        }
+
+        return $values;
+    }
+
+    public function save_settings(int $company_id, int $module_id, string $message, int $by): void
+    {
+        $values = array(
+            'phish_module_id' => $module_id,
+            'phish_message' => $message
+        );
+
+        foreach ($values as $key => $value) {
+            $params = array(
+                'company_id' => $company_id,
+                'setting_key' => $key,
+                'setting_value' => json_encode($value),
+                'updated_by' => $by,
+                'date_updated' => TrainingModel::now()
+            );
+            $sql = "INSERT INTO training_settings (company_id, client_id, setting_key, setting_value, updated_by, date_updated)
+                    VALUES (:company_id, 0, :setting_key, :setting_value, :updated_by, :date_updated)
+                    ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_by = VALUES(updated_by), date_updated = VALUES(date_updated)";
+            parent::sql($sql, $params);
+        }
+    }
+
+    /** Templates for the Phishing tab. */
     public function templates(int $company_id): array
     {
         $where = array(
             'company_id' => $company_id
         );
-        $sql = "SELECT t.id, t.template_name, t.template_description, t.sender_name, t.sender_email, t.email_subject,
-                       t.lure_kind, t.remediation_module_id, m.title AS remediation_title
+        $sql = "SELECT t.id, t.template_name, t.template_description, t.sender_name, t.sender_email, t.email_subject, t.template_status
                 FROM training_phish_templates t
-                LEFT JOIN training_modules m ON m.id = t.remediation_module_id and m.company_id = t.company_id
                 WHERE t.company_id = :company_id and t.deleted = 0
                 ORDER BY t.template_name, t.id";
 
         return parent::select($sql, $where);
+    }
+
+    /** Only the Published templates, in name order, for picking into a campaign. */
+    public function published_templates(int $company_id): array
+    {
+        $where = array(
+            'company_id' => $company_id
+        );
+        $sql = "SELECT t.id, t.template_name
+                FROM training_phish_templates t
+                WHERE t.company_id = :company_id and t.deleted = 0 and t.template_status = 'Published'
+                ORDER BY t.template_name, t.id";
+
+        return parent::select($sql, $where);
+    }
+
+    /** Sets one template's status to Draft or Published. */
+    public function set_template_status(int $company_id, int $template_id, string $status): void
+    {
+        $data = array(
+            'template_status' => $status === 'Published' ? 'Published' : 'Draft',
+            'date_updated' => TrainingModel::now()
+        );
+        $where = array(
+            'id' => $template_id,
+            'company_id' => $company_id
+        );
+        parent::update('training_phish_templates', $data, 'id = :id and company_id = :company_id', $where);
     }
 
     public function get_template(int $template_id, int $company_id)
@@ -228,7 +319,9 @@ class TrainingPhishModel extends Model
 
     public function create_template(int $company_id, array $fields, int $by): int
     {
-        $data = array_merge($fields, array(
+        $data = array_merge(array(
+            'teachable_html' => ''
+        ), $fields, array(
             'company_id' => $company_id,
             'created_by' => $by,
             'deleted' => 0,
@@ -465,6 +558,23 @@ class TrainingPhishModel extends Model
         }
 
         parent::update('training_phish_targets', array($column => TrainingModel::now()), 'phish_token = :token and '.$column.' IS NULL', array('token' => $token));
+    }
+
+    /** How many phishing tests this person had already failed when they failed this one. */
+    public function earlier_failures(array $target): int
+    {
+        $where = array(
+            'company_id' => (int) $target['company_id'],
+            'person_id' => (int) $target['person_id'],
+            'id' => (int) $target['id']
+        );
+        $sql = "SELECT COUNT(*) AS failures
+                FROM training_phish_targets o
+                JOIN training_phish_targets g ON g.id = :id and g.company_id = o.company_id and g.person_id = o.person_id
+                WHERE o.company_id = :company_id and o.person_id = :person_id and o.id <> g.id and o.teachable_at IS NOT NULL
+                  and (g.teachable_at IS NULL or o.teachable_at < g.teachable_at or (o.teachable_at = g.teachable_at and o.id < g.id))";
+
+        return (int) parent::select($sql, $where)[0]['failures'];
     }
 
     public function set_remediation(int $company_id, int $target_id, int $send_id): void

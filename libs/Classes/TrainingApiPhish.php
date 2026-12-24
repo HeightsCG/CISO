@@ -66,14 +66,10 @@ trait TrainingApiPhish
     private function phish_clean_template(): array
     {
         $name = preg_replace('/\s+/', ' ', $this->t_input('template_name'));
-        $description = preg_replace('/\s+/', ' ', $this->t_input('template_description'));
         $sender_name = preg_replace('/\s+/', ' ', $this->t_input('sender_name'));
         $sender_email = mb_strtolower($this->t_input('sender_email'));
         $subject = preg_replace('/\s+/', ' ', $this->t_input('email_subject'));
         $body = TrainingPhishModel::sanitize_html($this->t_input('email_body'));
-        $lure = $this->t_input('lure_kind');
-        $teachable = str_replace("\r\n", "\n", $this->t_input('teachable_html'));
-        $module_id = $this->t_int('remediation_module_id');
 
         if ($name === '' || mb_strlen($name) > 150) {
             return array('Enter a name.', array());
@@ -91,34 +87,13 @@ trait TrainingApiPhish
             return array('Write the email body.', array());
         }
 
-        if (!in_array($lure, TrainingPhishModel::LURE_KINDS, true)) {
-            return array('Choose the simulated action.', array());
-        }
-
-        if (mb_strlen($teachable) > TrainingPhishModel::MAX_BODY) {
-            return array('The educational feedback is too long.', array());
-        }
-
-        $module = null;
-
-        if ($module_id > 0) {
-            $module = (new TrainingLibraryModel())->get_module($module_id, TrainingAccess::firm_id());
-
-            if ($module === null) {
-                return array('Choose a training module that exists.', array());
-            }
-        }
-
         return array('', array(
             'template_name' => $name,
-            'template_description' => mb_substr($description, 0, 255),
             'sender_name' => mb_substr($sender_name, 0, 150),
             'sender_email' => $sender_email,
             'email_subject' => $subject,
             'email_body' => $body,
-            'lure_kind' => $lure,
-            'teachable_html' => $teachable,
-            'remediation_module_id' => $module === null ? null : (int) $module['id']
+            'lure_kind' => 'Link Click'
         ));
     }
 
@@ -130,8 +105,7 @@ trait TrainingApiPhish
 
         if (!$this->t_ready() || !TrainingPhishModel::phish_ready()) {
             $this->t_ok('', array(
-                'templates' => array(),
-                'modules' => array()
+                'templates' => array()
             ));
             exit;
         }
@@ -142,30 +116,88 @@ trait TrainingApiPhish
             $templates[] = array(
                 'id' => (int) $row['id'],
                 'template_name' => $row['template_name'],
-                'template_description' => (string) ($row['template_description'] ?? ''),
                 'sender_name' => $row['sender_name'],
                 'sender_email' => $row['sender_email'],
                 'email_subject' => $row['email_subject'],
-                'lure_kind' => $row['lure_kind'],
-                'remediation_module_id' => $row['remediation_module_id'] === null ? 0 : (int) $row['remediation_module_id'],
-                'remediation_title' => (string) ($row['remediation_title'] ?? '')
-            );
-        }
-
-        $modules = array();
-
-        foreach ((new TrainingLibraryModel())->modules(TrainingAccess::firm_id()) as $module) {
-            $modules[] = array(
-                'id' => (int) $module['id'],
-                'title' => $module['title'],
-                'module_status' => (string) $module['module_status']
+                'template_status' => (string) $row['template_status']
             );
         }
 
         $this->t_ok('', array(
-            'templates' => $templates,
+            'templates' => $templates
+        ));
+        exit;
+    }
+
+    /** Publishes or unpublishes one template. Draft templates cannot be picked into a campaign. */
+    public function training_phish_template_publishAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $template = $this->phish_template_or_fail($this->t_int('template_id'));
+
+        if ($template === null) {
+            exit;
+        }
+
+        $status = $this->t_input('status') === 'Published' ? 'Published' : 'Draft';
+        $this->phish_model()->set_template_status(TrainingAccess::firm_id(), (int) $template['id'], $status);
+        $this->t_ok($status === 'Published' ? 'Phishing email published.' : 'Phishing email moved to draft.', array(
+            'template_id' => (int) $template['id'],
+            'template_status' => $status
+        ));
+        exit;
+    }
+
+    public function training_phish_settings_loadAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $settings = $this->phish_model()->settings(TrainingAccess::firm_id());
+        $modules = array();
+
+        foreach ((new TrainingLibraryModel())->modules(TrainingAccess::firm_id()) as $module) {
+            if ((string) $module['module_status'] === 'Published' || (int) $module['id'] === $settings['module_id']) {
+                $modules[] = array(
+                    'id' => (int) $module['id'],
+                    'title' => $module['title']
+                );
+            }
+        }
+
+        $this->t_ok('', array(
+            'module_id' => $settings['module_id'],
+            'message_text' => $settings['message'],
             'modules' => $modules
         ));
+        exit;
+    }
+
+    public function training_phish_settings_saveAction()
+    {
+        if (!TrainingAccess::api_staff()) {
+            exit;
+        }
+
+        $module_id = $this->t_int('module_id');
+        $message = trim(str_replace("\r\n", "\n", $this->t_input('message_text')));
+
+        if ($module_id <= 0 || (new TrainingLibraryModel())->get_module($module_id, TrainingAccess::firm_id()) === null) {
+            $this->t_fail('Choose the training.');
+            exit;
+        }
+
+        if ($message === '' || mb_strlen($message) > 2000) {
+            $this->t_fail('Enter a message of up to 2,000 characters.');
+            exit;
+        }
+
+        $this->phish_model()->save_settings(TrainingAccess::firm_id(), $module_id, $message, TrainingAccess::user_id());
+        $this->t_ok('Phishing settings saved.');
         exit;
     }
 
@@ -185,14 +217,11 @@ trait TrainingApiPhish
             'template' => array(
                 'id' => (int) $template['id'],
                 'template_name' => $template['template_name'],
-                'template_description' => (string) ($template['template_description'] ?? ''),
                 'sender_name' => $template['sender_name'],
                 'sender_email' => $template['sender_email'],
                 'email_subject' => $template['email_subject'],
                 'email_body' => (string) $template['email_body'],
-                'lure_kind' => $template['lure_kind'],
-                'teachable_html' => (string) $template['teachable_html'],
-                'remediation_module_id' => $template['remediation_module_id'] === null ? 0 : (int) $template['remediation_module_id']
+                'template_status' => (string) $template['template_status']
             )
         ));
         exit;
@@ -268,14 +297,10 @@ trait TrainingApiPhish
         );
 
         $subject = TrainingSettings::fill($subject, $values);
-        $html = str_replace('%%PHISH_LINK%%', Main::get_base_domain(), TrainingSettings::fill($body, $values));
+        $sample_link = Main::get_base_domain().'/training/phishtaught/token/sample';
+        $html = str_replace('%%PHISH_LINK%%', $sample_link, TrainingSettings::fill($body, $values));
 
-        $claim = trim($this->t_input('sender_name').' <'.$this->t_input('sender_email').'>', ' <>');
-        $note = '<div style="background:#fde68a;color:#7a5900;padding:10px 14px;font:13px/1.4 Arial,Helvetica,sans-serif;">This is a test of a simulated phishing email'
-            .($claim === '' ? '' : ', meant to look like it is from '.htmlspecialchars($claim, ENT_QUOTES, 'UTF-8'))
-            .'. Sample data is filled in and the link is not tracked.</div>';
-
-        $sent = (new Notifications())->send_email(array(array('email' => $to)), array(), '[Phishing test] '.$subject, $note.$html);
+        $sent = (new Notifications())->send_email(array(array('email' => $to)), array(), '[Phishing test] '.$subject, $html);
 
         if (!$sent) {
             $this->t_fail('The test email could not be sent. Check the mail settings.');
@@ -419,7 +444,7 @@ trait TrainingApiPhish
 
         $templates = array();
 
-        foreach ($this->phish_model()->templates(TrainingAccess::firm_id()) as $row) {
+        foreach ($this->phish_model()->published_templates(TrainingAccess::firm_id()) as $row) {
             $templates[] = array(
                 'id' => (int) $row['id'],
                 'template_name' => $row['template_name']
